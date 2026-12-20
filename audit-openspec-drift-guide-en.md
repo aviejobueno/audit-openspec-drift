@@ -1,21 +1,70 @@
-# Install OpenSpec Drift Audit and run your first historical audit
+# Your first OpenSpec drift audit
 
-[Español](audit-openspec-drift-guide-es.md) · [Repository overview](README.md) · [Skill instructions](.github/skills/audit-openspec-drift/SKILL.md)
+[Español](audit-openspec-drift-guide-es.md) · [Project overview](README.md)
 
-**Windows · PowerShell 7 · VS Code with GitHub Copilot · OpenSpec 2.3.0**
+**Find where the implemented code disagrees with the specs in `openspec/specs/`.** This guide shows how to review the whole folder against the version of the application you have open, then trace each discrepancy back to the rule and the code involved.
 
-This walkthrough starts with an existing OpenSpec application and ends with a review of every current capability, including those with no active changes. You will save progress and reports under `.audit-openspec-runs\baseline-01\` in the application repository.
+Imagine a customer cancels a 10 a.m. appointment. The spec says the slot must be free immediately when there is no waiting list. The code marks the appointment as cancelled but leaves the time blocked. Another customer tries to book 10 a.m. and cannot. **That is the kind of drift this skill is designed to find.**
 
-Copilot writes reports and findings in English. Original source titles, identifiers and paths are preserved for traceability. Chat responses can use your preferred language.
+- **Product or business analysis** — Start with [the customer outcome](#for-product), then go to [the findings](#read-the-findings). You can skip installation entirely.
+- **Running the audit** — Follow [steps 1 to 7](#1-open-the-application) in the application you want to review.
+- **Exploring the files** — Open the [repository map](#repository-map) to see all 15 files and which six are installed.
+- **Already started** — [Check progress](#6-check-progress), [resume](#resume-an-audit) or [solve a problem](#troubleshooting).
 
-**Where to work.** Run each PowerShell block in the same terminal at the root of your application. Paste the blocks that start with `/audit-openspec-drift` into Copilot Chat. The skill source and the application stay in separate Git repositories.
+## For Product
+
+### Start with one promise
+
+**Spec-driven development (SDD)** means agreeing on what people should be able to do and writing it down so the team can check it. A **specification** or **spec** records those agreements. [OpenSpec](https://github.com/Fission-AI/OpenSpec/blob/main/docs/concepts.md) helps organize them as the product changes.
+
+Here is how the same appointment looks to a team using SDD.
+
+| Term | What it means | The appointment |
+| --- | --- | --- |
+| Capability | An area of the product | Managing appointments |
+| Requirement | A rule the team agrees to honor | Cancelling a booking immediately frees the slot when there is no waiting list. |
+| Scenario | A specific situation with an observable result | The only booking for 10 a.m. is cancelled. No one is waiting. A second eligible customer can book 10 a.m. |
+| Evidence | Something the team can check again | A repeatable test records whether the second booking succeeds and is saved. |
+
+A test that only checks the word “Cancelled” tells us about the first customer. To uncover the drift in this example, the reviewer follows both parts of the code, cancellation and availability, and tries to book the same slot again.
+
+**Drift** occurs when the behavior we can reproduce differs from the rule that applies. The team may need to fix the product, document an approved change or clarify the rule. A gap in the evidence calls for a better check.
+
+### Before anyone runs a command
+
+1. **Agree on the outcome.** Ask what the second customer should be able to do. “The cancellation works” is too vague to settle a disagreement.
+2. **Name the exceptions.** A waiting list could legitimately reserve the slot for someone else. Find the decision that defines that rule.
+3. **Choose the scope together.** Identify the product version and any customer groups with different rules. Ask the reviewer to flag anything they cannot check.
+
+A **historical audit** compares the current specs with the code across the whole product, including areas untouched for months. It starts with the rules in the specs and follows each one into the code. A second pass looks for behavior users can see that the specs omit.
+
+The audit uses past changes to explain decisions. An old rule may have been replaced. A difference found today does not establish when it began or whether an OpenSpec upgrade caused it. That would require comparing earlier evidence.
+
+**Your next step** is to ask the reviewer for `summary.md` and `remediation.md` through an approved internal channel. Go straight to [Read the findings](#read-the-findings).
+
+## Before installation
+
+These steps are for the person running **GitHub Copilot in VS Code on Windows**. Start with an existing application that uses **OpenSpec 2.3.0**.
+
+**What does the skill do?** A skill is a set of instructions and small programs that Copilot can use. Copilot reads the requirements, investigates the implementation and examines tests. A local program called the **controller** organizes work into batches, checks each submission and saves the reports.
+
+**What changes on disk?** Installation adds six files to the application. During the audit, the controller writes progress and reports under `.audit-openspec-runs\`. Corrections to the product or its specs are a separate team decision.
 
 > [!IMPORTANT]
-> Use a Copilot account, model, and workspace approved for your code. Running commands on Windows does not guarantee local model processing. Keep the reports inside your organization's data boundary. They can contain internal requirements, paths, and test evidence.
+> Use only a Copilot account, model and workspace your organization approves for this code. Commands run on your computer, but the model may process information elsewhere. Keep reports private. Use synthetic data and approved local tests.
 
-## 1. Open the application and check prerequisites
+**Where to paste each block**
 
-In VS Code, choose **File → Open Folder** and select the application folder containing `openspec\`. Sign in to GitHub Copilot. Open **Terminal → New Terminal** with the [PowerShell 7](https://learn.microsoft.com/en-us/powershell/scripting/install/installing-powershell-on-windows) profile.
+- **PowerShell** is the terminal where you run commands. Keep the same terminal open for steps 1–5 so it remembers the folder names you set.
+- **Copilot Chat** is where you ask the agent to investigate. Paste messages beginning with `/audit-openspec-drift` there.
+
+## 1. Open the application
+
+**Why this matters.** You will use two folders. One holds your team's application. The other will hold the downloaded skill. Opening the application first tells Copilot which code to review.
+
+1. In VS Code, choose **File → Open Folder**. Select the folder that contains `openspec\`. This is the application **root**. Opening `openspec\` itself would put you one level too deep.
+2. Sign in to GitHub Copilot. Choose **Terminal → New Terminal** and select the [PowerShell 7 profile](https://learn.microsoft.com/en-us/powershell/scripting/install/installing-powershell-on-windows).
+3. In **PowerShell**, run this check. `$Project` remembers the current folder.
 
 ```powershell
 $Project = (Get-Location).Path
@@ -27,22 +76,34 @@ node --version
 openspec --version
 ```
 
-Check the following before continuing.
+**Check the output in order.**
 
-- The displayed directory is your application root and `Test-Path` returns `True`. If it returns `False`, reopen the correct folder. An existing project needs no new `openspec init`.
-- PowerShell is version 7 or later. Git and Node.js are available. The npm distribution of OpenSpec 2.3.0 requires Node.js 22.20.0 or later.
-- `openspec --version` returns **2.3.0**. The historical controller checks this exact version.
+- The first line should be your application folder. The next result should be `True`. If it says `False`, reopen the correct folder. An existing OpenSpec project needs no new `openspec init`.
+- PowerShell should show version 7 or later. Git should print its version. Git identifies which revision you audit.
+- Node.js runs the controller. The npm package for OpenSpec 2.3.0 requires Node.js 22.20.0 or later.
+- OpenSpec must print **2.3.0**. The controller checks this version before accepting work.
 
-If you need the pinned CLI and your team uses npm, run the following in the active Node environment. This changes its global CLI installation. Skip this block if the correct version is already present.
+If a command is missing, resolve that tool with your team before continuing.
+
+<details>
+<summary>Only if you need to install OpenSpec 2.3.0 with npm</summary>
+
+This replaces the global OpenSpec installation in the active Node environment. Use it only if your team manages OpenSpec this way.
 
 ```powershell
 npm.cmd install --global '@fission-ai/openspec@2.3.0'
 openspec --version
 ```
 
+If the version still differs, run `Get-Command openspec -All` to see which copy the terminal finds.
+
+</details>
+
 ## 2. Download the skill from GitHub
 
-Keep the source checkout outside your application. The following commands clone the [public repository](https://github.com/aviejobueno/audit-openspec-drift) into your user profile without changing the terminal's current directory.
+**Why keep two folders?** The public repository contains the installer and instructions. Your application stays in its own Git repository. Cloning the skill downloads a copy without uploading the application.
+
+In **PowerShell**, run the following from the application root. `$Source` is the download folder under your Windows profile. `$Installer` is the file you will run in step 3.
 
 ```powershell
 $Source = Join-Path $HOME 'src\audit-openspec-drift'
@@ -52,22 +113,30 @@ git -C $Source remote get-url origin
 git -C $Source rev-parse HEAD
 ```
 
-Verify that `origin` points to `aviejobueno/audit-openspec-drift`. Record the commit for reproducibility. If that directory already contains your trusted checkout, skip the clone and run the two checks. To update the source, review local changes first, then use `git -C $Source pull --ff-only`. If it belongs to another project, choose a different source folder and set `$Installer` again.
+**Check the source.** The address should point to [aviejobueno/audit-openspec-drift](https://github.com/aviejobueno/audit-openspec-drift). The last line is the commit ID, a reference to the exact version you downloaded. Keep it with your audit notes. Review the [installer](Install-Skill.ps1) and [skill files](.github/skills/audit-openspec-drift/) before running them.
 
-Review the [installer](Install-Skill.ps1) and the [skill files](.github/skills/audit-openspec-drift/) before running them. Stop if the clone or the checks fail.
+<details>
+<summary>The download folder already exists</summary>
 
-## 3. Preview, install, and verify
+If it contains a trusted copy, skip the `git clone` line and run the two checks below it. If it belongs to another project, choose a different `$Source` outside the application and set `$Installer` again. Stop if the address is unfamiliar or a command fails.
 
-> [!IMPORTANT]
-> **Upgrading from the Spanish controller?** Finish ongoing audits with the original version before updating. The English plan and batch format requires a fresh run. Older reports stay in their original directory. Renaming the directory cannot convert them. On an explicit update the installer retires three obsolete files only if unchanged. Preserve custom copies separately before proceeding. If the skill is already installed, add `-Update` to **both** installer calls below, including the preview.
+</details>
 
-Preview the destination with `-WhatIf`. This step does not copy files. It should end in `.github\skills\audit-openspec-drift` **inside your application**.
+## 3. Install the skill in the application
+
+**Why preview the installation?** A preview lets you catch a wrong destination before any file is copied.
+
+If the skill is already installed in this application, follow [the update instructions](README.md#update-the-skill) instead of repeating the first installation. Finish runs made with the original Spanish controller before updating. Their saved format requires the original controller and revision.
+
+**PowerShell · Preview**
 
 ```powershell
 & $Installer -ProjectPath $Project -WhatIf
 ```
 
-If the path is correct, install the skill and list the copied files.
+Look for a path ending in `.github\skills\audit-openspec-drift` **inside the application**. If the path is wrong, stop and repeat step 1.
+
+**PowerShell · Install and check**
 
 ```powershell
 & $Installer -ProjectPath $Project
@@ -76,7 +145,10 @@ Get-ChildItem -LiteralPath $Skill -File -Recurse | Select-Object -ExpandProperty
 git status --short
 ```
 
-A fresh installation contains six files.
+**What to expect.** A new installation lists six files. `SKILL.md` tells Copilot when to use the skill. The references describe how to review the product. The scripts organize the audit and produce the reports.
+
+<details>
+<summary>Show the six installed files</summary>
 
 ```text
 .github\skills\audit-openspec-drift\
@@ -90,84 +162,119 @@ A fresh installation contains six files.
     └── plan.mjs
 ```
 
-The installer leaves the application's Git remote, OpenSpec configuration, and existing specs unchanged. Review local edits before an update. The `-Update` option replaces the six managed files.
+</details>
 
-If your team versions project skills, finish the installation commit **before** starting the audit. Keep the same checkout and revision throughout the run.
+The installer preserves the application's Git remote, OpenSpec configuration and existing specs. Review the changes shown by `git status`. If your team commits project skills to Git, complete that commit before starting the audit.
 
-## 4. Check what the audit will cover
+## 4. Check which specs will be reviewed
+
+**Why check first?** A report can cover every item it found and still miss an entire product area if you selected the wrong folder.
+
+In **PowerShell**, check the application revision and the list of specs.
 
 ```powershell
 git rev-parse HEAD
 git status --short
 openspec context --json
 openspec list --specs --json
+```
+
+1. Record the application's commit ID and any local changes. This is the **baseline** for the audit. Keep the same revision and avoid edits while the audit runs.
+2. Find the root path in the OpenSpec output. It should point to the intended project or spec store.
+3. Look at the capability names and requirement counts. If you expect appointments and cannot find them, investigate before continuing. JSON is simply a way of labeling these values for software to read.
+
+Compare the list with the actual files under `openspec/specs/`. A capability normally has its own folder containing `spec.md`. The review uses the requirements and scenarios inside those files. If a folder is missing from the list, record it for manual review so it cannot disappear from the audit unnoticed.
+
+Now check the history and document structure in **PowerShell**.
+
+```powershell
 openspec list --json
 openspec list --archived --json
 openspec validate --all --strict --json
 ```
 
-| Check | What to confirm |
-| --- | --- |
-| Git | Record the commit and any uncommitted changes. Avoid editing or switching branches during the audit. |
-| `context` | The resolved root contains the intended specifications. |
-| `list --specs` | The capability IDs and requirement counts match the current specs. Investigate an empty or unexpectedly short list before proceeding. |
-| `list` and `list --archived` | Active changes can explain intentional differences. Archived changes provide historical context. Counting all past deltas again would duplicate requirements. |
-| `validate --all --strict` | Record structural issues. Review readable specs even if some documents need repair. Passing validation alone cannot demonstrate application behavior. |
+**What the three checks tell you**
 
-For a registered external store, use `--store STORE_ID` on the relevant [OpenSpec commands](https://openspec.dev/docs/cli), replacing `STORE_ID` with the registered ID. Name that same store in the audit prompt. Use a separate run ID for each root or store.
+- **Active changes** show work in progress. A proposal may explain a difference. Check whether it was accepted and already applied to the current spec.
+- **Archived changes** can explain an earlier decision. Count the rule that applies today only once.
+- **Validation** checks the documents. Record any problems and flag affected areas as incomplete. A passing result says nothing about whether a second customer can book a slot.
 
-## 5. Start the full audit in GitHub Copilot
+An empty list of active changes is fine. An unexpectedly empty list of **specs** needs investigation.
 
-1. Open **Copilot Chat** in the application workspace. Select **Agent** and use a session that can read the current checkout, run PowerShell commands, and write local reports. A separate cloud workspace will not see this checkout's progress.
-2. Start a fresh chat. Type `/` and select `audit-openspec-drift`. Follow the [VS Code agent skills guide](https://code.visualstudio.com/docs/agent-customization/agent-skills) if the skill is missing.
-3. Send the following prompt once. If you have already used `baseline-01`, choose a new ID for a fresh audit and use it consistently below. Keep the agent session open while the review runs.
+<details>
+<summary>My team keeps specs in a separate registered store</summary>
+
+Use `--store STORE_ID` on the relevant [OpenSpec commands](https://openspec.dev/docs/cli). Replace `STORE_ID` with the registered name. Include the same store in your Copilot request. Use a separate audit ID for each root or store so the results stay distinct.
+
+</details>
+
+
+## 5. Start the audit in Copilot Chat
+
+**Why use an agent?** The controller knows which scenario comes next. Copilot reads the code and tests to investigate it. Running the controller alone just hands you the next task.
+
+1. In the application's VS Code window, open **Copilot Chat** and select **Agent**. Use a session that can read this local folder, run PowerShell commands and write reports here.
+2. Start a new chat. Type `/` and look for `audit-openspec-drift`. If it is missing, see [Troubleshooting](#troubleshooting).
+3. Give this review a name. We use `baseline-01`. If you have used it before, [resume that run](#resume-an-audit) or choose a fresh name and replace it everywhere below.
+4. Send this message **once** in Copilot Chat. Include the skill name only once.
 
 ```text
 /audit-openspec-drift Run a complete historical audit with ID baseline-01.
-Cover every current OpenSpec capability, including those with no active changes.
+Find mismatches between every current spec in openspec/specs/ and the code
+implemented in this revision. Include capabilities with no active changes.
 Use batches of up to 8 entries per capability. Do not sample.
-Compare each scenario with the implementation and test assertions.
-Check for public behavior missing from the specs. Use active changes and
-archived decisions to explain differences. Run only approved local tests
-with synthetic data. Report P0 findings immediately.
-Write all reports and findings in English. Save each batch and its Markdown
-reports, then continue through the final cross-capability review.
-Do not edit product code, specs, or configuration.
-Do not sync or archive changes. Return the report paths and any coverage gaps.
+For each requirement and scenario, trace the code that should implement it.
+Compare expected and observed behavior and check what the tests prove.
+Cite the spec, code and evidence. Explain the effect on the user.
+Separate reproduced drift from suspicions and missing evidence.
+Also look for behavior users can see that the specs do not describe.
+Use active and archived changes to explain differences.
+Run only approved local tests with synthetic data. Report P0 risks immediately.
+Save the findings and reports in English after each batch.
+Continue through the final review across capabilities.
+Leave product code, specs and configuration unchanged. Do not sync or archive.
+Tell me where the reports are, what mismatches you found and what remains unproven.
 ```
 
-Review any terminal permissions Copilot requests. Confirm the commands match the project and the permitted tests. If a check cannot run, ask Copilot to record the missing evidence.
+**What you should see.** Copilot creates a plan and begins reviewing small groups of entries called **batches**. Eight is the maximum size of each group. All groups are scheduled. After the first save, look for `.audit-openspec-runs\baseline-01\batches\B0001.md` inside the application.
 
-The controller creates the inventory and plan. Copilot investigates each batch and submits its findings. After the first saved batch, look for `batches\B0001.md`. The `final-review` batch checks for omissions and inconsistencies across capabilities.
+Keep the chat open and review requests to run commands. Approve only permitted checks. If a check cannot run, ask Copilot to record the missing evidence. The final batch looks for conflicts between different areas of the product.
 
-> [!TIP]
-> The first historical audit needs no archive action. The optional [OpenSpec configuration](openspec/config.yaml) uses `change.archive.before` for a focused review of one active change. Leave the target configuration unchanged for this walkthrough. See [Configure OpenSpec](README.md#configure-openspec) for future reviews.
+You can leave `openspec/config.yaml` unchanged. The [optional archive action](README.md#configure-openspec) reviews one proposed change before it is archived and is independent of this first audit.
 
-## 6. Check progress or resume after an interruption
+## 6. Check progress
 
-From PowerShell at the application root, run the following once the plan exists. This also works in a new terminal.
+Once the plan exists, you can run this in another **PowerShell** terminal at the application root. It reads progress without starting a second review.
 
 ```powershell
 $Controller = Join-Path (Get-Location).Path '.github\skills\audit-openspec-drift\scripts\audit.mjs'
 node $Controller status --id baseline-01
 ```
 
-`savedBatches` and `totalBatches` count batches, including the final review. `reviewedScenarios` and `totalScenarios` count classified and detected scenarios. `nextBatch` identifies the next batch. `warningCount` counts inventory warnings.
+Read the output as answers to three questions.
 
-The controller stores a snapshot of these counters in `status.json`. Closing the session pauses the review. In a new Copilot Chat session with the same project open, send this prompt.
+| Question | What to look for |
+| --- | --- |
+| How far along are we? | `savedBatches` out of `totalBatches` includes the final review. `nextBatch` identifies the first batch still to do. |
+| Have we looked at every scenario we found? | Compare `reviewedScenarios` with `totalScenarios`. They count classified scenarios, including those with missing evidence. |
+| Could something be missing from the list? | If `warningCount` is above zero, read **Scope and issues** in `summary.md`. Even with zero warnings, compare the plan with the areas your team expects. |
+
+## Resume an audit
+
+If you close the chat, the review pauses. Open the **same application folder at the same revision**. Start a new Copilot chat in Agent mode and send this message.
 
 ```text
 /audit-openspec-drift Resume historical audit baseline-01 from disk.
-Keep the existing plan and confirmed batches. Continue from the first
-unconfirmed batch through the final review. Keep all reports in English.
-Return the report paths.
+Keep the plan and all saved batches. Start with the first unconfirmed batch
+and continue through the final review. Keep the reports in English.
+Return the report paths and any coverage gaps.
 ```
 
-An interrupted batch may run again. A confirmed batch is preserved. If the controller detects a changed baseline, resume on the original revision in the original directory or start a separate run such as `baseline-02`. Never edit the saved plan to force a resume.
+The last unfinished batch may repeat. The saved ones remain intact. If the code or specs changed, choose a new ID such as `baseline-02` for the new version. To finish the earlier review, use its original files and revision. Never edit the plan to bypass the check.
 
-## 7. Check the results and decide what to fix
+## 7. Confirm that the review finished
 
-After Copilot finishes, repeat the status check in step 6. Then read the summary and check that the final report exists.
+Repeat [the status check](#6-check-progress) and check the following in **PowerShell**.
 
 ```powershell
 $Run = Join-Path (Get-Location).Path '.audit-openspec-runs\baseline-01'
@@ -175,38 +282,187 @@ Get-Content -LiteralPath (Join-Path $Run 'summary.md') -Encoding utf8
 Test-Path -LiteralPath (Join-Path $Run 'batches\final-review.md')
 ```
 
-| Report | How to use it |
+- **All batches saved** — `nextBatch` is `null` and `savedBatches` equals `totalBatches`.
+- **All detected scenarios classified** — `reviewedScenarios` equals `totalScenarios`.
+- **Final review available** — the last command returns `True`.
+
+If a batch is pending, resume the review. If the final report is missing after all batches were saved, see [report recovery](#troubleshooting).
+
+**Why check the scope again?** Finishing every planned task is different from finding every relevant document. Compare `plan.md` with the list from step 4 and tell Product which areas remain uncertain.
+
+## Read the findings
+
+Open the reports from `.audit-openspec-runs\baseline-01\` inside the application. If you work in Product, ask the reviewer to show them in your approved workspace. You can read a `.md` file as plain text or open its Markdown preview in VS Code.
+
+### First, read two files
+
+1. **Open `summary.md`.** Begin with **Scope and issues**. Check the version and whether important areas were left out. Then look at **Priorities** for risks that need attention now.
+2. **Open `remediation.md`.** Pick the highest-impact item relevant to your users. Follow the link in **Report** to see what the reviewer expected, observed and checked.
+
+A status describes **how much the evidence tells us**. A priority describes **how serious the impact could be**. P0 is critical, P1 high, P2 medium and P3 low. Escalate a possible P0 immediately through your team's process, especially if one organization might see another's data.
+
+### Trace a discrepancy from the spec to the code
+
+For the cancellation case, open `coverage.md` and find the scenario about releasing a slot. Follow its batch link. A useful finding lets you answer four questions.
+
+1. **What did we agree?** Find the capability's `openspec/specs/<capability>/spec.md`, the requirement and the exact scenario. Check the exception for a waiting list.
+2. **Where does the behavior come from?** Follow the code reference under **Evidence**. In our example the cancellation updates the appointment record. The availability check still reads a separate record that marks the time as occupied.
+3. **What proves the mismatch?** Compare **Expected** with **Observed**. Under **Check**, look for a reproducible attempt to book that same slot with an eligible second customer, no waiting list and no other booking.
+4. **What would settle it?** Read **Next action**. If the requirement still applies, the same check should succeed after the fix. If a location or test result is missing, ask the reviewer to supply it or explain the gap.
+
+A code reference helps Engineering investigate. A reproduced outcome tells Product which promise the user cannot rely on.
+
+### What would the appointment finding mean?
+
+Each row is a different possible result for the same cancellation. Only one status applies to a given scenario in the reviewed scope.
+
+| Report label | What the reviewer found | Who acts next |
+| --- | --- | --- |
+| `Verified` | The second customer booked the slot in a repeatable check. | The quality assurance team (QA) keeps the evidence and version. |
+| `Confirmed drift` | The slot stayed blocked in a repeatable check even though the rule required it to be free. | Product confirms the applicable rule. Engineering reproduces the failure and fixes it if the rule still applies. |
+| `Suspected drift` | The code suggests the slot may stay blocked. | QA designs a check that could confirm or rule this out. |
+| `Insufficient evidence` | The only test checked the cancellation message. | QA checks whether a second booking succeeds. |
+| `Decision required` | Two accepted rules disagree about who gets the slot first. | Product resolves the conflict and records the exception. |
+
+**Try reading the numbers.** If ten scenarios were reviewed, eight are `Verified` and two have `Insufficient evidence`, all ten were classified. Eight have supporting evidence. The team still needs two checks. Calling those two defects would overstate what you know.
+
+### Agree on a next step
+
+Record the decision in your team's usual work tracker. Keep it separate from generated reports, which can be rebuilt. For the confirmed mismatch we began with, the team could record the following.
+
+> **Outcome** — After a cancellation with no waiting list, another eligible customer can immediately book the same slot.
+>
+> **Observed drift** — The first appointment is marked as cancelled, but the availability check still blocks the second booking. Attach the batch link and the failing check.
+>
+> **Owner and completion check** — Engineering will correct how the slot is released. QA will repeat the same cancellation, book the slot as a second customer and confirm the new booking was saved.
+
+When fixing the product, keep a test that would catch the same failure again. If an approved decision changed the rule, update the spec through a separate OpenSpec change. Review the corrected version under a new ID and compare the evidence before closing the item.
+
+## Files created during the audit
+
+These files live in the application, under `.audit-openspec-runs\<run-id>\`. Replace `<run-id>` with the name you chose, such as `baseline-01`. The reports use English. Copilot can explain them in your preferred language. Original source titles, identifiers and paths are preserved so you can find them again.
+
+| File | When to open it |
 | --- | --- |
-| `summary.md` | Read scope warnings and urgent findings first. |
-| `plan.md` | Compare scheduled capabilities with the inventory from step 4. |
-| `coverage.md` | Check each scenario, unresolved document, and requirement without scenarios. |
-| `batches\B0001.md` and subsequent reports | Inspect expected and observed behavior, code references, and test evidence. |
-| `remediation.md` | Assign owners and prioritize actions from P0 to P3. |
-| `batches\final-review.md` | Review cross-capability conflicts and the limits of the conclusions. |
+| `summary.md` | Start here for scope, warnings, counts and urgent actions. |
+| `remediation.md` | Choose the next issue to investigate and follow its report link. |
+| `plan.md` | Check which product areas and batches were scheduled and which changes provided context. |
+| `coverage.md` | Find one scenario, a requirement without scenarios or a document that could not be read. |
+| `batches\B0001.md` and later batches | Inspect the expected outcome, evidence, observed result and recommended action. |
+| `batches\final-review.md` | Check whether different areas contradict each other and what remains unresolved. |
 
-**Confirm completion.** Expect `nextBatch` to be `null`, `savedBatches` to equal `totalBatches`, `reviewedScenarios` to equal `totalScenarios`, and the final file check to return `True`. Reconcile inventory warnings and missing documents before claiming full coverage.
+<details>
+<summary>Which files let us resume or recover a review?</summary>
 
-**Assess compliance separately.** A classified scenario can still lack evidence. Use the English status labels in the reports to decide what to do next.
+- `plan.json` records the initial version, scope and batch order. `batches\B0001.json` and subsequent records, including `batches\final-review.json`, preserve accepted results. Back these up together.
+- `status.json` summarizes progress. The controller can rebuild it from the saved plan and results.
+- `run.lock.json` appears temporarily while the controller writes a run. It protects against simultaneous updates.
+- The parent folder `.audit-openspec-runs\` contains a local `.gitignore` so Git normally skips the reports. Follow your organization's access and backup rules.
 
-| Status | Next action |
+</details>
+
+## Repository map
+
+The [GitHub download](https://github.com/aviejobueno/audit-openspec-drift) contains **15 files**. Six travel to your application. The other nine help people install, understand and maintain the skill. Your private audit reports appear later, in the application.
+
+<details>
+<summary>Show the full folder tree</summary>
+
+```text
+audit-openspec-drift/
+├── README.md
+├── audit-openspec-drift-guide-en.md
+├── audit-openspec-drift-guide-es.md
+├── Install-Skill.ps1
+├── .gitattributes
+├── .gitignore
+├── .github/
+│   └── skills/
+│       └── audit-openspec-drift/
+│           ├── SKILL.md
+│           ├── references/
+│           │   ├── historical.md
+│           │   └── multitenant.md
+│           └── scripts/
+│               ├── audit.mjs
+│               ├── plan.mjs
+│               └── reports.mjs
+└── openspec/
+    ├── config.yaml
+    ├── specs/
+    │   └── audit-openspec-drift/
+    │       └── spec.md
+    └── changes/
+        └── archive/
+            └── .gitkeep
+```
+
+</details>
+
+<details>
+<summary>At the top level · Six files for readers, installation and Git</summary>
+
+| File | What it does and when you need it |
 | --- | --- |
-| `Verified` | Keep the link to the passing check and revision. |
-| `Confirmed drift` | Reproduce the discrepancy and confirm which requirement applies before changing code or specs. |
-| `Suspected drift` | Design a check that can confirm or rule out the suspected difference. |
-| `Insufficient evidence` | Obtain the missing assertion, execution result, or test environment. |
-| `Decision required` | Ask the responsible owner to resolve conflicting intent. |
+| [README.md](README.md) | Introduces the audit and helps you choose a starting point. GitHub displays it on the project home page. |
+| [audit-openspec-drift-guide-en.md](audit-openspec-drift-guide-en.md) | Walks an English-speaking team through installation, its first review and decisions about the results. |
+| [audit-openspec-drift-guide-es.md](audit-openspec-drift-guide-es.md) | Gives the same instructions in Spanish. Commands and report names stay identical so both groups can work together. |
+| [Install-Skill.ps1](Install-Skill.ps1) | Checks the application folder and copies the six files below. Run this PowerShell script to preview, install or update the skill. |
+| [.gitattributes](.gitattributes) | Tells Git how to handle line endings, including Windows line endings for the installer. This prevents a change of editor from making every line look different. |
+| [.gitignore](.gitignore) | Tells Git which local files to skip here, including audit output and build files. The controller creates a separate ignore rule in the application. |
 
-For a confirmed discrepancy, add a regression test if the requirement still applies. If an approved decision changed the intended behavior, update the spec through the team’s change process. Track corrections in separate OpenSpec changes. Rerun affected checks against the corrected revision under a new ID. Keep the original reports for comparison.
+</details>
+
+<details>
+<summary>Inside .github/skills/audit-openspec-drift/ · The six files installed in your application</summary>
+
+The `.md` files are instructions people and Copilot can read. The `.mjs` files are JavaScript programs run by Node.js. The agent uses them for you.
+
+| File | What it does and why it matters |
+| --- | --- |
+| [SKILL.md](.github/skills/audit-openspec-drift/SKILL.md) | Tells Copilot when to use the skill, how to assess evidence and when to review a single change or the whole product. |
+| [references/historical.md](.github/skills/audit-openspec-drift/references/historical.md) | Explains how Copilot should examine, save and resume batches so a long audit can survive an interrupted chat. |
+| [references/multitenant.md](.github/skills/audit-openspec-drift/references/multitenant.md) | Guides checks for applications shared by several organizations. It asks whether one organization could see or change another's data. |
+| [scripts/audit.mjs](.github/skills/audit-openspec-drift/scripts/audit.mjs) | Starts and resumes runs, saves accepted batches and answers progress requests. It prevents two processes from writing the same run at once. |
+| [scripts/plan.mjs](.github/skills/audit-openspec-drift/scripts/plan.mjs) | Finds specs, flags missing documents, groups scenarios and records the starting revision. This helps prevent mixing findings from different versions. |
+| [scripts/reports.mjs](.github/skills/audit-openspec-drift/scripts/reports.mjs) | Checks that every entry has a consistent result and builds the readable reports. An incomplete batch cannot count as finished. |
+
+</details>
+
+<details>
+<summary>Inside openspec/ · Three files that describe the skill itself</summary>
+
+This repository uses OpenSpec to define how the audit tool should behave. The installer leaves the application's own `openspec/` folder in place.
+
+| File | What it does and why it matters |
+| --- | --- |
+| [config.yaml](openspec/config.yaml) | Selects the spec-driven workflow, disables the Copilot cloud agent setting here and registers a focused review before archiving a change. |
+| [specs/audit-openspec-drift/spec.md](openspec/specs/audit-openspec-drift/spec.md) | Describes the skill's own requirements and scenarios. Read it to see the promises maintainers check when changing the tool. |
+| [changes/archive/.gitkeep](openspec/changes/archive/.gitkeep) | An empty placeholder that keeps the archive folder in Git before the first archived change. It contains no audit results. |
+
+</details>
 
 ## Troubleshooting
 
-| Symptom | Action |
-| --- | --- |
-| PowerShell blocks the installer | Follow your organization's script policy. If permitted, copy the complete skill folder manually to the destination in step 3. |
-| Copilot cannot find the skill | Check for a duplicated folder level. Run **Developer: Reload Window** in VS Code, open the target project, and start a fresh chat. |
-| The controller rejects the CLI | Run `Get-Command openspec -All` and `openspec --version` in the agent's terminal. Check that the selected installation is 2.3.0. |
-| A terminal command only prints a JSON task | The controller returns work to the agent. Use the Copilot prompt in step 5 or 6 to perform the review. |
-| Markdown is missing | With `$Controller` defined as in step 6, run `node $Controller rebuild --id baseline-01`. Reconstruction replaces generated Markdown. Keep personal notes separately. |
-| A saved JSON file is missing or damaged | Restore a trusted copy of `plan.json` and `batches\*.json` or start a new run. These files preserve the confirmed work. |
+<details>
+<summary>The installer is blocked or the skill is missing</summary>
 
-The controller creates a local `.gitignore` under `.audit-openspec-runs\`. Keep the whole directory private and backed up according to your organization's policy.
+Follow your organization's PowerShell policy. If permitted, copy the complete [skill directory](.github/skills/audit-openspec-drift/) into the application's `.github\skills\` folder. Check that `.github\skills\audit-openspec-drift\SKILL.md` exists without a duplicated folder level. Run **Developer: Reload Window** in VS Code and start a fresh chat. See [VS Code agent skills](https://code.visualstudio.com/docs/agent-customization/agent-skills).
+
+</details>
+
+<details>
+<summary>The controller rejects OpenSpec or just prints a JSON task</summary>
+
+In the agent's terminal, run `Get-Command openspec -All` and `openspec --version`. The controller needs 2.3.0. If the output describes the next task, the controller is waiting for the agent to investigate it. Use [the Copilot prompt](#5-start-the-audit-in-copilot-chat) or [resume](#resume-an-audit).
+
+</details>
+
+<details>
+<summary>Reports are missing or a saved file is damaged</summary>
+
+If the plan and saved batch records are intact, define `$Controller` as in step 6 and run `node $Controller rebuild --id baseline-01` in PowerShell. This recreates Markdown and `status.json` from existing results. It replaces manual edits and does not repeat the audit.
+
+If `plan.json` or a saved batch JSON file is missing or damaged, restore a trusted backup or start a fresh run. The controller needs those records to establish which results were saved.
+
+</details>
