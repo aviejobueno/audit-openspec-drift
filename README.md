@@ -36,7 +36,7 @@ A **historical audit** checks all current areas of the product, including ones n
 ## What happens during a review?
 
 1. **Product defines the outcome.** Agree on who should be able to do what and any exceptions. For cancellations, does a waiting list get the slot first?
-2. **The reviewer starts the audit.** A local program makes a list of the current scenarios and splits the work into small batches so progress can be saved.
+2. **The reviewer starts the audit.** A local program lists every document, requirement and scenario and splits the work into small batches so progress can be saved.
 3. **Copilot investigates.** It reads the specs, follows the code and checks what the tests actually demonstrate. It records gaps when a check cannot run.
 4. **The team decides.** Open `summary.md` for scope and urgent risks. Open `remediation.md` for proposed actions. Follow a batch link to inspect the evidence before agreeing to a fix.
 
@@ -101,8 +101,12 @@ The reports appear in `.audit-openspec-runs\baseline-01\` inside the application
 
 ## Find the code behind a mismatch
 
+The controller scans Markdown recursively under `openspec/specs/` and compares what it finds with OpenSpec's inventory. It creates a separate entry for each full requirement and each scenario. This matters when all the examples pass but one part of the rule was never implemented. Extra Markdown, unreadable files and discrepancies with the CLI stay visible for manual review.
+
+For a conclusive verdict, Copilot must point to the implementation and a separate check. The controller checks that the files exist and the cited symbols occur on the indicated lines. Copilot still needs to examine the behavior and test results. A matching line alone cannot prove compliance.
+
 1. Open `coverage.md` in the run folder. Find the requirement and scenario from `openspec/specs/<capability>/spec.md`.
-2. Follow the batch link to compare **Expected** and **Observed**. Check **Evidence** for the relevant code location and **Check** for a reproducible result.
+2. Follow the batch link to compare **Expected** and **Observed**. Use **Implementation** and **Check locations** to find the code and the check. Read **Evidence** and **Check** for the observed result.
 3. Use **Next action** to agree on a fix, clarify a decision or request the missing test. Track the correction separately. Repeat the check on the corrected revision under a new ID.
 
 ## Recover a run
@@ -118,7 +122,7 @@ The controller remembers saved batches in `plan.json` and `batches\*.json`. Keep
 
 ## Repository map
 
-The [GitHub download](https://github.com/aviejobueno/audit-openspec-drift) contains **15 files**. Six travel to your application. The other nine help people install, understand and maintain the skill. Your private audit reports appear later, in the application.
+The [GitHub download](https://github.com/aviejobueno/audit-openspec-drift) contains **16 files**. Six travel to your application. The other ten help people install, understand and maintain the skill. Your private audit reports appear later, in the application.
 
 <details>
 <summary>Show the full folder tree</summary>
@@ -142,6 +146,8 @@ audit-openspec-drift/
 │               ├── audit.mjs
 │               ├── plan.mjs
 │               └── reports.mjs
+├── tests/
+│   └── audit.test.mjs
 └── openspec/
     ├── config.yaml
     ├── specs/
@@ -181,6 +187,13 @@ The `.md` files are instructions people and Copilot can read. The `.mjs` files a
 | [scripts/audit.mjs](.github/skills/audit-openspec-drift/scripts/audit.mjs) | Starts and resumes runs, saves accepted batches and answers progress requests. It prevents two processes from writing the same run at once. |
 | [scripts/plan.mjs](.github/skills/audit-openspec-drift/scripts/plan.mjs) | Finds specs, flags missing documents, groups scenarios and records the starting revision. This helps prevent mixing findings from different versions. |
 | [scripts/reports.mjs](.github/skills/audit-openspec-drift/scripts/reports.mjs) | Checks that every entry has a consistent result and builds the readable reports. An incomplete batch cannot count as finished. |
+
+</details>
+
+<details>
+<summary>Inside tests/ · One file for skill maintainers</summary>
+
+[tests/audit.test.mjs](tests/audit.test.mjs) uses the tool's own specification in temporary folders to check inventory, evidence references and recovery. With OpenSpec 2.3.0 on PATH, run `node --test tests/audit.test.mjs` from the download root. The installer leaves this test file in the source repository.
 
 </details>
 
@@ -260,7 +273,7 @@ The action should appear under `lifecycle.before` without a `lifecycleError`. It
 <details>
 <summary>Update an existing installation without losing track of earlier audits</summary>
 
-Finish active runs first. Runs created with the original Spanish controller need their original version and revision. The installer preserves their files. Renaming the directory cannot convert them to the new format.
+Finish active runs before updating. This release adds full requirement and source checks in plan format 3. For an earlier English plan (format 2), you can still check status and rebuild the reports. Use the original version and revision to finish the earlier audit, or start a new ID to use the new checks. Runs made with the original Spanish controller still require their original version. The installer preserves their files. Renaming the directory cannot convert them to the new format.
 
 From your application root, check the source repository and review local edits. Adjust `$Source` if you downloaded it elsewhere.
 

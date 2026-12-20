@@ -5,7 +5,7 @@ description: Audit OpenSpec requirements against implementation and tests with G
 
 # Audit OpenSpec drift
 
-Work in GitHub Copilot agent mode at the project root. Establish the intended behavior, what the reviewed revision actually does and what remains unproven. Preserve product code, configuration, specifications, archives and history. Propose corrections separately.
+Find where the implemented product diverges from the current requirements in `openspec/specs/`. Work in GitHub Copilot agent mode at the project root. Establish the intended behavior, what the reviewed revision actually does and what remains unproven. Preserve product code, configuration, specifications, archives and history. Propose corrections separately.
 
 Write all generated artifacts in English, including summaries, findings, evidence descriptions and remediation steps. Preserve exact identifiers, paths, source titles and commands for traceability. Answer in the user's language in chat.
 
@@ -20,7 +20,7 @@ Use only approved workspace resources and models. Never upload project data, rea
 ## Reconstruct the applicable requirements
 
 1. Read project instructions. Identify the schema, installed CLI version, code revision, spec revision and uncommitted changes. Record gaps in history. Attribute drift to an upgrade only when timing and causal evidence support it.
-2. Check local CLI help. When supported, inspect `openspec context --json`, `openspec list --specs --json` and `openspec list --json`. Use the resolved root, complete capability path and selected store. Keep different stores separate. Use `openspec validate --all --strict --json` for document checks and flag unrelated issues separately. If the CLI fails, report partial coverage based on readable documents. Never claim a saved run if the controller failed.
+2. Check local CLI help. When supported, inspect `openspec context --json`, `openspec list --specs --json` and `openspec list --json`. Use the resolved root, complete capability path and selected store. Keep different stores separate. In a historical review, cross-check every physical Markdown path recursively against the plan, even when the CLI reports a clean inventory. Use `openspec validate --all --strict --json` for document checks and flag unrelated issues separately. If the CLI fails, report partial coverage based on readable documents. Never claim a saved run if the controller failed.
 3. Read the source Markdown, including headings, conditions and exceptions. JSON may omit titles. Compare the inventory with discovered documents. Use existing identifiers or cite the path, requirement and scenario. Preserve headings. Flag duplicates, missing scenarios and conflicting rules. Investigate an unexpectedly empty inventory before drawing conclusions.
 4. For historical work, review all current capabilities even when there are no active changes. Include older code, inventory gaps and public behavior. Do not sample. Treat archived decisions as context. Older changes can be superseded. Avoid counting historical deltas twice or reconstructing the specs from code alone.
 5. For an active change or pull request, identify the base, reviewed revision, intended result and existing obligations outside the diff. Trace shared components and consumers. Inspect `openspec status --change <id> --json` and relevant artifacts when available. Use an existing `openspec-verify-change` report without starting a workflow that may modify the project.
@@ -28,11 +28,11 @@ Use only approved workspace resources and models. Never upload project data, rea
 
 ## Review in both directions
 
-For each scenario, identify preconditions, action, required result and prohibited effects. Follow the actual path from entry point to output or persisted effect. Check variations, configuration, limits and failure paths. For multitenant products, apply the [tenant isolation checks](references/multitenant.md).
+Check every full requirement, including conditions that none of its scenarios exercise. For each scenario, identify preconditions, action, required result and prohibited effects. Follow the actual path from entry point to output or persisted effect. Check variations, configuration, limits and failure paths. For multitenant products, apply the [tenant isolation checks](references/multitenant.md).
 
 In the reverse direction, inspect public entry points, events, visible states and persistent effects for meaningful behavior that lacks an agreed specification. Internal implementation details alone rarely warrant requirements.
 
-Read test assertions. Check what runs, including test doubles, filters, skipped cases and the environment. Cite the approved command or observation, revision, outcome and limitations. A passing test that misses the required effect cannot verify it. Neither a name match nor an empty search establishes compliance. Separate infrastructure failures from product behavior.
+Cite the spec, implementation and check using precise paths, line numbers and identifiers. Read the implementation and test assertions. Compare the condition and resulting state in the code to the required outcome, including negative paths. A missing test alone cannot establish drift. Check what runs, including test doubles, filters, skipped cases and the environment. Cite the approved command or observation, revision, outcome and limitations. A passing test that misses the required effect cannot verify it. Neither a name match nor an empty search establishes compliance. Separate infrastructure failures from product behavior.
 
 ## Classify and recommend
 

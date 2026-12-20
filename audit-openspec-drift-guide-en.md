@@ -8,7 +8,7 @@ Imagine a customer cancels a 10 a.m. appointment. The spec says the slot must be
 
 - **Product or business analysis** — Start with [the customer outcome](#for-product), then go to [the findings](#read-the-findings). You can skip installation entirely.
 - **Running the audit** — Follow [steps 1 to 7](#1-open-the-application) in the application you want to review.
-- **Exploring the files** — Open the [repository map](#repository-map) to see all 15 files and which six are installed.
+- **Exploring the files** — Open the [repository map](#repository-map) to see all 16 files and which six are installed.
 - **Already started** — [Check progress](#6-check-progress), [resume](#resume-an-audit) or [solve a problem](#troubleshooting).
 
 ## For Product
@@ -126,7 +126,7 @@ If it contains a trusted copy, skip the `git clone` line and run the two checks 
 
 **Why preview the installation?** A preview lets you catch a wrong destination before any file is copied.
 
-If the skill is already installed in this application, follow [the update instructions](README.md#update-the-skill) instead of repeating the first installation. Finish runs made with the original Spanish controller before updating. Their saved format requires the original controller and revision.
+If the skill is already installed in this application, follow [the update instructions](README.md#update-the-skill) instead of repeating the first installation. Finish active runs before updating. This release adds full requirement and source checks in plan format 3. For an earlier English plan (format 2), you can still check status and rebuild the reports. Use the original version and revision to finish the earlier audit, or start a new ID to use the new checks. Runs made with the original Spanish controller still require their original version.
 
 **PowerShell · Preview**
 
@@ -211,6 +211,10 @@ Use `--store STORE_ID` on the relevant [OpenSpec commands](https://openspec.dev/
 
 ## 5. Start the audit in Copilot Chat
 
+The controller scans Markdown recursively under `openspec/specs/` and compares what it finds with OpenSpec's inventory. It creates a separate entry for each full requirement and each scenario. This matters when all the examples pass but one part of the rule was never implemented. Extra Markdown, unreadable files and discrepancies with the CLI stay visible for manual review.
+
+For a conclusive verdict, Copilot must point to the implementation and a separate check. The controller checks that the files exist and the cited symbols occur on the indicated lines. Copilot still needs to examine the behavior and test results. A matching line alone cannot prove compliance.
+
 **Why use an agent?** The controller knows which scenario comes next. Copilot reads the code and tests to investigate it. Running the controller alone just hands you the next task.
 
 1. In the application's VS Code window, open **Copilot Chat** and select **Agent**. Use a session that can read this local folder, run PowerShell commands and write reports here.
@@ -251,11 +255,12 @@ $Controller = Join-Path (Get-Location).Path '.github\skills\audit-openspec-drift
 node $Controller status --id baseline-01
 ```
 
-Read the output as answers to three questions.
+Read the output as answers to these questions.
 
 | Question | What to look for |
 | --- | --- |
 | How far along are we? | `savedBatches` out of `totalBatches` includes the final review. `nextBatch` identifies the first batch still to do. |
+| Is every document and rule accounted for? | Compare `reviewedDocuments` with `totalDocuments` and `reviewedRequirements` with `totalRequirements`. `tracedEntries` counts entries with implementation references. |
 | Have we looked at every scenario we found? | Compare `reviewedScenarios` with `totalScenarios`. They count classified scenarios, including those with missing evidence. |
 | Could something be missing from the list? | If `warningCount` is above zero, read **Scope and issues** in `summary.md`. Even with zero warnings, compare the plan with the areas your team expects. |
 
@@ -288,6 +293,8 @@ Test-Path -LiteralPath (Join-Path $Run 'batches\final-review.md')
 
 If a batch is pending, resume the review. If the final report is missing after all batches were saved, see [report recovery](#troubleshooting).
 
+If `partialCoverage` is `true` after the last batch, inspect the warnings and `unresolvedEntries` before claiming complete coverage. `confirmedDriftEntries` counts affected entries. A single defect may affect both a requirement and a scenario. Use the evidence to group them before assigning work.
+
 **Why check the scope again?** Finishing every planned task is different from finding every relevant document. Compare `plan.md` with the list from step 4 and tell Product which areas remain uncertain.
 
 ## Read the findings
@@ -306,7 +313,7 @@ A status describes **how much the evidence tells us**. A priority describes **ho
 For the cancellation case, open `coverage.md` and find the scenario about releasing a slot. Follow its batch link. A useful finding lets you answer four questions.
 
 1. **What did we agree?** Find the capability's `openspec/specs/<capability>/spec.md`, the requirement and the exact scenario. Check the exception for a waiting list.
-2. **Where does the behavior come from?** Follow the code reference under **Evidence**. In our example the cancellation updates the appointment record. The availability check still reads a separate record that marks the time as occupied.
+2. **Where does the behavior come from?** Follow the code reference under **Implementation**. Compare **Check locations** with the files the test actually exercises. In our example the cancellation updates the appointment record. The availability check still reads a separate record that marks the time as occupied.
 3. **What proves the mismatch?** Compare **Expected** with **Observed**. Under **Check**, look for a reproducible attempt to book that same slot with an eligible second customer, no waiting list and no other booking.
 4. **What would settle it?** Read **Next action**. If the requirement still applies, the same check should succeed after the fix. If a location or test result is missing, ask the reviewer to supply it or explain the gap.
 
@@ -363,7 +370,7 @@ These files live in the application, under `.audit-openspec-runs\<run-id>\`. Rep
 
 ## Repository map
 
-The [GitHub download](https://github.com/aviejobueno/audit-openspec-drift) contains **15 files**. Six travel to your application. The other nine help people install, understand and maintain the skill. Your private audit reports appear later, in the application.
+The [GitHub download](https://github.com/aviejobueno/audit-openspec-drift) contains **16 files**. Six travel to your application. The other ten help people install, understand and maintain the skill. Your private audit reports appear later, in the application.
 
 <details>
 <summary>Show the full folder tree</summary>
@@ -387,6 +394,8 @@ audit-openspec-drift/
 │               ├── audit.mjs
 │               ├── plan.mjs
 │               └── reports.mjs
+├── tests/
+│   └── audit.test.mjs
 └── openspec/
     ├── config.yaml
     ├── specs/
@@ -426,6 +435,13 @@ The `.md` files are instructions people and Copilot can read. The `.mjs` files a
 | [scripts/audit.mjs](.github/skills/audit-openspec-drift/scripts/audit.mjs) | Starts and resumes runs, saves accepted batches and answers progress requests. It prevents two processes from writing the same run at once. |
 | [scripts/plan.mjs](.github/skills/audit-openspec-drift/scripts/plan.mjs) | Finds specs, flags missing documents, groups scenarios and records the starting revision. This helps prevent mixing findings from different versions. |
 | [scripts/reports.mjs](.github/skills/audit-openspec-drift/scripts/reports.mjs) | Checks that every entry has a consistent result and builds the readable reports. An incomplete batch cannot count as finished. |
+
+</details>
+
+<details>
+<summary>Inside tests/ · One file for skill maintainers</summary>
+
+[tests/audit.test.mjs](tests/audit.test.mjs) uses the tool's own specification in temporary folders to check inventory, evidence references and recovery. With OpenSpec 2.3.0 on PATH, run `node --test tests/audit.test.mjs` from the download root. The installer leaves this test file in the source repository.
 
 </details>
 

@@ -31,6 +31,16 @@ The controller SHALL inventory current capabilities in OpenSpec 2.3.0, identify 
 - **WHEN** a document cannot be read or a requirement has no detected scenarios
 - **THEN** the plan records a review entry and a scope warning
 
+#### Scenario: An obligation is absent from the CLI output
+- **WHEN** a Markdown file, requirement or scenario under openspec/specs is missing from the OpenSpec inventory
+- **THEN** the controller schedules the physical content or a manual review of the affected source
+- **AND** the report identifies the scope warning and the original source location
+
+#### Scenario: A requirement has several examples
+- **WHEN** a requirement contains obligations and more than one scenario
+- **THEN** the plan assigns a separate entry to the whole requirement and each scenario, preserving source line numbers
+- **AND** the reviewer checks conditions beyond the individual examples
+
 ### Requirement: Evidence and coverage
 The skill SHALL distinguish verified behavior, confirmed divergence, indications, missing evidence and unresolved decisions. The controller SHALL reject incomplete or inconsistent batch submissions.
 
@@ -41,6 +51,19 @@ The skill SHALL distinguish verified behavior, confirmed divergence, indications
 #### Scenario: A test did not run
 - **WHEN** a submission labels a scenario as verified without a passing check
 - **THEN** the controller rejects the submission
+
+#### Scenario: Review an implementation discrepancy
+- **WHEN** a reproducible check demonstrates behavior inconsistent with an applicable rule
+- **THEN** the skill reports confirmed drift with expected and observed behavior, the spec location, implementation references, check references and a corrective action
+- **AND** a suspected conflict without a reproducible failure remains unconfirmed
+
+#### Scenario: Untraceable verdict
+- **WHEN** a conclusive result lacks distinct implementation and check references or a cited symbol is absent from its local file and line
+- **THEN** the controller rejects the batch without advancing progress
+
+#### Scenario: Incomplete coverage
+- **WHEN** all batches have been classified but warnings or unresolved entries remain
+- **THEN** the controller reports partial coverage separately from completion and shows the remaining issues
 
 ### Requirement: Local progress and recovery
 The controller SHALL persist confirmed results separately from generated Markdown reports and resume only against the recorded baseline.
@@ -57,6 +80,11 @@ The controller SHALL persist confirmed results separately from generated Markdow
 #### Scenario: Rebuild reports
 - **WHEN** a developer requests report reconstruction with valid stored results
 - **THEN** the controller regenerates Markdown reports without asking the agent to repeat its reviews
+
+#### Scenario: Review an older plan
+- **WHEN** a saved format 2 run is opened with the new controller
+- **THEN** status and report reconstruction remain available with a coverage warning
+- **AND** a fresh run is required for the new inventory and evidence checks
 
 ### Requirement: Change review
 The skill SHALL review only the selected change and its affected obligations when invoked by the archive lifecycle action.

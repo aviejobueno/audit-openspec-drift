@@ -1,3 +1,6 @@
+import { lstatSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 const labels = {
   verified: 'Verified',
   confirmed_drift: 'Confirmed drift',
@@ -18,7 +21,56 @@ function checkKeys(obj, keys) {
   if (!obj || typeof obj !== 'object' || Array.isArray(obj) || Object.keys(obj).some(k => !keys.includes(k)))
     throw Error('Invalid response object or unexpected fields.');
 }
-export function validate(plan, batch, doc) {
+// Check references on acceptance, never on a historical report rebuild. The
+// underlying revision may be unavailable by the time a report is regenerated.
+function validateRefs(result, project, cache) {
+  const {codeRefs, checkRefs, status, id} = result;
+  const conclusive = status === 'verified' || status === 'confirmed_drift';
+  if (!Array.isArray(codeRefs) || !Array.isArray(checkRefs))
+    throw Error('Provide codeRefs and checkRefs arrays for ' + id);
+  if ((conclusive || status === 'suspected_drift') && !codeRefs.length)
+    throw Error('A concrete implementation reference is required for ' + id);
+  if (conclusive && !checkRefs.length)
+    throw Error('A reproducible check reference is required for ' + id);
+  // A test exercising a feature cannot take the place of the implementation.
+  const testPath = /(?:^|\/)(?:__tests__|(?:[^/]+\.)?tests?|specs?)\/|(?:[.-](?:test|spec)\.[^/]+)$/i;
+  if (codeRefs.length && codeRefs.every(ref => testPath.test(ref?.path) || /Tests?\.cs$/.test(ref?.path)))
+    throw Error('Cite the product implementation, not just its tests · ' + id);
+  const seen = new Set();
+  for (const ref of [...codeRefs, ...checkRefs]) {
+    checkKeys(ref, ['path', 'line', 'symbol']);
+    requireText(ref, ['path', 'symbol']);
+    const {path, line, symbol} = ref;
+    const parts = path.split('/');
+    const key = (process.platform === 'win32' ? path.toLowerCase() : path) + ':' + line;
+    if (!Number.isSafeInteger(line) || line < 1 || /[\\:\x00-\x1f]/.test(path) ||
+        parts.some(part => !part || part === '.' || part === '..' || /[ .]$/.test(part)) ||
+        /(^|\/)(\.git|openspec|\.audit-openspec-runs|node_modules|\.env[^/]*|\.npmrc|\.netrc|secrets?([./]|$)|[^/]*\.(pem|key|pfx|md|markdown)$)(\/|$)/i.test(path) ||
+        !/^[\p{L}\p{N}_$.-]{2,120}$/u.test(symbol) || seen.has(key))
+      throw Error('Invalid or duplicate project reference for ' + id + ' · ' + key);
+    seen.add(key);
+    if (!project) continue;
+    if (!cache.has(path)) {
+      let file = project;
+      for (const part of parts) {
+        file = join(file, part);
+        if (lstatSync(file).isSymbolicLink()) throw Error('References cannot traverse links · ' + path);
+      }
+      const stat = lstatSync(file);
+      if (!stat.isFile() || stat.size > 16 * 1024 * 1024)
+        throw Error('Expected a local source file up to 16 MiB · ' + path);
+      const content = readFileSync(file, 'utf8');
+      if (content.includes('\0')) throw Error('Binary reference rejected · ' + path);
+      cache.set(path, content.split(/\r\n?|\n/));
+    }
+    const text = cache.get(path)[line - 1];
+    const name = symbol.replace(/[.$]/g, '\\$&');
+    if (!text || !new RegExp('(?<![\\p{L}\\p{N}_$])' + name + '(?![\\p{L}\\p{N}_$])', 'u').test(text))
+      throw Error('Symbol not found at ' + key + ' for ' + id + '. Check the file and 1-based line.');
+  }
+}
+export function validate(plan, batch, doc, {accept = false} = {}) {
+  const cache = new Map();
   checkKeys(doc, ['runToken', 'batchId', 'review', 'reverseReview', 'results', 'findings']);
   if (doc.runToken !== plan.runToken || doc.batchId !== batch.id)
     throw Error('The run token or batch ID does not match the pending batch.');
@@ -29,7 +81,8 @@ export function validate(plan, batch, doc) {
   const missing = new Map(batch.entries.map(entry => [entry.id, entry]));
   const fields = ['expected', 'observed', 'evidence', 'check', 'action'];
   for (const result of doc.results) {
-    checkKeys(result, ['id', 'status', 'risk', 'outcome', ...fields]);
+    const refs = plan.format === 3 ? ['codeRefs', 'checkRefs'] : [];
+    checkKeys(result, ['id', 'status', 'risk', 'outcome', ...fields, ...refs]);
     const entry = missing.get(result.id);
     if (!entry) throw Error('Duplicate or unknown entry ID.');
     missing.delete(result.id);
@@ -41,8 +94,9 @@ export function validate(plan, batch, doc) {
       throw Error('Use - for verified entries and P0 through P3 for all others. Check ' + id);
     if ((status === 'verified' && outcome !== 'pass') || (status === 'confirmed_drift' && outcome !== 'fail'))
       throw Error('The status conflicts with the check outcome for ' + id);
-    if (entry.type === 'document' && ['verified', 'confirmed_drift'].includes(status))
-      throw Error('A document with no readable requirements needs manual review.');
+    if ((entry.type === 'document' || entry.empty) && ['verified', 'confirmed_drift'].includes(status))
+      throw Error('An incomplete source needs manual review · ' + id);
+    if (plan.format === 3) validateRefs(result, accept ? plan.project : null, cache);
   }
   if (missing.size) throw Error('Missing results for ' + [...missing.keys()].join(', '));
   for (const finding of doc.findings) {
@@ -68,6 +122,13 @@ function entries(batch, doc) {
   return batch.entries.map(entry => [entry, results.get(entry.id)]);
 }
 
+function references(refs) {
+  return refs?.length ? refs.map(ref => md(ref.path + ':' + ref.line + ' (' + ref.symbol + ')')).join(', ') : 'None cited';
+}
+function sourceLocation(batch, entry) {
+  return md(batch.path + (entry.line ? ':' + entry.line : ''));
+}
+
 export function renderBatch(plan, batch, doc) {
   const lines = ['# ' + batch.id + ' · ' + md(batch.capability), '', ...context(plan), '',
     '[Summary](../summary.md) · [Coverage](../coverage.md)', '', '## Review scope and limitations', '',
@@ -77,6 +138,11 @@ export function renderBatch(plan, batch, doc) {
     lines.push('', '## ' + entry.id + ' · ' + md(entry.scenario), '',
       '**' + labels[result.status] + '**' + (result.risk !== '-' ? ' · ' + result.risk : ''), '',
       'Requirement · ' + md(entry.requirement), '',
+      ...(plan.format === 3 ? [
+        '- Spec · ' + sourceLocation(batch, entry) + (entry.manual ? ' · Check applicability manually' : ''),
+        '- Implementation · ' + references(result.codeRefs),
+        '- Check locations · ' + references(result.checkRefs)
+      ] : []),
       '- Expected · ' + md(result.expected), '- Observed · ' + md(result.observed),
       '- Evidence · ' + md(result.evidence),
       '- Check · ' + md(result.check) + ' · ' + result.outcome.replaceAll('_', ' '),
@@ -94,26 +160,45 @@ export function consolidate(plan, saved) {
   const counts = Object.fromEntries(Object.keys(labels).map(key => [key, 0]));
   const schedule = ['# Audit plan', '', ...context(plan), '',
     'Batches are grouped by capability and estimated priority. The final review checks for conflicts across capabilities.', '',
-    '| Batch | Capability | Entries | Status |', '|---|---|---:|---|'];
+    '| Batch | Source | Entries | Status |', '|---|---|---:|---|'];
   const coverage = ['# Coverage', '', metadata(plan), '',
-    'Document entries and requirements without scenarios are counted separately.', '',
-    '| ID | Capability | Requirement | Scenario or issue | Type | Status | Batch |', '|---|---|---|---|---|---|---|'];
+    'Each requirement and scenario has a separate row. Manual entries identify gaps in the source inventory.', '',
+    '| ID | Spec | Requirement | Scenario or issue | Type | Status | Implementation | Check | Batch |',
+    '|---|---|---|---|---|---|---|---|---|'];
   const actions = [];
-  let reviewedScenarios = 0, extras = 0, extrasReviewed = 0;
+  let reviewedScenarios = 0, reviewedRequirements = 0, manualEntries = 0, reviewedManual = 0;
+  let tracedEntries = 0, confirmedDriftEntries = 0, unresolvedEntries = 0, totalEntries = 0;
+  const pendingDocuments = new Set(), documents = new Set();
+  const verifiedRules = new Map(), conflicts = new Set();
   for (const batch of plan.batches) {
     const doc = saved.get(batch.id);
     const ref = doc ? link(batch) : batch.id;
     const capability = md(batch.capability);
-    schedule.push(row(ref, capability, batch.entries.length, doc ? 'Saved' : batch.id === nextBatch ? 'Next' : 'Pending'));
+    if (batch.path) {
+      documents.add(batch.path);
+      if (!doc) pendingDocuments.add(batch.path);
+    }
+    schedule.push(row(ref, batch.path ? md(batch.path) : capability, batch.entries.length, doc ? 'Saved' : batch.id === nextBatch ? 'Next' : 'Pending'));
     for (const [entry, result] of entries(batch, doc)) {
-      coverage.push(row(entry.id, capability, md(entry.requirement), md(entry.scenario), entry.type,
-        result ? labels[result.status] : 'Pending', ref));
-      if (entry.type !== 'scenario') extras++;
+      totalEntries++;
+      coverage.push(row(entry.id, sourceLocation(batch, entry), md(entry.requirement), md(entry.scenario),
+        entry.type + (entry.manual ? ' (manual)' : ''), result ? labels[result.status] : 'Pending',
+        references(result?.codeRefs), references(result?.checkRefs), ref));
+      if (entry.type === 'document') manualEntries++;
       if (!result) continue;
       if (entry.type === 'scenario') {
         reviewedScenarios++;
         counts[result.status]++;
-      } else extrasReviewed++;
+      } else if (entry.type === 'requirement') reviewedRequirements++;
+      else reviewedManual++;
+      const key = batch.path + ':' + entry.requirementLine;
+      if (entry.type === 'requirement' && result.status === 'verified') verifiedRules.set(key, entry.id);
+      if (entry.type === 'scenario' && result.status === 'confirmed_drift' && verifiedRules.has(key))
+        conflicts.add('Conflicting verdicts. Recheck verified requirement ' + verifiedRules.get(key) +
+          ' against failing scenario ' + entry.id + ' in ' + batch.path);
+      if (result.codeRefs?.length) tracedEntries++;
+      if (result.status === 'confirmed_drift') confirmedDriftEntries++;
+      else if (result.status !== 'verified') unresolvedEntries++;
       if (result.status !== 'verified')
         actions.push([result.risk, entry.id, capability, labels[result.status], md(result.action), ref]);
     }
@@ -130,26 +215,38 @@ export function consolidate(plan, saved) {
     schedule.push('', '## ' + title, '', ...changes.map(change => '- ' + md(change)));
     if (!changes.length) schedule.push('None.');
   }
+  const legacy = plan.format !== 3;
+  const warnings = [...plan.warnings, ...conflicts];
+  if (legacy) warnings.push('Legacy run. Start a fresh audit for independent Markdown and evidence checks.');
   const status = {
+    totalDocuments: documents.size, reviewedDocuments: documents.size - pendingDocuments.size,
+    totalRequirements: plan.requirements, reviewedRequirements, manualEntries, reviewedManual,
+    totalEntries, tracedEntries, confirmedDriftEntries, unresolvedEntries,
+    partialCoverage: Boolean(nextBatch || warnings.length || unresolvedEntries || tracedEntries < totalEntries),
     id: plan.id, runToken: plan.runToken, nextBatch, savedBatches: saved.size, totalBatches: plan.batches.length,
-    totalScenarios: plan.scenarios, reviewedScenarios, counts, warningCount: plan.warnings.length,
+    totalScenarios: plan.scenarios, reviewedScenarios, counts, warningCount: warnings.length,
     actionCount: actions.length, criticalCount: actions.filter(action => action[0] === 'P0').length
   };
-  const title = nextBatch ? 'In progress' : plan.warnings.length ? 'Batches complete with scope warnings' : 'Batches complete';
+  const title = nextBatch ? 'In progress' : status.partialCoverage ? 'Batches complete with partial coverage' : 'Batches complete';
   const summary = ['# Historical audit · ' + md(plan.id), '',
     '**' + title + '** · ' + saved.size + ' of ' + plan.batches.length + ' batches, including the final review.',
     '', ...context(plan), '', '[Plan](plan.md) · [Coverage](coverage.md) · [Actions](remediation.md)',
     '', '## Scenario coverage', '',
     'Capabilities · ' + plan.capabilities + ' | Requirements · ' + plan.requirements +
     ' | Scenarios classified · ' + reviewedScenarios + ' of ' + plan.scenarios +
-    ' | Additional entries reviewed · ' + extrasReviewed + ' of ' + extras, '',
+    ' | Manual entries classified · ' + reviewedManual + ' of ' + manualEntries, '',
+    'Documents classified · ' + status.reviewedDocuments + ' of ' + status.totalDocuments +
+    (legacy ? '' : ' | Requirements classified · ' + reviewedRequirements + ' of ' + plan.requirements), '',
+    'Entries with code references · ' + tracedEntries + ' of ' + totalEntries +
+    ' | Confirmed drift entries · ' + confirmedDriftEntries + ' | Unresolved entries · ' + unresolvedEntries, '',
+    'A single defect can affect a requirement and multiple scenarios. Counts below cover scenarios only.', '',
     '| Status | Scenarios |', '|---|---:|', ...Object.entries(counts).map(([key, n]) => row(labels[key], n)),
     row('Pending', plan.scenarios - reviewedScenarios), '',
     'Classification alone does not demonstrate compliance. Results apply only to the cited checks and environment.',
     '', '## Priorities', '', 'Recorded actions · ' + actions.length + ' | P0 risks · ' + status.criticalCount,
     ...actions.slice(0, 5).map(a => '- **' + a[0] + '** · ' + a[1] + ' · ' + a[4] + ' · ' + a[5]),
-    '', '## Scope and issues', '', ...plan.warnings.map(warning => '- ' + md(warning))];
-  if (!plan.warnings.length) summary.push('No automatic inventory warnings. Check the limitations in each batch report.');
+    '', '## Scope and issues', '', ...warnings.map(warning => '- ' + md(warning))];
+  if (!warnings.length) summary.push('No automatic inventory warnings. Check the limitations in each batch report.');
   if (nextBatch) summary.push('', 'Next batch · ' + nextBatch);
   else {
     const final = saved.get('final-review');

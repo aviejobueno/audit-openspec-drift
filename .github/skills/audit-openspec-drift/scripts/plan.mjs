@@ -27,7 +27,7 @@ const ignored = new Set([runsDirectory,'.git','bin','obj','node_modules','.angul
   'coverage','dist','TestResults','__pycache__','.terraform','.cache']);
 function walk(dir, visit, skipIgnored = true, prefix = '') {
   for (const item of readdirSync(dir,{withFileTypes:true}).sort((a,b)=>a.name<b.name?-1:a.name>b.name?1:0)) {
-    if ((skipIgnored && ignored.has(item.name)) || [runsDirectory,'.git'].includes(item.name)) continue;
+    if ((skipIgnored && ignored.has(item.name)) || item.name === '.git') continue;
     const name = prefix+item.name, path = join(dir,item.name);
     if (item.isDirectory()) walk(path, visit, skipIgnored, name+'/');
     else visit(name, path, item.isFile());
@@ -80,89 +80,260 @@ function priority(id) {
   if (/cache|datos|data|api|storage|persist|queue|message|cola|mensaje/i.test(id)) return 1;
   return 2;
 }
+// Read physical headings independently of the CLI. Keep line numbers stable across
+// CRLF, BOM, duplicate names, fenced examples, and commented-out requirements.
+function headings(lines, issue) {
+  const result = [];
+  let fence, comment = false;
+  for (const [index, raw] of lines.entries()) {
+    if (fence) {
+      if (fence.test(raw)) fence = undefined;
+      continue;
+    }
+    const opening = !comment && raw.match(/^ {0,3}(`{3,}|~{3,})/);
+    if (opening) {
+      fence = new RegExp('^ {0,3}' + opening[1][0] + '{' + opening[1].length + ',}\\s*$');
+      continue;
+    }
+    let line = raw;
+    if (comment) {
+      const end = raw.indexOf('-->');
+      if (end < 0) continue;
+      line = raw.slice(end + 3);
+      comment = false;
+    }
+    line = line.replace(/<!--.*?-->/g, '');
+    const start = line.indexOf('<!--');
+    if (start >= 0) {
+      comment = true;
+      line = line.slice(0, start);
+    }
+    const match = line.match(/^ {0,3}(#{1,6})[ \t]*(.+?)\s*$/);
+    if (!match) {
+      // Older drafts sometimes used bold list items instead of headings.
+      if (/^\s*(?:[-*+]\s+)?(?:\*\*)?(?:Requirement|Scenario)\s*:/i.test(line))
+        issue(index + 1, 'Check a possible rule outside a Markdown heading');
+      continue;
+    }
+    const title = match[2].replace(/[ \t]+#+$/, '').trim();
+    result.push({level: match[1].length, title, line: index + 1});
+  }
+  if (fence || comment) issue(lines.length, 'Unclosed code fence or comment. Inspect the remaining text manually.');
+  return result;
+}
+
+function sourceLines(path) {
+  const bytes = readFileSync(path);
+  return new TextDecoder('utf-8', {fatal:true}).decode(bytes).replace(/\r\n?/g, '\n').split('\n');
+}
+
+// Preserve distinct occurrences, even if a stale spec reuses the same title.
+// Nonstandard sections stay visible for review without silently approving old rules.
+function scan(lines, warn) {
+  const requirements = [];
+  const issues = [];
+  let current, section = '', sectionCount = 0;
+  const issue = (line, reason) => {
+    issues.push({line, reason});
+    warn(reason + ' at line ' + line);
+  };
+  const sections = headings(lines, issue);
+  for (const [index, heading] of sections.entries()) {
+    const {level, line, title} = heading;
+    const end = (sections[index + 1]?.line ?? (lines.length + 1)) - 1;
+    const body = lines.slice(line, end).join('\n').replace(/<!--[\s\S]*?-->/g, '').trim();
+    const req = title.match(/^Requirement\s*:\s*(.*)$/i);
+    const scenario = title.match(/^Scenario\s*:\s*(.*)$/i);
+    if (level <= 2 && !req && !scenario) {
+      current = undefined;
+      section = title.toLowerCase();
+      if (section === 'requirements') sectionCount++;
+      continue;
+    }
+    const standard = section === 'requirements' && sectionCount === 1;
+    if (req || (level === 3 && !scenario && section === 'requirements')) {
+      const name = req ? req[1] : title;
+      const manual = !standard || !req || !name || !body || level !== 3;
+      if (manual) warn('Check nonstandard requirement at line ' + line);
+      current = {name: name || 'Untitled requirement', line, end, manual, empty: !body, scenarios: []};
+      requirements.push(current);
+    } else if (scenario || (level === 4 && current)) {
+      if (!current) {
+        issue(line, 'Scenario without a parent requirement');
+        continue;
+      }
+      const name = scenario ? scenario[1] : title;
+      const manual = current.manual || !scenario || !name || !body || level !== 4;
+      if (manual) warn('Check incomplete or nonstandard scenario at line ' + line);
+      current.scenarios.push({name: name || 'Untitled scenario', line, end, manual, empty: !body});
+    } else if (level === 3) {
+      current = undefined;
+    }
+  }
+  return {requirements, issues};
+}
+
+function equivalentOutline(requirements, cliRequirements) {
+  if (!Array.isArray(cliRequirements) || cliRequirements.length !== requirements.length) return false;
+  return requirements.every((req, i) => {
+    const other = cliRequirements[i];
+    return req.name === other?.name && other.scenarios?.length === req.scenarios.length &&
+      req.scenarios.every((scenario, j) => scenario.name === other.scenarios[j]?.name);
+  });
+}
+
+// Include the actual acceptance conditions in the live task. Never copy entire
+// specification bodies into the persistent plan. Long sections still have exact ranges.
+export function taskEntries(plan, batch) {
+  if (!batch.path || batch.unreadable) return batch.entries;
+  const lines = sourceLines(join(plan.specRoot, batch.path));
+  const excerpt = (first, last) => {
+    const text = lines.slice(first - 1, last).join('\n').trim();
+    return text.length <= 4000 ? text : text.slice(0, 4000) + '\n[Read the remaining source lines in the spec.]';
+  };
+  return batch.entries.map(entry => {
+    if (!entry.requirementLine) return entry;
+    const source = {requirementText: excerpt(entry.requirementLine, entry.requirementEnd)};
+    if (entry.type === 'scenario') source.scenarioText = excerpt(entry.line, entry.end);
+    return {...entry, ...source};
+  });
+}
+
+function collectDocuments(specRoot, listed, warn) {
+  const root = join(specRoot, 'openspec', 'specs');
+  if (existsSync(root) && !lstatSync(root).isDirectory())
+    throw Error('The specs root must be a regular directory. Check links and the selected store.');
+  const docs = [];
+  const found = new Set();
+  if (existsSync(root)) walk(root, (name, path, regular) => {
+    const canonical = name.endsWith('/spec.md');
+    if (regular && !/\.(?:md|markdown)$/i.test(name)) return;
+    const capability = canonical ? name.slice(0, -8) : name;
+    if (canonical) found.add(capability);
+    if (!regular) warn('Skipped link or special file. Manual review required · ' + name);
+    else if (!canonical) warn('Additional Markdown to classify · ' + name);
+    else if (!listed.has(capability)) warn('Missing from the CLI inventory · ' + capability);
+    docs.push({name, capability, canonical, regular});
+  }, false);
+  for (const capability of listed.keys()) {
+    if (found.has(capability)) continue;
+    if (typeof capability !== 'string' || /[:\\]/.test(capability) ||
+        capability.split('/').some(part => !part || part === '.' || part === '..'))
+      throw Error('Invalid capability path in the CLI inventory.');
+    const name = capability + '/spec.md';
+    warn('Expected document missing · ' + name);
+    docs.push({name, capability, canonical:true, regular:false});
+  }
+  if (!docs.length) throw Error('No specifications found. Check the selected root before starting the audit.');
+  return docs.sort((a,b) => priority(a.capability) - priority(b.capability) || a.name.localeCompare(b.name, 'en'));
+}
+
 export function createPlan(id, batchSize, store) {
   checkVersion();
-  const extra = store ? ['--store',store] : [];
-  const read = (...args) => JSON.parse(cli([...args,'--json',...extra],args[0]==='validate'));
+  const extra = store ? ['--store', store] : [];
+  const read = (...args) => JSON.parse(cli([...args, '--json', ...extra], args[0] === 'validate'));
   const project = realpathSync('.');
-  const context = read('context');
-  const specRoot = realpathSync(context.root.path);
-  const initial = snapshot(project,specRoot);
-  const inventory = read('list','--specs');
-  if (specRoot !== realpathSync(inventory.root.path) || !Array.isArray(inventory.specs))
-    throw Error('Cannot verify the inventory for the selected root.');
+  const specRoot = realpathSync(read('context').root.path);
+  if (!store && project !== specRoot && existsSync(join(project, 'openspec', 'specs')))
+    throw Error('OpenSpec resolved a different root. Select the intended project or specify --store.');
+  const initial = snapshot(project, specRoot);
   const warnings = new Set();
-  const warn = s => warnings.add(s);
+  const warn = text => warnings.add(text);
+  function tryRead(...args) {
+    let value;
+    try {
+      value = read(...args);
+    } catch {
+      warn('CLI unavailable for ' + args.join(' ') + '. Review the original sources manually.');
+      return null;
+    }
+    if (value?.root?.path && realpathSync(value.root.path) !== specRoot)
+      throw Error('The CLI returned an inconsistent spec root. Check the selected store.');
+    return value;
+  }
+  const inventory = tryRead('list', '--specs');
+  if (!Array.isArray(inventory?.specs) || inventory.warnings?.length)
+    warn('Check the CLI spec inventory against files on disk.');
+  const listed = new Map((inventory?.specs || []).map(s => [s.id, s.requirementCount]));
+  if (listed.size !== (inventory?.specs?.length || 0)) warn('The inventory contains duplicate capabilities.');
+  const docs = collectDocuments(specRoot, listed, warn);
   function changes(archived) {
-    const list = read('list',...(archived?['--archived']:[]));
-    if (list.warnings?.length) warn('The change list contains warnings. Check the directory structure.');
-    return list.changes.map(c=>c.name).sort();
+    const list = tryRead('list', ...(archived ? ['--archived'] : []));
+    if (!Array.isArray(list?.changes) || list.warnings?.length)
+      warn('Check the ' + (archived ? 'archived' : 'active') + ' change inventory.');
+    return (list?.changes || []).map(change => change.name).sort();
   }
   const activeChanges = changes(false), archivedChanges = changes(true);
-  const validation = read('validate','--all','--strict');
-  if (!Array.isArray(validation.items)) throw Error('Cannot read CLI validation results.');
-  for (const item of validation.items) if (!item.valid) warn('Strict validation failed · '+item.type+' '+item.id);
-  if (validation.summary?.totals?.failed && !warnings.size) warn('Strict validation reported errors.');
-  const listed = new Map(inventory.specs.map(s=>[s.id,s.requirementCount]));
-  if (listed.size !== inventory.specs.length) warn('The inventory contains duplicate capabilities.');
-  const discovered = new Set();
-  const specs = join(specRoot,'openspec','specs');
-  if (existsSync(specs)) walk(specs,(name,path,regular)=>{
-    if (!regular) return warn('Skipped link or special file · '+name);
-    if (name.endsWith('/spec.md')) discovered.add(name.slice(0,-8));
-    else if (/\.md$/i.test(name)) warn('Additional Markdown to classify · '+name);
-  },false);
-  for (const key of discovered) if (!listed.has(key)) warn('Missing from the CLI inventory · '+key);
-  for (const key of listed.keys()) if (!discovered.has(key)) warn('Expected document missing · '+key);
-  const ids = [...new Set([...listed.keys(),...discovered])].sort((a,b)=>priority(a)-priority(b)||a.localeCompare(b,'en'));
-  if (!ids.length) throw Error('No specifications found. Check the selected root before starting the audit.');
+  const validation = tryRead('validate', '--all', '--strict');
+  if (!Array.isArray(validation?.items)) warn('Cannot read CLI validation results.');
+  for (const item of validation?.items || [])
+    if (!item.valid) warn('Strict validation failed · ' + item.type + ' ' + item.id);
+
   const batches = [];
-  let requirements=0, scenarios=0, sequence=0;
-  for (const capability of ids) {
+  let requirements = 0, scenarios = 0, sequence = 0;
+  for (const doc of docs) {
+    const {name, capability, canonical} = doc;
     const entries = [];
-    function addEntry(requirement, scenario, type) {
-      entries.push({ id:'E'+String(++sequence).padStart(5,'0'), requirement, scenario, type });
-      if (type==='scenario') scenarios++;
+    const path = 'openspec/specs/' + name;
+    const note = text => warn(path + ' · ' + text);
+    function add(entry) {
+      entries.push({id:'E' + String(++sequence).padStart(5, '0'), ...entry});
     }
-    let reqs;
-    try {
-      if (capability.startsWith('-') || capability.split('/').some(x=>!x||x==='.'||x==='..') || !discovered.has(capability)) throw Error();
-      const doc = read('show',capability,'--type','spec','--no-interactive');
-      if (doc.id!==capability || !Array.isArray(doc.requirements)) throw Error();
-      reqs = doc.requirements;
-    } catch { warn('Manual review required · '+capability); }
-    if (!reqs?.length) {
-      addEntry('Review the entire document','No readable requirements','document');
-      warn('Incomplete inventory · '+capability);
+    function manual(reason, line) {
+      add({type:'document', requirement:'Manual source review', scenario:reason, line, manual:true});
+    }
+    let lines;
+    if (doc.regular) {
+      try { lines = sourceLines(join(specRoot, path)); }
+      catch { note('Unreadable file or invalid UTF-8.'); }
+    }
+    if (!lines) {
+      manual('Missing, linked or unreadable document');
     } else {
-      if (listed.get(capability)!==reqs.length) warn('Requirement count mismatch · '+capability);
-      const names=new Set();
-      for (const [i,r] of reqs.entries()) {
-        requirements++;
-        const req = r.name || 'Requirement '+(i+1);
-        if (!r.name || names.has(req)) warn('Missing or duplicate requirement title · '+capability);
-        names.add(req);
-        if (!Array.isArray(r.scenarios) || !r.scenarios.length) {
-          warn('Missing scenarios · '+capability+' · '+req);
-          addEntry(req,'No scenarios detected','requirement');
-          continue;
+      const parsed = scan(lines, note);
+      const reqs = parsed.requirements;
+      if (canonical) {
+        const shown = capability.startsWith('-') ? null : tryRead('show', capability, '--type', 'spec', '--no-interactive');
+        if (shown?.id !== capability || listed.get(capability) !== reqs.length ||
+            !equivalentOutline(reqs, shown?.requirements)) {
+          note('CLI and physical headings disagree. Check the entire document.');
+          manual('Reconcile the CLI inventory with the original Markdown', 1);
         }
+      }
+      for (const {reason, line} of parsed.issues) manual(reason, line);
+      if (!reqs.length && !entries.length) manual('Classify this document and locate any obligations', 1);
+      if (!reqs.length) note('No readable requirements detected.');
+      const names = new Set();
+      for (const req of reqs) {
+        requirements++;
+        if (names.has(req.name)) note('Duplicate requirement at line ' + req.line);
+        names.add(req.name);
+        if (!req.scenarios.length) note('No scenarios for requirement at line ' + req.line);
+        const common = {requirement:req.name, requirementLine:req.line, requirementEnd:req.end};
+        // A scenario can exercise only one part of a broader obligation.
+        add({...common, type:'requirement', scenario:'Full requirement', line:req.line,
+          manual:req.manual || !canonical, empty:req.empty, scenarioCount:req.scenarios.length});
         const seen = new Set();
-        for (const [j,s] of r.scenarios.entries()) {
-          if (!s.name || seen.has(s.name)) warn('Missing or duplicate scenario title · '+capability+' · '+req);
-          seen.add(s.name);
-          addEntry(req,s.name || 'Scenario '+(j+1),'scenario');
+        for (const scenario of req.scenarios) {
+          scenarios++;
+          if (seen.has(scenario.name)) note('Duplicate scenario at line ' + scenario.line);
+          seen.add(scenario.name);
+          add({...common, type:'scenario', scenario:scenario.name, line:scenario.line,
+            end:scenario.end, manual:scenario.manual || !canonical, empty:scenario.empty});
         }
       }
     }
-    for (let i=0;i<entries.length;i+=batchSize) batches.push({
-      id:'B'+String(batches.length+1).padStart(4,'0'),capability,
-      path:'openspec/specs/'+capability+'/spec.md', entries:entries.slice(i,i+batchSize)
-    });
+    for (let i = 0; i < entries.length; i += batchSize) {
+      batches.push({id:'B' + String(batches.length + 1).padStart(4,'0'), capability, path,
+        unreadable:!lines, entries:entries.slice(i, i + batchSize)});
+    }
   }
-  batches.push({id:'final-review',capability:'Cross-capability review',entries:[]});
-  const p={format:2,id,runToken:randomUUID(),createdAt:new Date().toISOString(),version:'2.3.0',project,specRoot,
-    store,batchSize,baseline:initial,activeChanges,archivedChanges,warnings:[...warnings],capabilities:ids.length,requirements,scenarios,batches};
-  checkBaseline(p);
-  return p;
+  batches.push({id:'final-review', capability:'Cross-capability review', entries:[]});
+  const plan = {
+    format:3, id, runToken:randomUUID(), createdAt:new Date().toISOString(), version:'2.3.0', project, specRoot,
+    store, batchSize, baseline:initial, activeChanges, archivedChanges, warnings:[...warnings],
+    capabilities:docs.filter(doc => doc.canonical).length, documents:docs.length, requirements, scenarios, batches
+  };
+  checkBaseline(plan);
+  return plan;
 }

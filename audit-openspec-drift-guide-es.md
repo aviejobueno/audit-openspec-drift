@@ -8,7 +8,7 @@ Imagina que una persona cancela su cita de las diez. La especificación dice que
 
 - **Si trabajas en Producto o en análisis de negocio**, empieza por [el resultado que espera el cliente](#para-producto) y salta a [interpretar los resultados](#interpretar-los-resultados). Puedes omitir toda la instalación.
 - **Si vas a ejecutar la auditoría**, sigue [los pasos del 1 al 7](#1-abre-la-aplicación) en la aplicación que quieres revisar.
-- **Si quieres entender los archivos**, abre el [mapa del repositorio](#mapa-del-repositorio). Verás los 15 archivos y cuáles son los seis que se instalan.
+- **Si quieres entender los archivos**, abre el [mapa del repositorio](#mapa-del-repositorio). Verás los 16 archivos y cuáles son los seis que se instalan.
 - **Si ya has empezado**, puedes [consultar el progreso](#6-consulta-el-progreso), [reanudar la auditoría](#reanudar-una-auditoría) o [resolver un problema](#resolución-de-problemas).
 
 ## Para Producto
@@ -126,7 +126,7 @@ Si contiene una copia de confianza, omite la línea de `git clone` y ejecuta las
 
 **¿Por qué simular la instalación?** Así puedes detectar una ruta equivocada antes de que se copie ningún archivo.
 
-Si la skill ya está instalada en la aplicación, sigue [las instrucciones de actualización](README.md#update-the-skill). Antes de actualizar, termina las auditorías que hayas iniciado con el antiguo controlador en español. Para leer ese formato se necesita el controlador original y la misma revisión del proyecto.
+Si la skill ya está instalada en la aplicación, sigue [las instrucciones de actualización](README.md#update-the-skill). Termina las auditorías activas antes de actualizar. Esta versión incorpora al plan la revisión de cada requisito completo y las referencias al código (formato 3). Si tienes un plan anterior en inglés (formato 2), puedes consultar su estado y reconstruir los informes. Para terminar la auditoría anterior, usa la versión y la revisión originales. Para aplicar las nuevas comprobaciones, empieza con otro identificador. Las auditorías del antiguo controlador en español siguen necesitando su versión original.
 
 **PowerShell · Simular**
 
@@ -210,6 +210,10 @@ Añade `--store STORE_ID` a los [comandos de OpenSpec](https://openspec.dev/docs
 
 ## 5. Inicia la auditoría en Copilot Chat
 
+El controlador recorre los archivos Markdown de todas las subcarpetas de `openspec/specs/` y compara lo que encuentra con el inventario de OpenSpec. Crea una entrada por cada requisito completo y otra por cada escenario. Así se puede detectar que, aunque todos los ejemplos pasen, una parte de la regla se haya quedado sin implementar. Los documentos adicionales, los que no se pueden leer y las diferencias con el inventario quedan señalados para revisión manual.
+
+Para dar un resultado concluyente, Copilot debe indicar dónde está la implementación y dónde se comprueba su comportamiento. El controlador verifica que existan los archivos y que los nombres citados aparezcan en las líneas indicadas. Copilot debe examinar también el comportamiento y los resultados de las pruebas. Que exista una línea de código no demuestra que la regla se cumpla.
+
 **¿Por qué usar un agente?** El controlador sabe qué escenario toca revisar. Copilot lee el código y las pruebas para investigarlo. Si ejecutas únicamente el controlador, te entregará la siguiente tarea pendiente.
 
 1. Abre **Copilot Chat** en la ventana de VS Code de la aplicación y selecciona **Agente**. Usa una sesión que pueda leer esa carpeta local, ejecutar comandos de PowerShell y escribir ahí los informes.
@@ -250,11 +254,12 @@ $Controller = Join-Path (Get-Location).Path '.github\skills\audit-openspec-drift
 node $Controller status --id baseline-01
 ```
 
-Interpreta la respuesta a partir de tres preguntas.
+Interpreta la respuesta a partir de estas preguntas.
 
 | Pregunta | Dónde mirar |
 | --- | --- |
 | ¿Cuánto llevamos? | `savedBatches` indica cuántos lotes se han guardado de los `totalBatches` previstos, incluido el cierre. `nextBatch` indica el primer lote pendiente. |
+| ¿Se han revisado todos los documentos y todas las reglas? | Compara `reviewedDocuments` con `totalDocuments` y `reviewedRequirements` con `totalRequirements`. `tracedEntries` cuenta las entradas que citan el código. |
 | ¿Hemos revisado todos los escenarios encontrados? | Compara `reviewedScenarios` con `totalScenarios`. La cifra de revisados incluye los escenarios clasificados sin evidencia suficiente. |
 | ¿Podría faltar algo en el inventario? | Si `warningCount` es mayor que cero, lee **Scope and issues** en `summary.md`. Incluso sin avisos, compara el plan con las áreas que espera encontrar tu equipo. |
 
@@ -287,6 +292,8 @@ Test-Path -LiteralPath (Join-Path $Run 'batches\final-review.md')
 
 Si queda un lote pendiente, reanuda la revisión. Si se han guardado todos los lotes y falta el informe final, consulta [cómo recuperar los informes](#resolución-de-problemas).
 
+Si `partialCoverage` vale `true` después del último lote, revisa los avisos y las entradas pendientes de aclarar (`unresolvedEntries`) antes de dar por completa la cobertura. `confirmedDriftEntries` cuenta las entradas afectadas. Un mismo defecto puede afectar a un requisito y a un escenario. Utiliza las evidencias para agruparlos antes de asignar el trabajo.
+
 **¿Por qué comprobar de nuevo el alcance?** Es posible terminar todas las tareas previstas y haber dejado fuera un documento relevante. Compara `plan.md` con la lista del paso 4 e indica a Producto en qué áreas quedan dudas.
 
 ## Interpretar los resultados
@@ -305,7 +312,7 @@ El estado indica **qué sabemos a partir de la evidencia**. La prioridad indica 
 Para el caso de la cancelación, abre `coverage.md` y busca el escenario sobre liberar la hora. Sigue el enlace a su lote. Un hallazgo útil permite responder a cuatro preguntas.
 
 1. **¿Qué se acordó?** Localiza el archivo `openspec/specs/<capability>/spec.md`, el requisito y el escenario exacto. Comprueba la excepción de la lista de espera.
-2. **¿De dónde viene el comportamiento?** Sigue la referencia al código de **Evidence** (evidencia). En nuestro ejemplo, la cancelación actualiza la ficha de la cita. Al consultar la disponibilidad, el sistema sigue leyendo otro registro que marca la hora como ocupada.
+2. **¿De dónde viene el comportamiento?** Sigue la referencia al código de **Implementation** (implementación). En **Check locations** puedes localizar las pruebas y contrastar qué ejecutan realmente. En nuestro ejemplo, la cancelación actualiza la ficha de la cita. Al consultar la disponibilidad, el sistema sigue leyendo otro registro que marca la hora como ocupada.
 3. **¿Qué demuestra el desajuste?** Compara **Expected** (esperado) con **Observed** (observado). En **Check** (comprobación), busca una prueba que permita repetir el intento de reservar la misma hora con otra persona que cumpla las condiciones, sin lista de espera ni otra reserva.
 4. **¿Cómo se daría por resuelto?** Lee **Next action** (siguiente acción). Si el requisito sigue vigente, esa misma prueba deberá pasar después de corregir el fallo. Si falta una referencia o el resultado de una prueba, pide a quien hizo la revisión que lo aporte o explique por qué falta.
 
@@ -362,7 +369,7 @@ Estos archivos se guardan en la aplicación, en `.audit-openspec-runs\<run-id>\`
 
 ## Mapa del repositorio
 
-Al [descargar el repositorio de GitHub](https://github.com/aviejobueno/audit-openspec-drift) obtienes **15 archivos**. Seis se copian a tu aplicación. Los otros nueve ayudan a instalar, entender y mantener la skill. Los informes privados se generan después, dentro de la aplicación.
+Al [descargar el repositorio de GitHub](https://github.com/aviejobueno/audit-openspec-drift) obtienes **16 archivos**. Seis se copian a tu aplicación. Los otros diez ayudan a instalar, entender y mantener la skill. Los informes privados se generan después, dentro de la aplicación.
 
 <details>
 <summary>Ver el árbol completo de carpetas</summary>
@@ -386,6 +393,8 @@ audit-openspec-drift/
 │               ├── audit.mjs
 │               ├── plan.mjs
 │               └── reports.mjs
+├── tests/
+│   └── audit.test.mjs
 └── openspec/
     ├── config.yaml
     ├── specs/
@@ -425,6 +434,13 @@ Los archivos `.md` contienen instrucciones que pueden leer tanto las personas co
 | [scripts/audit.mjs](.github/skills/audit-openspec-drift/scripts/audit.mjs) | Inicia y reanuda auditorías, guarda los lotes aceptados y consulta el progreso. Evita que dos procesos escriban a la vez en la misma ejecución. |
 | [scripts/plan.mjs](.github/skills/audit-openspec-drift/scripts/plan.mjs) | Localiza las especificaciones, avisa si faltan documentos, agrupa los escenarios y registra la versión de partida. Así se evita mezclar resultados de versiones distintas. |
 | [scripts/reports.mjs](.github/skills/audit-openspec-drift/scripts/reports.mjs) | Comprueba que cada entrada tenga un resultado coherente y genera los informes de lectura. Esto impide que un lote incompleto se dé por terminado. |
+
+</details>
+
+<details>
+<summary>Dentro de tests/ · Una comprobación para quienes mantienen la skill</summary>
+
+[tests/audit.test.mjs](tests/audit.test.mjs) utiliza la especificación de la propia herramienta en carpetas temporales para comprobar el inventario, las referencias al código y la recuperación de una auditoría. Con OpenSpec 2.3.0 disponible, se ejecuta desde la raíz de la descarga con `node --test tests/audit.test.mjs`. No se instala en tu aplicación.
 
 </details>
 
