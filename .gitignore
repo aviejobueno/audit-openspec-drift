@@ -55,3 +55,14 @@ CodeCoverage/
 *.VisualState.xml
 TestResult.xml
 nunit-*.xml
+
+# Local audit state and development artifacts
+.auditorias-openspec/
+.DS_Store
+Thumbs.db
+Desktop.ini
+node_modules/
+*.zip
+/ejemplo/
+/informes-ejemplo/
+/pruebas/

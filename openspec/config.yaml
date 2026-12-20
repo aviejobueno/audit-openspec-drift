@@ -1,0 +1,17 @@
+schema: spec-driven
+githubCopilot:
+  cloudAgent: false
+
+lifecycle:
+  actions:
+    revisar-deriva:
+      title: Audit the selected change
+      instructions: |
+        Use the audit-openspec-drift skill in change review mode for the selected change.
+        Report discrepancies, affected requirements, and missing evidence in chat.
+        If the skill is unavailable, state that the review did not run.
+        During the review, leave files unchanged and do not sync or archive.
+  triggers:
+    - on: change.archive.before
+      action: revisar-deriva
+      mode: auto
