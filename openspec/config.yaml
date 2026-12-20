@@ -4,7 +4,7 @@ githubCopilot:
 
 lifecycle:
   actions:
-    revisar-deriva:
+    audit-drift:
       title: Audit the selected change
       instructions: |
         Use the audit-openspec-drift skill in change review mode for the selected change.
@@ -13,5 +13,5 @@ lifecycle:
         During the review, leave files unchanged and do not sync or archive.
   triggers:
     - on: change.archive.before
-      action: revisar-deriva
+      action: audit-drift
       mode: auto

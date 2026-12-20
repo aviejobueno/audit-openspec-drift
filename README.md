@@ -6,6 +6,8 @@ A [GitHub Copilot agent skill](.github/skills/audit-openspec-drift/SKILL.md) for
 
 [Install the skill](#install-the-skill) · [Run an audit](#run-an-audit) · [Configure OpenSpec](#configure-openspec) · [Recover a run](#recover-a-run)
 
+**Step-by-step guides** · [English](audit-openspec-drift-guide-en.md) · [Español](audit-openspec-drift-guide-es.md)
+
 ## What the skill checks
 
 - Traces requirements and scenarios to implementation paths, test assertions, and observed results.
@@ -32,7 +34,7 @@ openspec --version
 If the pinned CLI is missing, install it in your active Node environment.
 
 ```powershell
-npm install --global @fission-ai/openspec@2.3.0
+npm.cmd install --global '@fission-ai/openspec@2.3.0'
 ```
 
 For an **existing OpenSpec project**, keep your configuration and continue to step 2. For a new project, initialize the project-scoped OpenSpec workflows for GitHub Copilot first.
@@ -76,7 +78,7 @@ Use the following instructions in **GitHub Copilot Chat** in agent mode. Start f
 ```text
 /audit-openspec-drift Run a full historical audit with ID baseline-01.
 Review every current capability in batches of up to eight entries.
-Use permitted local tests, save the Markdown reports after each batch,
+Use permitted local tests, save the English Markdown reports after each batch,
 and continue through the final cross-capability review.
 ```
 
@@ -91,12 +93,12 @@ The default batch size is eight entries per capability. The controller splits la
 
 ## Configure OpenSpec
 
-Historical audits work independently of lifecycle actions. To review a selected change before archiving, merge the `lifecycle` section below into the target project's `openspec/config.yaml` or the selected store's configuration. Preserve existing actions and append the trigger once.
+Historical audits work independently of lifecycle actions. To review a selected change before archiving, merge the `lifecycle` section below into the target project's `openspec/config.yaml` or the selected store's configuration. Preserve existing actions and append the trigger once. If an earlier installation already runs this review under a different action ID, keep the existing registration or rename its action and trigger together to avoid duplicate reviews.
 
 ```yaml
 lifecycle:
   actions:
-    revisar-deriva:
+    audit-drift:
       title: Audit the selected change
       instructions: |
         Use the audit-openspec-drift skill in change review mode for the selected change.
@@ -105,7 +107,7 @@ lifecycle:
         During the review, leave files unchanged and do not sync or archive.
   triggers:
     - on: change.archive.before
-      action: revisar-deriva
+      action: audit-drift
       mode: auto
 ```
 
@@ -117,7 +119,7 @@ openspec validate --all --strict --json
 openspec list --json
 ```
 
-Look for `revisar-deriva` in the returned actions. If an active change exists, inspect its instructions without archiving it.
+Look for `audit-drift` in the returned actions. If an active change exists, inspect its instructions without archiving it.
 
 ```powershell
 $Change = Read-Host 'Active change ID'
@@ -128,18 +130,18 @@ The result should include the action under `lifecycle.before` and have no `lifec
 
 ## Reports and privacy
 
-Historical audit results live in `.auditorias-openspec\<run-id>\` under the target project. The controller creates a local Git ignore rule for that directory. Reports can reveal internal paths, requirements, and test evidence. Use an approved Copilot environment and keep reports within your organization's data boundary.
+Historical audit results live in `.audit-openspec-runs\<run-id>\` under the target project. The controller creates a local Git ignore rule for that directory. Reports can reveal internal paths, requirements, and test evidence. Use an approved Copilot environment and keep reports within your organization's data boundary.
 
 | File | Contents |
 | --- | --- |
-| `resumen.md` | Coverage, high-priority actions, and review limitations |
+| `summary.md` | Coverage, high-priority actions, and review limitations |
 | `plan.md` | Batch order, progress, and active and archived changes |
-| `cobertura.md` | Scenario-level findings and inventory gaps |
-| `lotes\L0001.md` | Expected behavior, observed results, references, and recommended action for a batch |
-| `remediacion.md` | Follow-up actions sorted by severity |
-| `lotes\cierre.md` | Cross-capability findings and unresolved questions |
+| `coverage.md` | Scenario-level findings and inventory gaps |
+| `batches\B0001.md` | Expected behavior, observed results, references, and recommended action for a batch |
+| `remediation.md` | Follow-up actions sorted by severity |
+| `batches\final-review.md` | Cross-capability findings and unresolved questions |
 
-The controller uses Spanish filenames and status labels. `Verificado` indicates supporting evidence and `Divergencia confirmada` indicates a reproduced discrepancy. `Indicio`, `Sin evidencia suficiente`, and `Decisión pendiente` identify suspected discrepancies, evidence gaps, and decisions that need review.
+The controller uses English filenames, report headings, JSON fields and status labels. Copilot writes the review in English and can answer in the user's language in chat. Source titles, identifiers and paths retain their original spelling. `Verified` indicates supporting evidence and `Confirmed drift` indicates a reproduced discrepancy. `Suspected drift`, `Insufficient evidence`, and `Decision required` identify suspected discrepancies, evidence gaps, and decisions that need review.
 
 ## Recover a run
 
@@ -148,16 +150,19 @@ Closing the Copilot session stops the review. Resume with the same run ID in the
 Use PowerShell to check progress or regenerate Markdown from saved results.
 
 ```powershell
-$Controller = '.\.github\skills\audit-openspec-drift\scripts\auditoria.mjs'
-node $Controller estado --id baseline-01
-node $Controller reconstruir --id baseline-01
+$Controller = '.\.github\skills\audit-openspec-drift\scripts\audit.mjs'
+node $Controller status --id baseline-01
+node $Controller rebuild --id baseline-01
 ```
 
-Preserve `plan.json` and `lotes\*.json`. Reconstruction replaces generated reports, so keep manual annotations separately. The [batch protocol](.github/skills/audit-openspec-drift/references/historica.md) describes how Copilot and the controller exchange results.
+Preserve `plan.json` and `batches\*.json`. Reconstruction replaces generated reports, so keep manual annotations separately. The [batch protocol](.github/skills/audit-openspec-drift/references/historical.md) describes how Copilot and the controller exchange results.
 
 ## Update the skill
 
-Review local edits before updating. The installer replaces only the six managed files and leaves the target's OpenSpec configuration intact. Run the following in the same PowerShell session, or set `$Project` and `$Source` to their original paths.
+> [!IMPORTANT]
+> Finish any runs created with the original Spanish controller before updating. The new English plan and batch format requires a fresh run. The installer leaves earlier reports in place. Keep their original controller and revision if you need to resume them. Renaming a folder cannot convert a saved run.
+
+Review local edits before updating. The installer updates the six managed files and leaves the target's OpenSpec configuration intact. On upgrade it also retires three obsolete files from the original release after checking their contents. An edited obsolete file stops the update. Preserve it separately first. Run the following in the same PowerShell session, or set `$Project` and `$Source` to their original paths.
 
 ```powershell
 git -C $Source pull --ff-only

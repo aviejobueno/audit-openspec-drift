@@ -57,12 +57,12 @@ TestResult.xml
 nunit-*.xml
 
 # Local audit state and development artifacts
-.auditorias-openspec/
+.audit-openspec-runs/
 .DS_Store
 Thumbs.db
 Desktop.ini
 node_modules/
 *.zip
-/ejemplo/
-/informes-ejemplo/
-/pruebas/
+/example/
+/example-reports/
+/local-tests/

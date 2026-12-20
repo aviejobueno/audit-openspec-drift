@@ -1,167 +1,168 @@
-// El plan se conserva durante toda la ejecución. Los IDs solo son estables dentro del plan.
+// Entry and batch IDs are stable within a single saved plan.
 import { spawnSync } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import { existsSync, lstatSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
 
-export const base = '.auditorias-openspec';
+export const runsDirectory = '.audit-openspec-runs';
 const stdio = { encoding:'utf8', maxBuffer:64*1024*1024, timeout:120000, windowsHide:true };
-function cli(args, tolerarFallo = false) {
+function cli(args, allowFailure = false) {
   const win = process.platform === 'win32';
-  if (win && args.some(a => !/^[a-zA-Z0-9._/-]+$/.test(a))) throw Error('Argumento incompatible con el lanzador de Windows.');
+  if (win && args.some(a => !/^[a-zA-Z0-9._/-]+$/.test(a))) throw Error('Unsupported argument for the Windows launcher.');
   const r = spawnSync(win ? 'cmd.exe' : 'openspec', win ? ['/d','/c','openspec',...args] : args,
     { ...stdio, env:{...process.env,OPENSPEC_TELEMETRY:'0',OPENSPEC_NO_UPDATE_CHECK:'1'} });
-  if (r.error || (r.status !== 0 && !(tolerarFallo && r.status === 1)))
-    throw Error('Falló openspec ' + args[0] + '. Comprueba CLI, raíz y permisos.');
+  if (r.error || (r.status !== 0 && !(allowFailure && r.status === 1)))
+    throw Error('Failed to run openspec ' + args[0] + '. Check the CLI, project root and permissions.');
   return r.stdout.trim();
 }
-export function comprobarVersion() {
+export function checkVersion() {
   const version = cli(['--version']);
-  if (version !== '2.3.0') throw Error('El kit espera OpenSpec 2.3.0 en el PATH. Se encontró ' + version);
+  if (version !== '2.3.0') throw Error('Expected OpenSpec 2.3.0 on PATH. Found ' + version);
 }
 function git(cwd, ...args) {
   const r = spawnSync('git',['--no-optional-locks',...args],{...stdio,cwd});
   return r.status === 0 ? r.stdout : null;
 }
-const omitidos = new Set([base,'.git','bin','obj','node_modules','.angular','.nuget','.vs','.idea','.venv',
+const ignored = new Set([runsDirectory,'.git','bin','obj','node_modules','.angular','.nuget','.vs','.idea','.venv',
   'coverage','dist','TestResults','__pycache__','.terraform','.cache']);
-function recorrido(dir, visitar, omitir = true, prefijo = '') {
+function walk(dir, visit, skipIgnored = true, prefix = '') {
   for (const item of readdirSync(dir,{withFileTypes:true}).sort((a,b)=>a.name<b.name?-1:a.name>b.name?1:0)) {
-    if ((omitir && omitidos.has(item.name)) || [base,'.git'].includes(item.name)) continue;
-    const nombre = prefijo+item.name, ruta = join(dir,item.name);
-    if (item.isDirectory()) recorrido(ruta, visitar, omitir, nombre+'/');
-    else visitar(nombre, ruta, item.isFile());
+    if ((skipIgnored && ignored.has(item.name)) || [runsDirectory,'.git'].includes(item.name)) continue;
+    const name = prefix+item.name, path = join(dir,item.name);
+    if (item.isDirectory()) walk(path, visit, skipIgnored, name+'/');
+    else visit(name, path, item.isFile());
   }
 }
-function revision(raiz) {
+function revision(root) {
   const hash = createHash('sha256');
-  const head = git(raiz,'rev-parse','--verify','HEAD')?.trim() || null;
-  const cambios = git(raiz,'status','--porcelain=v1','-z','--no-renames','--untracked-files=all','--','.');
-  function entrada(nombre, ruta, regular) {
-    hash.update(JSON.stringify(nombre));
-    const stat = lstatSync(ruta);
-    // Los secretos y ficheros grandes solo aportan metadatos. No se guarda el contenido.
-    if (!regular || stat.size > 16*1024*1024 || /(^|\/)(\.env|\.npmrc|\.netrc|secrets?([./]|$)|.*\.(pfx|pem|key)$)/i.test(nombre))
+  const head = git(root,'rev-parse','--verify','HEAD')?.trim() || null;
+  const changes = git(root,'status','--porcelain=v1','-z','--no-renames','--untracked-files=all','--','.');
+  function entry(name, path, regular) {
+    hash.update(JSON.stringify(name));
+    const stat = lstatSync(path);
+    // Use metadata for large files and common secret paths.
+    if (!regular || stat.size > 16*1024*1024 || /(^|\/)(\.env|\.npmrc|\.netrc|secrets?([./]|$)|.*\.(pfx|pem|key)$)/i.test(name))
       hash.update(JSON.stringify([stat.size,stat.mtimeMs]));
-    else hash.update(createHash('sha256').update(readFileSync(ruta)).digest());
+    else hash.update(createHash('sha256').update(readFileSync(path)).digest());
   }
-  if (cambios === null) {
-    if (head) throw Error('No se pudo determinar el estado de Git.');
-    recorrido(raiz, entrada);
+  if (changes === null) {
+    if (head) throw Error('Cannot read Git status.');
+    walk(root, entry);
   } else {
-    const top = git(raiz,'rev-parse','--show-toplevel')?.trim();
-    if (!top) throw Error('No se pudo resolver el directorio Git.');
-    for (const cambio of cambios.split('\0').filter(Boolean).sort()) {
-      const ruta = resolve(top,cambio.slice(3)), nombre = relative(raiz,ruta).split(sep).join('/');
-      const partes = nombre.split('/');
-      if (partes.includes(base)) continue;
-      // Un build no debe invalidar el plan. Si Git ya sigue el archivo, sí se revisa.
-      if (cambio.startsWith('?? ') && partes.slice(0,-1).some(d=>omitidos.has(d))) continue;
-      hash.update(cambio);
-      if (existsSync(ruta)) entrada(nombre,ruta,lstatSync(ruta).isFile());
+    const top = git(root,'rev-parse','--show-toplevel')?.trim();
+    if (!top) throw Error('Cannot resolve the Git root.');
+    for (const change of changes.split('\0').filter(Boolean).sort()) {
+      const path = resolve(top,change.slice(3)), name = relative(root,path).split(sep).join('/');
+      const parts = name.split('/');
+      if (parts.includes(runsDirectory)) continue;
+      // Ignore untracked build output. Always include changes to tracked files.
+      if (change.startsWith('?? ') && parts.slice(0,-1).some(d=>ignored.has(d))) continue;
+      hash.update(change);
+      if (existsSync(path)) entry(name,path,lstatSync(path).isFile());
     }
   }
-  // Las specs pueden vivir en directorios ignorados por Git.
-  const specs = join(raiz,'openspec');
-  if (existsSync(specs)) recorrido(specs,entrada,false);
-  return {head,huella:hash.digest('hex')};
+  // Specs can live in directories ignored by Git.
+  const specs = join(root,'openspec');
+  if (existsSync(specs)) walk(specs,entry,false);
+  return {head,fingerprint:hash.digest('hex')};
 }
-export function foto(proyecto, almacen) {
-  return {codigo:revision(proyecto), ...(almacen===proyecto?{}:{specs:revision(almacen)})};
+export function snapshot(project, specRoot) {
+  return {code:revision(project), ...(specRoot===project?{}:{specs:revision(specRoot)})};
 }
-export function comprobarBase(p) {
-  if (p.proyecto !== realpathSync('.') || JSON.stringify(foto(p.proyecto,p.almacen)) !== JSON.stringify(p.base))
-    throw Error('La revisión o los archivos han cambiado. Conserva los informes previos. Recupera la revisión original o inicia otro --id.');
+export function checkBaseline(p) {
+  if (p.project !== realpathSync('.') || JSON.stringify(snapshot(p.project,p.specRoot)) !== JSON.stringify(p.baseline))
+    throw Error('The revision or monitored files changed. Preserve existing reports and restore the original baseline or choose a new --id.');
 }
 
-function prioridad(id) {
-  if (/tenant|auth|identidad|identit|permiso|aislamiento|isolation|seguridad|security|acceso|access/i.test(id)) return 0;
-  if (/cache|datos|data|api|storage|persist|queue|cola|mensaje/i.test(id)) return 1;
+// Match common English and Spanish capability names without changing source identifiers.
+function priority(id) {
+  if (/tenant|auth|identidad|identit|permission|permiso|aislamiento|isolation|seguridad|security|acceso|access/i.test(id)) return 0;
+  if (/cache|datos|data|api|storage|persist|queue|message|cola|mensaje/i.test(id)) return 1;
   return 2;
 }
-export function crearPlan(id, tamano, store) {
-  comprobarVersion();
+export function createPlan(id, batchSize, store) {
+  checkVersion();
   const extra = store ? ['--store',store] : [];
-  const leer = (...args) => JSON.parse(cli([...args,'--json',...extra],args[0]==='validate'));
-  const proyecto = realpathSync('.');
-  const contexto = leer('context');
-  const almacen = realpathSync(contexto.root.path);
-  const inicial = foto(proyecto,almacen);
-  const listado = leer('list','--specs');
-  if (almacen !== realpathSync(listado.root.path) || !Array.isArray(listado.specs))
-    throw Error('No se pudo comprobar el inventario de la raíz seleccionada.');
-  const avisos = new Set();
-  const nota = s => avisos.add(s);
-  function cambios(archivados) {
-    const lista = leer('list',...(archivados?['--archived']:[]));
-    if (lista.warnings?.length) nota('Hay advertencias en el listado de cambios. Revisa la estructura.');
-    return lista.changes.map(c=>c.name).sort();
+  const read = (...args) => JSON.parse(cli([...args,'--json',...extra],args[0]==='validate'));
+  const project = realpathSync('.');
+  const context = read('context');
+  const specRoot = realpathSync(context.root.path);
+  const initial = snapshot(project,specRoot);
+  const inventory = read('list','--specs');
+  if (specRoot !== realpathSync(inventory.root.path) || !Array.isArray(inventory.specs))
+    throw Error('Cannot verify the inventory for the selected root.');
+  const warnings = new Set();
+  const warn = s => warnings.add(s);
+  function changes(archived) {
+    const list = read('list',...(archived?['--archived']:[]));
+    if (list.warnings?.length) warn('The change list contains warnings. Check the directory structure.');
+    return list.changes.map(c=>c.name).sort();
   }
-  const activos = cambios(false), archivo = cambios(true);
-  const validacion = leer('validate','--all','--strict');
-  if (!Array.isArray(validacion.items)) throw Error('No se ha podido leer la validación del CLI.');
-  for (const item of validacion.items) if (!item.valid) nota('Validación estricta pendiente · '+item.type+' '+item.id);
-  if (validacion.summary?.totals?.failed && !avisos.size) nota('Hay errores en la validación estricta.');
-  const originales = new Map(listado.specs.map(s=>[s.id,s.requirementCount]));
-  if (originales.size !== listado.specs.length) nota('Hay capacidades repetidas en el listado.');
-  const fisicos = new Set();
-  const specs = join(almacen,'openspec','specs');
-  if (existsSync(specs)) recorrido(specs,(nombre,ruta,regular)=>{
-    if (!regular) return nota('Enlace o archivo especial sin recorrer · '+nombre);
-    if (nombre.endsWith('/spec.md')) fisicos.add(nombre.slice(0,-8));
-    else if (/\.md$/i.test(nombre)) nota('Markdown adicional que clasificar · '+nombre);
+  const activeChanges = changes(false), archivedChanges = changes(true);
+  const validation = read('validate','--all','--strict');
+  if (!Array.isArray(validation.items)) throw Error('Cannot read CLI validation results.');
+  for (const item of validation.items) if (!item.valid) warn('Strict validation failed · '+item.type+' '+item.id);
+  if (validation.summary?.totals?.failed && !warnings.size) warn('Strict validation reported errors.');
+  const listed = new Map(inventory.specs.map(s=>[s.id,s.requirementCount]));
+  if (listed.size !== inventory.specs.length) warn('The inventory contains duplicate capabilities.');
+  const discovered = new Set();
+  const specs = join(specRoot,'openspec','specs');
+  if (existsSync(specs)) walk(specs,(name,path,regular)=>{
+    if (!regular) return warn('Skipped link or special file · '+name);
+    if (name.endsWith('/spec.md')) discovered.add(name.slice(0,-8));
+    else if (/\.md$/i.test(name)) warn('Additional Markdown to classify · '+name);
   },false);
-  for (const key of fisicos) if (!originales.has(key)) nota('Fuera del listado del CLI · '+key);
-  for (const key of originales.keys()) if (!fisicos.has(key)) nota('Falta el documento esperado · '+key);
-  const ids = [...new Set([...originales.keys(),...fisicos])].sort((a,b)=>prioridad(a)-prioridad(b)||a.localeCompare(b,'es'));
-  if (!ids.length) throw Error('No se encontraron specs. Comprueba la raíz seleccionada antes de iniciar la auditoría.');
-  const lotes = [];
-  let requisitos=0, escenarios=0, numero=0;
-  for (const capacidad of ids) {
-    const filas = [];
-    function fila(requisito, escenario, tipo) {
-      filas.push({ id:'E'+String(++numero).padStart(5,'0'), requisito, escenario, tipo });
-      if (tipo==='escenario') escenarios++;
+  for (const key of discovered) if (!listed.has(key)) warn('Missing from the CLI inventory · '+key);
+  for (const key of listed.keys()) if (!discovered.has(key)) warn('Expected document missing · '+key);
+  const ids = [...new Set([...listed.keys(),...discovered])].sort((a,b)=>priority(a)-priority(b)||a.localeCompare(b,'en'));
+  if (!ids.length) throw Error('No specifications found. Check the selected root before starting the audit.');
+  const batches = [];
+  let requirements=0, scenarios=0, sequence=0;
+  for (const capability of ids) {
+    const entries = [];
+    function addEntry(requirement, scenario, type) {
+      entries.push({ id:'E'+String(++sequence).padStart(5,'0'), requirement, scenario, type });
+      if (type==='scenario') scenarios++;
     }
     let reqs;
     try {
-      if (capacidad.startsWith('-') || capacidad.split('/').some(x=>!x||x==='.'||x==='..') || !fisicos.has(capacidad)) throw Error();
-      const doc = leer('show',capacidad,'--type','spec','--no-interactive');
-      if (doc.id!==capacidad || !Array.isArray(doc.requirements)) throw Error();
+      if (capability.startsWith('-') || capability.split('/').some(x=>!x||x==='.'||x==='..') || !discovered.has(capability)) throw Error();
+      const doc = read('show',capability,'--type','spec','--no-interactive');
+      if (doc.id!==capability || !Array.isArray(doc.requirements)) throw Error();
       reqs = doc.requirements;
-    } catch { nota('Lectura manual necesaria · '+capacidad); }
+    } catch { warn('Manual review required · '+capability); }
     if (!reqs?.length) {
-      fila('Revisar el documento completo','Sin requisitos legibles','documento');
-      nota('Inventario incompleto · '+capacidad);
+      addEntry('Review the entire document','No readable requirements','document');
+      warn('Incomplete inventory · '+capability);
     } else {
-      if (originales.get(capacidad)!==reqs.length) nota('Diferencia en el recuento de requisitos · '+capacidad);
-      const nombres=new Set();
+      if (listed.get(capability)!==reqs.length) warn('Requirement count mismatch · '+capability);
+      const names=new Set();
       for (const [i,r] of reqs.entries()) {
-        requisitos++;
-        const req = r.name || 'Requisito '+(i+1);
-        if (!r.name || nombres.has(req)) nota('Título de requisito ausente o repetido · '+capacidad);
-        nombres.add(req);
+        requirements++;
+        const req = r.name || 'Requirement '+(i+1);
+        if (!r.name || names.has(req)) warn('Missing or duplicate requirement title · '+capability);
+        names.add(req);
         if (!Array.isArray(r.scenarios) || !r.scenarios.length) {
-          nota('Faltan escenarios · '+capacidad+' · '+req);
-          fila(req,'Sin escenarios detectados','requisito');
+          warn('Missing scenarios · '+capability+' · '+req);
+          addEntry(req,'No scenarios detected','requirement');
           continue;
         }
-        const vistos = new Set();
+        const seen = new Set();
         for (const [j,s] of r.scenarios.entries()) {
-          if (!s.name || vistos.has(s.name)) nota('Escenario sin título o repetido · '+capacidad+' · '+req);
-          vistos.add(s.name);
-          fila(req,s.name || 'Escenario '+(j+1),'escenario');
+          if (!s.name || seen.has(s.name)) warn('Missing or duplicate scenario title · '+capability+' · '+req);
+          seen.add(s.name);
+          addEntry(req,s.name || 'Scenario '+(j+1),'scenario');
         }
       }
     }
-    for (let i=0;i<filas.length;i+=tamano) lotes.push({
-      id:'L'+String(lotes.length+1).padStart(4,'0'),capacidad,
-      ruta:'openspec/specs/'+capacidad+'/spec.md', filas:filas.slice(i,i+tamano)
+    for (let i=0;i<entries.length;i+=batchSize) batches.push({
+      id:'B'+String(batches.length+1).padStart(4,'0'),capability,
+      path:'openspec/specs/'+capability+'/spec.md', entries:entries.slice(i,i+batchSize)
     });
   }
-  lotes.push({id:'cierre',capacidad:'Conciliación transversal',filas:[]});
-  const p={formato:1,id,ejecucion:randomUUID(),fecha:new Date().toISOString(),version:'2.3.0',proyecto,almacen,
-    store,tamano,base:inicial,activos,archivo,avisos:[...avisos],capacidades:ids.length,requisitos,escenarios,lotes};
-  comprobarBase(p);
+  batches.push({id:'final-review',capability:'Cross-capability review',entries:[]});
+  const p={format:2,id,runToken:randomUUID(),createdAt:new Date().toISOString(),version:'2.3.0',project,specRoot,
+    store,batchSize,baseline:initial,activeChanges,archivedChanges,warnings:[...warnings],capabilities:ids.length,requirements,scenarios,batches};
+  checkBaseline(p);
   return p;
 }

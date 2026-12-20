@@ -22,10 +22,10 @@ if ($source -eq $destination) {
 }
 $files = @(
     'SKILL.md'
-    'references/historica.md'
+    'references/historical.md'
     'references/multitenant.md'
-    'scripts/auditoria.mjs'
-    'scripts/informes.mjs'
+    'scripts/audit.mjs'
+    'scripts/reports.mjs'
     'scripts/plan.mjs'
 )
 
@@ -52,11 +52,35 @@ foreach ($file in $files) {
     Test-SkillDestination (Join-Path $destination $file)
 }
 
+# Retire only unmodified files from the original release on an explicit update.
+# Existing audit runs are private and stay in their original directory.
+$retired = @{
+    'references/historica.md' = 'e3e011681f29af60c38b67f47ccb2efc250e74afc18d7f484e0ec9190440cfd6'
+    'scripts/auditoria.mjs'   = '18352cf7eb6b055724e7ac474dfcf1ae0e195311bb674d2e01fc635d210fc03f'
+    'scripts/informes.mjs'    = '7ad1477ef6b66abb28bd6578f81b321e44384ae01b00a7dbd5e4412dc83023ae'
+}
+$obsolete = @()
+if ($Update) {
+    foreach ($file in $retired.Keys) {
+        $path = Join-Path $destination $file
+        Test-SkillDestination $path
+        if (Test-Path -LiteralPath $path) {
+            if ((Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash -ne $retired[$file]) {
+                throw "Preserve your custom file outside the skill directory before updating. Check $path"
+            }
+            $obsolete += $path
+        }
+    }
+}
+
 if ($PSCmdlet.ShouldProcess($destination, 'Install the OpenSpec drift audit skill')) {
     foreach ($file in $files) {
         $target = Join-Path $destination $file
         [void] [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($target))
         [IO.File]::Copy((Join-Path $source $file), $target, $Update.IsPresent)
+    }
+    foreach ($path in $obsolete) {
+        Remove-Item -LiteralPath $path
     }
     Write-Output "Installed $skill in $destination"
     Write-Output 'OpenSpec configuration and product specifications were left unchanged.'

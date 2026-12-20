@@ -1,0 +1,179 @@
+// Local controller. The agent reviews evidence and supplies each completed batch.
+import { closeSync, existsSync, fsyncSync, linkSync, lstatSync, mkdirSync, openSync, readFileSync,
+  realpathSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
+import { createHash, randomUUID } from 'node:crypto';
+import { spawnSync } from 'node:child_process';
+import { isAbsolute, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { hostname } from 'node:os';
+import { runsDirectory, checkBaseline, checkVersion, createPlan } from './plan.mjs';
+import { validate, consolidate, renderBatch } from './reports.mjs';
+
+const [command,...args]=process.argv.slice(2);
+const options=new Map();
+const json=x=>JSON.stringify(x,null,2)+'\n';
+const print=x=>process.stdout.write(json(x));
+function parseArgs() {
+  const commands=['audit','resume','save','status','rebuild','run'];
+  if (!commands.includes(command)) throw Error('Use '+commands.join(', ')+'. See references/historical.md.');
+  for(let i=0;i<args.length;i+=2) {
+    const k=args[i],v=args[i+1];
+    if (!['--id','--batch-size','--store','--adapter','--limit'].includes(k) || !v || v.startsWith('--') || options.has(k))
+      throw Error('Invalid arguments.');
+    options.set(k,v);
+  }
+  for(const k of ['--id','--store']) if (options.has(k) && !/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,80}$/.test(options.get(k)))
+    throw Error('Use letters, numbers, hyphens and underscores for '+k+'.');
+  for(const k of ['--batch-size','--limit']) if (options.has(k) && !/^[1-9]\d{0,3}$/.test(options.get(k)))
+    throw Error(k+' must be a positive integer below 10000.');
+  const adapter=options.get('--adapter');
+  if (command==='run') {
+    if (!adapter || !isAbsolute(adapter) || !adapter.endsWith('.mjs') || !lstatSync(adapter).isFile())
+      throw Error('run requires --adapter with the absolute path to an approved .mjs adapter.');
+  } else if (adapter || options.has('--limit')) throw Error('--adapter and --limit are only valid with run.');
+}
+function directory(path,create) {
+  if (create && !existsSync(path)) mkdirSync(path,{mode:0o700});
+  if (!existsSync(path) || !lstatSync(path).isDirectory()) throw Error('Missing directory or disallowed link at '+path);
+}
+function read(path) {
+  if (!lstatSync(path).isFile()) throw Error('Expected a regular file at '+path);
+  return readFileSync(path,'utf8');
+}
+function atomicWrite(path,text,exclusive=false) {
+  const temp=path+'.'+randomUUID()+'.tmp';
+  const fd=openSync(temp,'wx',0o600);
+  try {
+    try { writeFileSync(fd,text); fsyncSync(fd); } finally { closeSync(fd); }
+    // Publish results exclusively, even if two processes try to save the same batch.
+    if (exclusive) linkSync(temp,path);
+    else renameSync(temp,path);
+  } finally { if (existsSync(temp)) unlinkSync(temp); }
+}
+function publish(path,data) {
+  const checksum=createHash('sha256').update(json(data)).digest('hex');
+  atomicWrite(path,json({checksum,data}),true);
+}
+function recover(path) {
+  const {checksum,data}=JSON.parse(read(path));
+  if (!data || createHash('sha256').update(json(data)).digest('hex')!==checksum)
+    throw Error('Incomplete or modified file. Restore the original copy of '+path);
+  return data;
+}
+function lock(dir) {
+  const path=join(dir,'run.lock.json');
+  if (existsSync(path)) {
+    const previous=JSON.parse(read(path));
+    if (previous.host!==hostname() || !Number.isSafeInteger(previous.pid) || previous.pid<=0) throw Error('Check the run lock at '+path);
+    let alive=true;
+    try { process.kill(previous.pid,0); } catch(e) { if(e.code==='ESRCH') alive=false; }
+    if (alive) throw Error('Another process is working on this audit.');
+    unlinkSync(path);
+  }
+  const token=json({host:hostname(),pid:process.pid,token:randomUUID()});
+  atomicWrite(path,token,true);
+  return ()=>{ if(existsSync(path) && read(path)===token) unlinkSync(path); };
+}
+
+function task(p,l,dir) {
+  return {
+    action:l.id==='final-review'?'reconcile':'review',runToken:p.runToken,batchId:l.id,
+    reports:dir,skill:fileURLToPath(new URL('../SKILL.md',import.meta.url)),
+    specRoot:p.specRoot,store:p.store,baseline:p.baseline,capability:l.capability,path:l.path,entries:l.entries,
+    activeChanges:p.activeChanges,archivedChangeCount:p.archivedChanges.length,warningCount:p.warnings.length,
+    instruction:l.id==='final-review'
+      ?'Review plan.md, coverage.md, remediation.md and batch reports. Reconcile gaps, risks and conflicts across capabilities. Avoid duplicate findings. Write the report in English.'
+      :'Read the original spec and relevant context. Review each ID and check for undocumented behavior. Return only the JSON described in references/historical.md. Write review text in English.'
+  };
+}
+function operate(id,dir) {
+  const planPath=join(dir,'plan.json'), batchDir=join(dir,'batches');
+  const readOnly=command==='status';
+  directory(batchDir,!readOnly);
+  if (!existsSync(planPath)) {
+    if (!['audit','run'].includes(command)) throw Error('No plan found. Start with audit.');
+    const plan=createPlan(id,Number(options.get('--batch-size')||8),options.get('--store')||'');
+    publish(planPath,plan);
+  }
+  const p=recover(planPath);
+  if (p.format!==2 || p.id!==id || p.project!==realpathSync('.')) throw Error('Incompatible plan or different project.');
+  if ((options.has('--batch-size') && Number(options.get('--batch-size'))!==p.batchSize) ||
+      (options.has('--store') && options.get('--store')!==p.store)) throw Error('The plan already exists with different options. Use another --id.');
+  const data=new Map();
+  let gap=false;
+  for (const l of p.batches) {
+    const file=join(batchDir,l.id+'.json');
+    if (!existsSync(file)) {
+      if (existsSync(join(batchDir,l.id+'.md'))) throw Error('Missing JSON result for '+l.id+'. Restore the original before resuming.');
+      gap=true;
+      continue;
+    }
+    if (gap) throw Error('Missing a batch before '+l.id+'. Restore the missing JSON file.');
+    const d=recover(file);
+    validate(p,l,d);
+    data.set(l.id,d);
+  }
+  function generate(overwrite=false) {
+    for (const l of p.batches) if (data.has(l.id)) {
+      const file=join(batchDir,l.id+'.md');
+      if (overwrite || !existsSync(file)) atomicWrite(file,renderBatch(p,l,data.get(l.id)));
+    }
+    const {status,reports}=consolidate(p,data);
+    for(const [name,lines] of Object.entries(reports)) atomicWrite(join(dir,name),lines.join('\n')+'\n');
+    atomicWrite(join(dir,'status.json'),json(status));
+    return status;
+  }
+  if (readOnly) return print({...consolidate(p,data).status,reports:dir});
+  if (command==='rebuild') return print(generate(true));
+  checkVersion();
+  checkBaseline(p);
+  const next=()=>p.batches[data.size];
+  function save(response) {
+    const l=next();
+    if (!l) throw Error('This audit is complete.');
+    let d;
+    try { d=JSON.parse(response); } catch { throw Error('Invalid JSON response. The batch is still pending.'); }
+    validate(p,l,d);
+    checkBaseline(p);
+    publish(join(batchDir,l.id+'.json'),d);
+    data.set(l.id,d);
+    return generate();
+  }
+  let status;
+  if (command==='save') status=save(readFileSync(0,'utf8'));
+  else status=generate();
+  if (command==='run') {
+    const limit=Number(options.get('--limit')||Infinity);
+    for(let n=0;next() && n<limit;n++) {
+      const job=task(p,next(),dir);
+      const r=spawnSync(process.execPath,[options.get('--adapter')],{
+        input:json(job),encoding:'utf8',timeout:3600000,windowsHide:true,maxBuffer:16*1024*1024,
+        stdio:['pipe','pipe','inherit']
+      });
+      if (r.status!==0 || r.error) throw Error('Adapter stopped at '+job.batchId+'. Repeat the run command to resume.');
+      status=save(r.stdout);
+      process.stderr.write('Saved '+job.batchId+' · '+status.savedBatches+'/'+status.totalBatches+'\n');
+    }
+    return print({...status,reports:dir});
+  }
+  if (next()) return print(task(p,next(),dir));
+  print({action:'complete',...status,reports:dir});
+}
+function main() {
+  parseArgs();
+  const id=options.get('--id')||'historical';
+  const create=['audit','run'].includes(command);
+  const root=resolve(runsDirectory), dir=join(root,id);
+  const fresh=!existsSync(root);
+  directory(root,create);
+  if (fresh) atomicWrite(join(root,'.gitignore'),'*\n',true);
+  else if (!existsSync(join(root,'.gitignore')) || !read(join(root,'.gitignore')).split(/\r?\n/).includes('*'))
+    throw Error('The existing reports directory lacks the local * ignore rule. Check its privacy settings.');
+  directory(dir,create);
+  const release=command==='status'?()=>{}:lock(dir);
+  try { operate(id,dir); } finally { release(); }
+}
+try { main(); } catch(e) {
+  console.error('Audit stopped. '+e.message);
+  process.exitCode=1;
+}

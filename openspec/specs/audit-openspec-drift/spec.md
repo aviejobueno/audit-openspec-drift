@@ -64,3 +64,18 @@ The skill SHALL review only the selected change and its affected obligations whe
 #### Scenario: Review before archive
 - **WHEN** OpenSpec delivers the change.archive.before action to GitHub Copilot
 - **THEN** the skill reports findings in chat without starting a historical audit, changing files, syncing specifications or archiving the change
+
+### Requirement: English audit artifacts
+The skill SHALL use English for managed filenames, generated directory names, CLI commands, JSON fields, status labels and report prose. It SHALL preserve source identifiers, original titles, paths and commands for traceability.
+
+#### Scenario: Review a project in another language
+- **WHEN** a user requests an audit in Spanish
+- **THEN** the agent can respond in Spanish in chat and writes the review in English
+- **AND** the controller stores results under `.audit-openspec-runs/<run-id>/`
+- **AND** the run includes `plan.json`, `status.json`, `plan.md`, `summary.md`, `coverage.md`, `remediation.md` and a `batches/` directory
+- **AND** after completion the final review is available at `batches/final-review.md`
+
+#### Scenario: Update an original installation
+- **WHEN** a developer requests an update of the original installation
+- **THEN** the installer preserves previous audit runs and retires only unchanged obsolete skill files
+- **AND** an edited obsolete file stops the update before any managed files are replaced
