@@ -65,6 +65,34 @@ The skill SHALL distinguish verified behavior, confirmed divergence, indications
 - **WHEN** all batches have been classified but warnings or unresolved entries remain
 - **THEN** the controller reports partial coverage separately from completion and shows the remaining issues
 
+### Requirement: Behavioral checks
+The skill SHALL compare the initial state, action and observable effects of every requirement and scenario with the implementation and the checks that exercise it. The controller SHALL require captured execution evidence before accepting a conclusive historical verdict.
+
+#### Scenario: An assertion only demonstrates part of the rule
+- **WHEN** a passing assertion checks a different effect or leaves an obligation untested
+- **THEN** the reviewer identifies the missing check and leaves the rule unresolved
+- **AND** the controller rejects verification with missing effect lines or an assertion reused for different scenarios
+
+#### Scenario: Verify a requirement across batches
+- **WHEN** a requirement has scenarios in different batches
+- **THEN** the controller schedules the scenarios before their parent
+- **AND** the controller accepts verification of the full requirement only when its required effects and all its scenarios have passing evidence
+
+#### Scenario: Run an approved local test
+- **WHEN** the reviewer explicitly requests an approved local execution through observe
+- **THEN** the controller records the selected test source, report digest, run identity and individual case results in the run's evidence directory
+- **AND** only an assertion associated with the named case and referenced test line can support a verdict
+
+#### Scenario: Distinguish product failures from missing evidence
+- **WHEN** the check was skipped, failed during setup, was ambiguous or gave contradictory results
+- **THEN** the reviewer keeps the affected result unresolved
+- **AND** current reports withdraw previous conclusions invalidated by conflicting reruns while retaining the original submissions
+
+#### Scenario: Report a reproducible counterexample
+- **WHEN** the agreed behavior fails in two distinct approved executions of the same test at the same assertion
+- **THEN** the reviewer checks the expectation and attributes the failure to the product before confirming drift
+- **AND** the report links both executions and groups the same failing assertions for a scenario and its parent into one proposed action
+
 ### Requirement: Local progress and recovery
 The controller SHALL persist confirmed results separately from generated Markdown reports and resume only against the recorded baseline.
 
@@ -79,10 +107,10 @@ The controller SHALL persist confirmed results separately from generated Markdow
 
 #### Scenario: Rebuild reports
 - **WHEN** a developer requests report reconstruction with valid stored results
-- **THEN** the controller regenerates Markdown reports without asking the agent to repeat its reviews
+- **THEN** the controller regenerates Markdown reports from the plan, accepted batches and referenced execution evidence without running tests again
 
 #### Scenario: Review an older plan
-- **WHEN** a saved format 2 run is opened with the new controller
+- **WHEN** a saved format 2 or format 3 run is opened with the new controller
 - **THEN** status and report reconstruction remain available with a coverage warning
 - **AND** a fresh run is required for the new inventory and evidence checks
 

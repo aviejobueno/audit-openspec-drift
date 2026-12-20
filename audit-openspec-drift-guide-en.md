@@ -8,7 +8,7 @@ Imagine a customer cancels a 10 a.m. appointment. The spec says the slot must be
 
 - **Product or business analysis** — Start with [the customer outcome](#for-product), then go to [the findings](#read-the-findings). You can skip installation entirely.
 - **Running the audit** — Follow [steps 1 to 7](#1-open-the-application) in the application you want to review.
-- **Exploring the files** — Open the [repository map](#repository-map) to see all 16 files and which six are installed.
+- **Exploring the files** — Open the [repository map](#repository-map) to see all 18 files and which eight are installed.
 - **Already started** — [Check progress](#6-check-progress), [resume](#resume-an-audit) or [solve a problem](#troubleshooting).
 
 ## For Product
@@ -48,7 +48,7 @@ These steps are for the person running **GitHub Copilot in VS Code on Windows**.
 
 **What does the skill do?** A skill is a set of instructions and small programs that Copilot can use. Copilot reads the requirements, investigates the implementation and examines tests. A local program called the **controller** organizes work into batches, checks each submission and saves the reports.
 
-**What changes on disk?** Installation adds six files to the application. During the audit, the controller writes progress and reports under `.audit-openspec-runs\`. Corrections to the product or its specs are a separate team decision.
+**What changes on disk?** Installation adds eight files to the application. During the audit, the controller writes progress and reports under `.audit-openspec-runs\`. Corrections to the product or its specs are a separate team decision.
 
 > [!IMPORTANT]
 > Use only a Copilot account, model and workspace your organization approves for this code. Commands run on your computer, but the model may process information elsewhere. Keep reports private. Use synthetic data and approved local tests.
@@ -126,7 +126,7 @@ If it contains a trusted copy, skip the `git clone` line and run the two checks 
 
 **Why preview the installation?** A preview lets you catch a wrong destination before any file is copied.
 
-If the skill is already installed in this application, follow [the update instructions](README.md#update-the-skill) instead of repeating the first installation. Finish active runs before updating. This release adds full requirement and source checks in plan format 3. For an earlier English plan (format 2), you can still check status and rebuild the reports. Use the original version and revision to finish the earlier audit, or start a new ID to use the new checks. Runs made with the original Spanish controller still require their original version.
+If the skill is already installed in this application, follow [the update instructions](README.md#update-the-skill) instead of repeating the first installation. Finish active runs before updating. New audits use plan format 4 to capture test results. Earlier English plans (formats 2 and 3) support status and report reconstruction only. Use the original version and revision to finish the earlier audit, or start a new ID to use the new checks. Runs made with the original Spanish controller still require their original version.
 
 **PowerShell · Preview**
 
@@ -145,10 +145,10 @@ Get-ChildItem -LiteralPath $Skill -File -Recurse | Select-Object -ExpandProperty
 git status --short
 ```
 
-**What to expect.** A new installation lists six files. `SKILL.md` tells Copilot when to use the skill. The references describe how to review the product. The scripts organize the audit and produce the reports.
+**What to expect.** A new installation lists eight files. `SKILL.md` tells Copilot when to use the skill. The references describe how to review the product. The scripts organize the audit and produce the reports.
 
 <details>
-<summary>Show the six installed files</summary>
+<summary>Show the eight installed files</summary>
 
 ```text
 .github\skills\audit-openspec-drift\
@@ -158,6 +158,8 @@ git status --short
 │   └── multitenant.md
 └── scripts\
     ├── audit.mjs
+    ├── behavior.mjs
+    ├── read-trx.ps1
     ├── reports.mjs
     └── plan.mjs
 ```
@@ -213,7 +215,28 @@ Use `--store STORE_ID` on the relevant [OpenSpec commands](https://openspec.dev/
 
 The controller scans Markdown recursively under `openspec/specs/` and compares what it finds with OpenSpec's inventory. It creates a separate entry for each full requirement and each scenario. This matters when all the examples pass but one part of the rule was never implemented. Extra Markdown, unreadable files and discrepancies with the CLI stay visible for manual review.
 
-For a conclusive verdict, Copilot must point to the implementation and a separate check. The controller checks that the files exist and the cited symbols occur on the indicated lines. Copilot still needs to examine the behavior and test results. A matching line alone cannot prove compliance.
+**How does Copilot check a promise?** It starts with the conditions in the spec. For a cancellation, the second customer must be eligible, the time must be the same and nobody else can have taken the slot. Copilot follows the code and reads the exact check in the test. That check is called an **assertion**. It asks whether the assertion would fail if the slot stayed blocked. A green check for the cancellation message would still pass, so the second booking remains unproven.
+
+For a historical audit, Copilot asks the controller to run an existing, approved test with `observe`. It checks each result against the relevant spec line and the assertion in the test file. The report explains what happened, what should have happened and which mistake the check could catch.
+
+- **Verified** requires a direct passing check for every required effect. The controller checks the effect lines it can identify and requires all scenarios to pass before accepting their parent requirement. Copilot must also review exceptions and separate effects written on the same line.
+- **Confirmed drift** requires the same relevant assertion to fail in two separate runs. Copilot must check that the expectation is correct and that the product caused the failure. A single reproducible counterexample can disprove a rule.
+- **Still open** means the team needs a decision or a better check. A missing test, an indirect assertion, a skipped case, a setup error or contradictory results leave the affected behavior unresolved. Ask for the smallest test that would settle it.
+
+<details>
+<summary>For Engineering and QA · Which tests can Copilot run?</summary>
+
+Review the test project, configuration and build steps before allowing execution. Use trusted local tests with synthetic data, preinstalled dependencies and no live services. A filter may run several cases. The build may create normal local output. If permission or isolation is unclear, leave the check open.
+
+| Runner | What the project needs |
+| --- | --- |
+| `dotnet` | A [VSTest project](https://learn.microsoft.com/en-us/dotnet/core/tools/dotnet-test-vstest) with packages already restored, one target framework and a test class matching the C# filename. The name filter can include related classes. PowerShell 7 reads the TRX report. Native [Microsoft.Testing.Platform](https://learn.microsoft.com/en-us/dotnet/core/testing/migrating-vstest-microsoft-testing-platform) runs are unsupported. |
+| `angular` | A workspace whose local [Angular CLI test builder](https://angular.dev/cli/test) uses Vitest and can write JSON results for the selected test file. |
+| `vitest` | A project already running [Vitest with JSON reporting](https://vitest.dev/guide/reporters) directly. |
+
+Copilot selects the project and test file using the [execution protocol](.github/skills/audit-openspec-drift/references/historical.md#capture-approved-test-executions). The controller checks the case result and looks for recognizable assertions in that test. It cannot infer whether a mock hides the real behavior or prove every line ran. Copilot must inspect the setup and code path. Unsupported runners, dynamic tests and ambiguous assertion locations may need a separate check. The audit never installs a test runner or edits a test to obtain a verdict.
+
+</details>
 
 **Why use an agent?** The controller knows which scenario comes next. Copilot reads the code and tests to investigate it. Running the controller alone just hands you the next task.
 
@@ -228,7 +251,9 @@ Find mismatches between every current spec in openspec/specs/ and the code
 implemented in this revision. Include capabilities with no active changes.
 Use batches of up to 8 entries per capability. Do not sample.
 For each requirement and scenario, trace the code that should implement it.
-Compare expected and observed behavior and check what the tests prove.
+Use observe to run approved checks. Match each effect to a direct assertion.
+Explain which defect that assertion would catch. Repeat relevant failures once.
+Keep missing, indirect or conflicting evidence unresolved.
 Cite the spec, code and evidence. Explain the effect on the user.
 Separate reproduced drift from suspicions and missing evidence.
 Also look for behavior users can see that the specs do not describe.
@@ -261,6 +286,8 @@ Read the output as answers to these questions.
 | --- | --- |
 | How far along are we? | `savedBatches` out of `totalBatches` includes the final review. `nextBatch` identifies the first batch still to do. |
 | Is every document and rule accounted for? | Compare `reviewedDocuments` with `totalDocuments` and `reviewedRequirements` with `totalRequirements`. `tracedEntries` counts entries with implementation references. |
+| How many entries have direct evidence? | `behaviorCheckedEntries` counts entries backed by passing tests or reproduced failures. `testExecutions` counts captured runs. One run can include several cases. |
+| Which parts of the rule still need a check? | Compare `checkedEffectLines` with `totalEffectLines`. Look for **Spec lines without direct evidence** in the batch. One line can contain several promises. Read the full rule even when the counts match. |
 | Have we looked at every scenario we found? | Compare `reviewedScenarios` with `totalScenarios`. They count classified scenarios, including those with missing evidence. |
 | Could something be missing from the list? | If `warningCount` is above zero, read **Scope and issues** in `summary.md`. Even with zero warnings, compare the plan with the areas your team expects. |
 
@@ -317,6 +344,8 @@ For the cancellation case, open `coverage.md` and find the scenario about releas
 3. **What proves the mismatch?** Compare **Expected** with **Observed**. Under **Check**, look for a reproducible attempt to book that same slot with an eligible second customer, no waiting list and no other booking.
 4. **What would settle it?** Read **Next action**. If the requirement still applies, the same check should succeed after the fix. If a location or test result is missing, ask the reviewer to supply it or explain the gap.
 
+Under **Observed effect**, compare **Given** (starting state), **When** (action), **Required effect** and **Actual effect**. **The assertion would fail if** explains which defect the test would catch. **Captured result** shows the result recorded by the controller. For a confirmed mismatch, follow **Execution** and **Repeated failure**. The same case must fail at the same line in both. When a scenario and its requirement share those failing assertions, `remediation.md` groups both IDs in one action.
+
 A code reference helps Engineering investigate. A reproduced outcome tells Product which promise the user cannot rely on.
 
 ### What would the appointment finding mean?
@@ -362,6 +391,7 @@ These files live in the application, under `.audit-openspec-runs\<run-id>\`. Rep
 <summary>Which files let us resume or recover a review?</summary>
 
 - `plan.json` records the initial version, scope and batch order. `batches\B0001.json` and subsequent records, including `batches\final-review.json`, preserve accepted results. Back these up together.
+- Also keep every `evidence\<id>.json` execution record. It contains case results and assertion locations. Restore any missing referenced record from backup before resuming.
 - `status.json` summarizes progress. The controller can rebuild it from the saved plan and results.
 - `run.lock.json` appears temporarily while the controller writes a run. It protects against simultaneous updates.
 - The parent folder `.audit-openspec-runs\` contains a local `.gitignore` so Git normally skips the reports. Follow your organization's access and backup rules.
@@ -370,7 +400,7 @@ These files live in the application, under `.audit-openspec-runs\<run-id>\`. Rep
 
 ## Repository map
 
-The [GitHub download](https://github.com/aviejobueno/audit-openspec-drift) contains **16 files**. Six travel to your application. The other ten help people install, understand and maintain the skill. Your private audit reports appear later, in the application.
+The [GitHub download](https://github.com/aviejobueno/audit-openspec-drift) contains **18 files**. Eight travel to your application. The other ten help people install, understand and maintain the skill. Your private audit reports appear later, in the application.
 
 <details>
 <summary>Show the full folder tree</summary>
@@ -392,6 +422,8 @@ audit-openspec-drift/
 │           │   └── multitenant.md
 │           └── scripts/
 │               ├── audit.mjs
+│               ├── behavior.mjs
+│               ├── read-trx.ps1
 │               ├── plan.mjs
 │               └── reports.mjs
 ├── tests/
@@ -416,14 +448,14 @@ audit-openspec-drift/
 | [README.md](README.md) | Introduces the audit and helps you choose a starting point. GitHub displays it on the project home page. |
 | [audit-openspec-drift-guide-en.md](audit-openspec-drift-guide-en.md) | Walks an English-speaking team through installation, its first review and decisions about the results. |
 | [audit-openspec-drift-guide-es.md](audit-openspec-drift-guide-es.md) | Gives the same instructions in Spanish. Commands and report names stay identical so both groups can work together. |
-| [Install-Skill.ps1](Install-Skill.ps1) | Checks the application folder and copies the six files below. Run this PowerShell script to preview, install or update the skill. |
+| [Install-Skill.ps1](Install-Skill.ps1) | Checks the application folder and copies the eight files below. Run this PowerShell script to preview, install or update the skill. |
 | [.gitattributes](.gitattributes) | Tells Git how to handle line endings, including Windows line endings for the installer. This prevents a change of editor from making every line look different. |
 | [.gitignore](.gitignore) | Tells Git which local files to skip here, including audit output and build files. The controller creates a separate ignore rule in the application. |
 
 </details>
 
 <details>
-<summary>Inside .github/skills/audit-openspec-drift/ · The six files installed in your application</summary>
+<summary>Inside .github/skills/audit-openspec-drift/ · The eight files installed in your application</summary>
 
 The `.md` files are instructions people and Copilot can read. The `.mjs` files are JavaScript programs run by Node.js. The agent uses them for you.
 
@@ -433,6 +465,8 @@ The `.md` files are instructions people and Copilot can read. The `.mjs` files a
 | [references/historical.md](.github/skills/audit-openspec-drift/references/historical.md) | Explains how Copilot should examine, save and resume batches so a long audit can survive an interrupted chat. |
 | [references/multitenant.md](.github/skills/audit-openspec-drift/references/multitenant.md) | Guides checks for applications shared by several organizations. It asks whether one organization could see or change another's data. |
 | [scripts/audit.mjs](.github/skills/audit-openspec-drift/scripts/audit.mjs) | Starts and resumes runs, saves accepted batches and answers progress requests. It prevents two processes from writing the same run at once. |
+| [scripts/behavior.mjs](.github/skills/audit-openspec-drift/scripts/behavior.mjs) | Runs approved tests, identifies cases and assertions and checks each verdict against the recorded results. |
+| [scripts/read-trx.ps1](.github/skills/audit-openspec-drift/scripts/read-trx.ps1) | Uses PowerShell 7 to read .NET VSTest reports and extract individual outcomes and failure lines without copying the entire log. |
 | [scripts/plan.mjs](.github/skills/audit-openspec-drift/scripts/plan.mjs) | Finds specs, flags missing documents, groups scenarios and records the starting revision. This helps prevent mixing findings from different versions. |
 | [scripts/reports.mjs](.github/skills/audit-openspec-drift/scripts/reports.mjs) | Checks that every entry has a consistent result and builds the readable reports. An incomplete batch cannot count as finished. |
 
@@ -441,7 +475,7 @@ The `.md` files are instructions people and Copilot can read. The `.mjs` files a
 <details>
 <summary>Inside tests/ · One file for skill maintainers</summary>
 
-[tests/audit.test.mjs](tests/audit.test.mjs) uses the tool's own specification in temporary folders to check inventory, evidence references and recovery. With OpenSpec 2.3.0 on PATH, run `node --test tests/audit.test.mjs` from the download root. The installer leaves this test file in the source repository.
+[tests/audit.test.mjs](tests/audit.test.mjs) uses the tool's own specification in temporary folders to check inventory, assertion evidence, repeated failures and recovery. With OpenSpec 2.3.0 on PATH, run `node --test tests/audit.test.mjs` from the download root. The installer leaves this test file in the source repository.
 
 </details>
 

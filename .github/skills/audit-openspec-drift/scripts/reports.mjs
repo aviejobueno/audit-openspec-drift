@@ -1,5 +1,6 @@
 import { lstatSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { checkBehavior, behaviorState } from './behavior.mjs';
 
 const labels = {
   verified: 'Verified',
@@ -69,7 +70,8 @@ function validateRefs(result, project, cache) {
       throw Error('Symbol not found at ' + key + ' for ' + id + '. Check the file and 1-based line.');
   }
 }
-export function validate(plan, batch, doc, {accept = false} = {}) {
+export function validate(plan, batch, doc, state = behaviorState()) {
+  const {accept = false} = state;
   const cache = new Map();
   checkKeys(doc, ['runToken', 'batchId', 'review', 'reverseReview', 'results', 'findings']);
   if (doc.runToken !== plan.runToken || doc.batchId !== batch.id)
@@ -81,7 +83,8 @@ export function validate(plan, batch, doc, {accept = false} = {}) {
   const missing = new Map(batch.entries.map(entry => [entry.id, entry]));
   const fields = ['expected', 'observed', 'evidence', 'check', 'action'];
   for (const result of doc.results) {
-    const refs = plan.format === 3 ? ['codeRefs', 'checkRefs'] : [];
+    const refs = plan.format >= 3 ? ['codeRefs', 'checkRefs'] : [];
+    if (plan.format === 4) refs.push('proofs');
     checkKeys(result, ['id', 'status', 'risk', 'outcome', ...fields, ...refs]);
     const entry = missing.get(result.id);
     if (!entry) throw Error('Duplicate or unknown entry ID.');
@@ -96,7 +99,7 @@ export function validate(plan, batch, doc, {accept = false} = {}) {
       throw Error('The status conflicts with the check outcome for ' + id);
     if ((entry.type === 'document' || entry.empty) && ['verified', 'confirmed_drift'].includes(status))
       throw Error('An incomplete source needs manual review · ' + id);
-    if (plan.format === 3) validateRefs(result, accept ? plan.project : null, cache);
+    if (plan.format >= 3) validateRefs(result, accept ? plan.project : null, cache);
   }
   if (missing.size) throw Error('Missing results for ' + [...missing.keys()].join(', '));
   for (const finding of doc.findings) {
@@ -104,6 +107,7 @@ export function validate(plan, batch, doc, {accept = false} = {}) {
     requireText(finding, ['description', 'evidence', 'action']);
     if (!risks.includes(finding.risk)) throw Error('Each finding needs a risk rating from P0 to P3.');
   }
+  if (plan.format === 4) checkBehavior(plan, batch, doc, state);
 }
 
 function md(value) {
@@ -129,7 +133,13 @@ function sourceLocation(batch, entry) {
   return md(batch.path + (entry.line ? ':' + entry.line : ''));
 }
 
-export function renderBatch(plan, batch, doc) {
+function measuredEffects(entry, result) {
+  const required = entry.effectLines || [];
+  const checked = new Set(result?.proofs?.map(proof => proof.effectLine));
+  return {required, missing:required.filter(line => !checked.has(line))};
+}
+
+export function renderBatch(plan, batch, doc, receipts = new Map()) {
   const lines = ['# ' + batch.id + ' · ' + md(batch.capability), '', ...context(plan), '',
     '[Summary](../summary.md) · [Coverage](../coverage.md)', '', '## Review scope and limitations', '',
     md(doc.review), '', '## Reverse review', '', md(doc.reverseReview)];
@@ -138,7 +148,7 @@ export function renderBatch(plan, batch, doc) {
     lines.push('', '## ' + entry.id + ' · ' + md(entry.scenario), '',
       '**' + labels[result.status] + '**' + (result.risk !== '-' ? ' · ' + result.risk : ''), '',
       'Requirement · ' + md(entry.requirement), '',
-      ...(plan.format === 3 ? [
+      ...(plan.format >= 3 ? [
         '- Spec · ' + sourceLocation(batch, entry) + (entry.manual ? ' · Check applicability manually' : ''),
         '- Implementation · ' + references(result.codeRefs),
         '- Check locations · ' + references(result.checkRefs)
@@ -147,6 +157,20 @@ export function renderBatch(plan, batch, doc) {
       '- Evidence · ' + md(result.evidence),
       '- Check · ' + md(result.check) + ' · ' + result.outcome.replaceAll('_', ' '),
       '- Next action · ' + md(result.action));
+    const {missing} = measuredEffects(entry, result);
+    if (missing.length) lines.push('- Spec lines without direct evidence · ' + missing.join(', '));
+    for (const proof of result.proofs || []) {
+      const receipt = receipts.get(proof.execution);
+      const measured = receipt.cases.find(item => item.test === proof.test);
+      lines.push('', '### Observed effect at spec line ' + proof.effectLine, '',
+        '- Given · ' + md(proof.given), '- When · ' + md(proof.when),
+        '- Required effect · ' + md(proof.then), '- Actual effect · ' + md(proof.actual),
+        '- The assertion would fail if · ' + md(proof.wouldFailIf),
+        '- Captured result · ' + measured.outcome + ' · ' + receipt.runner + ' · ' + md(receipt.started),
+        '- Test · ' + md(proof.test) + ' · ' + md(receipt.target) + ':' + proof.assertion,
+        '- [Execution](../evidence/' + proof.execution + '.json)' +
+          (proof.repeat ? ' · [Repeated failure](../evidence/' + proof.repeat + '.json)' : ' · Passed'));
+    }
   }
   lines.push('', '## Additional findings', '');
   if (!doc.findings.length) lines.push('No additional findings reported.');
@@ -155,7 +179,7 @@ export function renderBatch(plan, batch, doc) {
   return lines.join('\n') + '\n';
 }
 
-export function consolidate(plan, saved) {
+export function consolidate(plan, saved, receipts = new Map()) {
   const nextBatch = plan.batches.find(batch => !saved.has(batch.id))?.id || null;
   const counts = Object.fromEntries(Object.keys(labels).map(key => [key, 0]));
   const schedule = ['# Audit plan', '', ...context(plan), '',
@@ -165,9 +189,10 @@ export function consolidate(plan, saved) {
     'Each requirement and scenario has a separate row. Manual entries identify gaps in the source inventory.', '',
     '| ID | Spec | Requirement | Scenario or issue | Type | Status | Implementation | Check | Batch |',
     '|---|---|---|---|---|---|---|---|---|'];
-  const actions = [];
+  const actions = [], failures = new Map();
   let reviewedScenarios = 0, reviewedRequirements = 0, manualEntries = 0, reviewedManual = 0;
-  let tracedEntries = 0, confirmedDriftEntries = 0, unresolvedEntries = 0, totalEntries = 0;
+  let totalEffectLines = 0, checkedEffectLines = 0;
+  let behaviorCheckedEntries = 0, tracedEntries = 0, confirmedDriftEntries = 0, unresolvedEntries = 0, totalEntries = 0;
   const pendingDocuments = new Set(), documents = new Set();
   const verifiedRules = new Map(), conflicts = new Set();
   for (const batch of plan.batches) {
@@ -181,6 +206,9 @@ export function consolidate(plan, saved) {
     schedule.push(row(ref, batch.path ? md(batch.path) : capability, batch.entries.length, doc ? 'Saved' : batch.id === nextBatch ? 'Next' : 'Pending'));
     for (const [entry, result] of entries(batch, doc)) {
       totalEntries++;
+      const {required, missing} = measuredEffects(entry, result);
+      totalEffectLines += required.length;
+      checkedEffectLines += required.length - missing.length;
       coverage.push(row(entry.id, sourceLocation(batch, entry), md(entry.requirement), md(entry.scenario),
         entry.type + (entry.manual ? ' (manual)' : ''), result ? labels[result.status] : 'Pending',
         references(result?.codeRefs), references(result?.checkRefs), ref));
@@ -197,10 +225,26 @@ export function consolidate(plan, saved) {
         conflicts.add('Conflicting verdicts. Recheck verified requirement ' + verifiedRules.get(key) +
           ' against failing scenario ' + entry.id + ' in ' + batch.path);
       if (result.codeRefs?.length) tracedEntries++;
+      if (result.proofs?.length) behaviorCheckedEntries++;
       if (result.status === 'confirmed_drift') confirmedDriftEntries++;
       else if (result.status !== 'verified') unresolvedEntries++;
-      if (result.status !== 'verified')
-        actions.push([result.risk, entry.id, capability, labels[result.status], md(result.action), ref]);
+      if (result.status !== 'verified') {
+        // The parent and its scenario may cite the same reproduced counterexample.
+        const checks = (result.proofs || []).filter(proof => proof.repeat).map(proof =>
+          JSON.stringify([receipts.get(proof.execution).target, proof.test, proof.assertion])).sort();
+        const cause = JSON.stringify([key, checks]);
+        const existing = checks.length && failures.get(cause);
+        if (existing) {
+          if (result.risk < existing[0]) existing[0] = result.risk;
+          existing[1] += ', ' + entry.id;
+          if (!existing[4].includes(md(result.action))) existing[4] += ' · ' + md(result.action);
+          if (!existing[5].includes(ref)) existing[5] += ', ' + ref;
+        } else {
+          const action = [result.risk, entry.id, capability, labels[result.status], md(result.action), ref];
+          actions.push(action);
+          if (checks.length) failures.set(cause, action);
+        }
+      }
     }
     for (const [i, finding] of (doc?.findings || []).entries())
       actions.push([finding.risk, batch.id + '-F' + (i + 1), capability, md(finding.description), md(finding.action), ref]);
@@ -208,6 +252,7 @@ export function consolidate(plan, saved) {
   actions.sort((a, b) => a[0].localeCompare(b[0]) || a[1].localeCompare(b[1]));
   const remediation = ['# Recommended actions', '', metadata(plan), '',
     'The reviewer estimates risk. Each proposed action still requires a decision or implementation.', '',
+    'A requirement and scenario with the same failing assertions share one row. Follow each report for context.', '',
     '| Risk | ID | Capability | Reason | Action | Report |', '|---|---|---|---|---|---|',
     ...actions.map(action => row(...action))];
   if (!actions.length) remediation.push('', 'No actions recorded in completed batches.');
@@ -215,14 +260,14 @@ export function consolidate(plan, saved) {
     schedule.push('', '## ' + title, '', ...changes.map(change => '- ' + md(change)));
     if (!changes.length) schedule.push('None.');
   }
-  const legacy = plan.format !== 3;
+  const legacy = plan.format < 4;
   const warnings = [...plan.warnings, ...conflicts];
-  if (legacy) warnings.push('Legacy run. Start a fresh audit for independent Markdown and evidence checks.');
+  if (legacy) warnings.push('Legacy run. Earlier verdicts lack controller-captured test results. Start a new audit for behavioral checks.');
   const status = {
     totalDocuments: documents.size, reviewedDocuments: documents.size - pendingDocuments.size,
     totalRequirements: plan.requirements, reviewedRequirements, manualEntries, reviewedManual,
-    totalEntries, tracedEntries, confirmedDriftEntries, unresolvedEntries,
-    partialCoverage: Boolean(nextBatch || warnings.length || unresolvedEntries || tracedEntries < totalEntries),
+    totalEntries, tracedEntries, totalEffectLines, checkedEffectLines, behaviorCheckedEntries, testExecutions:receipts.size, confirmedDriftEntries, unresolvedEntries,
+    partialCoverage: Boolean(nextBatch || warnings.length || unresolvedEntries || tracedEntries < totalEntries || checkedEffectLines < totalEffectLines),
     id: plan.id, runToken: plan.runToken, nextBatch, savedBatches: saved.size, totalBatches: plan.batches.length,
     totalScenarios: plan.scenarios, reviewedScenarios, counts, warningCount: warnings.length,
     actionCount: actions.length, criticalCount: actions.filter(action => action[0] === 'P0').length
@@ -239,6 +284,10 @@ export function consolidate(plan, saved) {
     (legacy ? '' : ' | Requirements classified · ' + reviewedRequirements + ' of ' + plan.requirements), '',
     'Entries with code references · ' + tracedEntries + ' of ' + totalEntries +
     ' | Confirmed drift entries · ' + confirmedDriftEntries + ' | Unresolved entries · ' + unresolvedEntries, '',
+    'Entries backed by direct test results · ' + behaviorCheckedEntries + ' of ' + totalEntries +
+    ' | Test runs captured · ' + receipts.size, '',
+    ...(legacy ? [] : ['Spec effect lines with direct evidence · ' + checkedEffectLines + ' of ' + totalEffectLines,
+      'One line may contain several obligations. Check the batch report for untested effects.', '']),
     'A single defect can affect a requirement and multiple scenarios. Counts below cover scenarios only.', '',
     '| Status | Scenarios |', '|---|---:|', ...Object.entries(counts).map(([key, n]) => row(labels[key], n)),
     row('Pending', plan.scenarios - reviewedScenarios), '',

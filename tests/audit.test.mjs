@@ -7,6 +7,11 @@ import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSy
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 
+import { behaviorState, checkBehavior, normalizeCases, readVitest, recordExecution, reconcileExecutions }
+  from '../.github/skills/audit-openspec-drift/scripts/behavior.mjs';
+
+import { consolidate, renderBatch } from '../.github/skills/audit-openspec-drift/scripts/reports.mjs';
+
 const scripts = resolve('.github/skills/audit-openspec-drift/scripts');
 const spec = readFileSync('openspec/specs/audit-openspec-drift/spec.md', 'utf8');
 const count = prefix => spec.split('\n').filter(line => line.startsWith(prefix)).length;
@@ -88,13 +93,18 @@ test('references, rejected results, interruption, recovery, baseline and scope',
   const check = ref('audit.test.mjs', 'assert.match');
   const first = command('audit', undefined, null, '--batch-size', '999');
   assert.equal(first.entries.length, requirements + scenarios);
+  const [child, sibling, requirement] = first.entries;
+  assert.equal(child.effectLines.length, 2);
+  assert.deepEqual(requirement.scenarioIds, [child.id, sibling.id]);
+  assert.ok(child.effectLines.every(line => /THEN|AND/.test(spec.split('\n')[line - 1])));
+  assert.ok(requirement.effectLines.every(line => spec.split('\n')[line - 1].includes('SHALL')));
   assert.ok(first.entries.some(e => e.scenarioText?.includes('**THEN**')));
   const submit = task => ({
     runToken:task.runToken, batchId:task.batchId, review:'Controller test', reverseReview:'No product assertions',
     findings:[], results:task.entries.map(({id}) => ({
       id, status:'insufficient_evidence', risk:'P2', expected:'Review required', observed:'No review performed',
       check:'No check executed', evidence:'No behavioral evidence', outcome:'not_run', action:'Review manually',
-      codeRefs:[], checkRefs:[]
+      codeRefs:[], checkRefs:[], proofs:[]
     }))
   });
   const doc = submit(first);
@@ -119,6 +129,8 @@ test('references, rejected results, interruption, recovery, baseline and scope',
   Object.assign(result, {status:'confirmed_drift', risk:'P1'});
   command('save', doc, /conflicts/);
   result.outcome = 'fail';
+  command('save', doc, /execution evidence/);
+  Object.assign(result, {status:'insufficient_evidence', outcome:'inconclusive', risk:'P2'});
   const last = command('save', doc);
   assert.equal(last.action, 'reconcile');
   const receipt = join(run, 'batches/B0001.json');
@@ -126,7 +138,8 @@ test('references, rejected results, interruption, recovery, baseline and scope',
   assert.equal(command('resume').batchId, 'final-review');
   const done = command('save', submit(last));
   assert.equal(done.action, 'complete');
-  assert.equal(done.confirmedDriftEntries, 1);
+  assert.equal(done.confirmedDriftEntries, 0);
+  assert.equal(done.behaviorCheckedEntries, 0);
   assert.equal(done.partialCoverage, true);
   assert.equal(done.reviewedRequirements, requirements);
   assert.equal(done.reviewedScenarios, scenarios);
@@ -140,4 +153,97 @@ test('references, rejected results, interruption, recovery, baseline and scope',
   assert.ok(coverage.includes('reports.mjs:' + code.line));
   assert.ok(coverage.includes('audit.test.mjs:' + check.line));
   assert.equal(readFileSync(receipt, 'utf8'), original);
+});
+
+test('only an unambiguous assertion in the named executed case can support a verdict', () => {
+  const target = resolve('audit.spec.ts');
+  const source = [
+    "it('runs', () => {", '  expect(value).toBe(true);', '});',
+    "it('constant', () => { expect(true).toBe(true); });",
+    "it('optional', () => { if (ready) expect(value).toBe(true); });",
+    "it('comment', () => {", '  // expect(value).toBe(true);', '});'
+  ].join('\n');
+  const read = (title, status, message) => readVitest({testResults:[{name:target,
+    assertionResults:[{fullName:title, title, status, failureMessages:[message]}]}]}, target, process.cwd());
+  const outcome = (title, status, message) => normalizeCases(read(title, status, message),
+    source, 'angular', status === 'failed' ? 1 : 0)[0].outcome;
+  assert.equal(outcome('runs','passed'), 'pass');
+  assert.equal(outcome('runs','failed','AssertionError: mismatch\n at ' + target + ':2:3'), 'fail');
+  for (const title of ['constant','optional','comment','other']) assert.equal(outcome(title,'passed'), 'inconclusive');
+  assert.equal(outcome('runs','skipped'), 'inconclusive');
+  assert.equal(outcome('runs','failed','Error: setup\n at ' + target + ':2:3'), 'inconclusive');
+  assert.equal(outcome('runs','failed','AssertionError: mismatch\n at ' + target + ':3:3'), 'inconclusive');
+  assert.throws(() => normalizeCases(read('runs','passed'), source, 'vitest', 1), /disagree/);
+  assert.throws(() => normalizeCases([...read('runs','passed'), ...read('runs','passed')], source, 'vitest', 0), /ambiguous/);
+  const dotnet = 'public void Run()\r\n{\r\n  Assert.True(value);\r\n}';
+  const record = {test:'Tests.Run', method:'Run', status:'failed', failureLine:3};
+  assert.equal(normalizeCases([record], dotnet, 'dotnet', 1)[0].outcome, 'fail');
+  assert.equal(normalizeCases([{...record, method:null}], dotnet, 'dotnet', 1)[0].outcome, 'inconclusive');
+});
+
+test('each effect needs evidence, including across sibling and parent batch boundaries', () => {
+  const plan = {runToken:'current'};
+  const path = 'audit.spec.ts';
+  const proof = {execution:'first', test:'case', assertion:2, effectLine:10,
+    given:'initial state', when:'operation', then:'required effect', actual:'observed effect', wouldFailIf:'effect missing'};
+  const child = {id:'a', requirementLine:1, type:'scenario', effectLines:[10]};
+  const sibling = {...child, id:'b', effectLines:[20]};
+  const parent = {...child, id:'c', type:'requirement', scenarioIds:['a','b'], effectLines:[2]};
+  const entry = (item, p = proof) => ({id:item.id, status:'verified', outcome:'pass',
+    checkRefs:[{path,line:p.assertion}], proofs:[{...p, effectLine:item.effectLines[0]}]});
+  const execution = (id, outcome) => ({id, target:path, runToken:plan.runToken, cases:[
+    {test:'case', outcome, assertions:[2], failureLine:outcome === 'fail' ? 2 : null}
+  ]});
+  const state = behaviorState();
+  const submit = (item, result) => checkBehavior(plan, {path:'spec.md',entries:[item]}, {results:[result]}, state);
+  assert.throws(() => submit(child,entry(child)), /does not belong/);
+  recordExecution(state, execution('first','pass'));
+  assert.throws(() => submit({...child, effectLines:[10,11]},entry(child)), /Every required effect/);
+  assert.throws(() => submit(child,entry(child,{...proof,assertion:3})), /does not belong/);
+  assert.throws(() => submit(child,entry(child,{...proof,wouldFailIf:' '})), /Invalid behavioral proof/);
+  submit(child,entry(child));
+  assert.throws(() => submit(sibling,entry(sibling)), /two different effects/);
+  submit(sibling,{id:sibling.id,status:'insufficient_evidence',outcome:'not_run',proofs:[]});
+  assert.throws(() => submit(parent,entry(parent)), /child scenarios/);
+  const single = {...parent,scenarioIds:['a']};
+  submit(single,entry(single));
+  const saved = new Map([['batch',{results:[entry(child),entry(single)]}]]);
+  recordExecution(state, execution('again','fail'));
+  const view = reconcileExecutions({batches:[{id:'batch',entries:[child,single]}]}, saved, state);
+  assert.ok(view.get('batch').results.every(result => result.status === 'insufficient_evidence'));
+  assert.ok(saved.get('batch').results.every(result => result.status === 'verified'));
+  const failures = behaviorState();
+  const drift = repeat => checkBehavior(plan, {path:'spec.md',entries:[child]}, {results:[
+    {...entry(child,{...proof,repeat}),status:'confirmed_drift',outcome:'fail'}
+  ]}, failures);
+  recordExecution(failures, execution('first','fail'));
+  assert.throws(() => drift(), /Repeat/);
+  assert.throws(() => drift('first'), /Repeat/);
+  recordExecution(failures, execution('again','fail'));
+  drift('again');
+});
+
+test('one repeated failure groups the parent and child without hiding uncovered effects', () => {
+  const scenario = {id:'a', requirementLine:1, type:'scenario', effectLines:[10,11]};
+  const parent = {...scenario, id:'b', type:'requirement', effectLines:[2]};
+  const batch = {id:'B0001', path:'spec.md', entries:[scenario, parent]};
+  const plan = {format:4, batches:[batch,{id:'final-review',entries:[]}], requirements:1, scenarios:1,
+    warnings:[], activeChanges:[], archivedChanges:[], baseline:{code:{fingerprint:'revision'}}};
+  const doc = {findings:[],results:batch.entries.map(entry => ({
+    id:entry.id, status:'confirmed_drift', risk:'P1', outcome:'fail', action:'Repair the effect',
+    proofs:[{execution:'first',repeat:'second',test:'case',assertion:5,effectLine:entry.effectLines[0]}]
+  }))};
+  const receipts = new Map(['first','second'].map(id => [id, {id, runner:'angular',target:'audit.spec.ts',
+    cases:[{test:'case',outcome:'fail'}]}]));
+  const {status,reports} = consolidate(plan,new Map([[batch.id,doc],['final-review',{findings:[],results:[]}]]),receipts);
+  assert.equal(status.confirmedDriftEntries,2);
+  assert.equal(status.actionCount,1);
+  assert.equal(status.checkedEffectLines,2);
+  assert.equal(status.totalEffectLines,3);
+  assert.equal(status.partialCoverage,true);
+  assert.match(reports['remediation.md'].join('\n'), /a, b/);
+  const report = renderBatch(plan,batch,doc,receipts);
+  assert.match(report,/Spec lines without direct evidence · 11/);
+  assert.match(report,/Captured result · fail · angular/);
+  assert.match(report,/evidence\/second.json/);
 });

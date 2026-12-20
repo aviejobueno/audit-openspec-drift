@@ -173,6 +173,36 @@ function scan(lines, warn) {
   return {requirements, issues};
 }
 
+// Expose each written postcondition as a separate review obligation. Prose may
+// contain several effects on one line. The agent must split those semantically.
+function effectLines(lines, block, scenario) {
+  const targets = [];
+  let afterThen = false, fence = null;
+  const body = lines.slice(block.line, block.end).join('\n')
+    .replace(/<!--[\s\S]*?(?:-->|$)/g, comment => comment.replace(/[^\n]/g, ' ')).split('\n');
+  for (let line = block.line + 1; line <= block.end; line++) {
+    const text = body[line - block.line - 1].trim();
+    if (fence) {
+      if (fence.test(text)) fence = null;
+      continue;
+    }
+    const start = text.match(/^(`{3,}|~{3,})/);
+    if (start) {
+      fence = new RegExp('^' + start[1][0] + '{' + start[1].length + ',}$');
+      continue;
+    }
+    if (!scenario) {
+      if (/\b(?:SHALL|MUST|SHOULD)\b/i.test(text)) targets.push(line);
+      continue;
+    }
+    const step = text.replace(/^[-*+]\s+/, '').replace(/[*_]/g, '').match(/^(GIVEN|WHEN|THEN|AND|BUT)\b/i)?.[1]?.toUpperCase();
+    if (step === 'THEN') afterThen = true;
+    if (step === 'GIVEN' || step === 'WHEN') afterThen = false;
+    if (afterThen && step) targets.push(line);
+  }
+  return targets.length ? targets : [block.line];
+}
+
 function equivalentOutline(requirements, cliRequirements) {
   if (!Array.isArray(cliRequirements) || cliRequirements.length !== requirements.length) return false;
   return requirements.every((req, i) => {
@@ -310,17 +340,21 @@ export function createPlan(id, batchSize, store) {
         names.add(req.name);
         if (!req.scenarios.length) note('No scenarios for requirement at line ' + req.line);
         const common = {requirement:req.name, requirementLine:req.line, requirementEnd:req.end};
-        // A scenario can exercise only one part of a broader obligation.
-        add({...common, type:'requirement', scenario:'Full requirement', line:req.line,
-          manual:req.manual || !canonical, empty:req.empty, scenarioCount:req.scenarios.length});
+        const scenarioIds = [];
         const seen = new Set();
         for (const scenario of req.scenarios) {
           scenarios++;
           if (seen.has(scenario.name)) note('Duplicate scenario at line ' + scenario.line);
           seen.add(scenario.name);
           add({...common, type:'scenario', scenario:scenario.name, line:scenario.line,
-            end:scenario.end, manual:scenario.manual || !canonical, empty:scenario.empty});
+            end:scenario.end, manual:scenario.manual || !canonical, empty:scenario.empty,
+            effectLines:effectLines(lines, scenario, true)});
+          scenarioIds.push(entries.at(-1).id);
         }
+        // Children must be reviewed first even if a requirement spans batches.
+        add({...common, type:'requirement', scenario:'Full requirement', line:req.line,
+          manual:req.manual || !canonical, empty:req.empty, scenarioCount:req.scenarios.length,
+          scenarioIds, effectLines:effectLines(lines, req, false)});
       }
     }
     for (let i = 0; i < entries.length; i += batchSize) {
@@ -330,7 +364,7 @@ export function createPlan(id, batchSize, store) {
   }
   batches.push({id:'final-review', capability:'Cross-capability review', entries:[]});
   const plan = {
-    format:3, id, runToken:randomUUID(), createdAt:new Date().toISOString(), version:'2.3.0', project, specRoot,
+    format:4, id, runToken:randomUUID(), createdAt:new Date().toISOString(), version:'2.3.0', project, specRoot,
     store, batchSize, baseline:initial, activeChanges, archivedChanges, warnings:[...warnings],
     capabilities:docs.filter(doc => doc.canonical).length, documents:docs.length, requirements, scenarios, batches
   };

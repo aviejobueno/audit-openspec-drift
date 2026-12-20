@@ -34,14 +34,22 @@ In the reverse direction, inspect public entry points, events, visible states an
 
 Cite the spec, implementation and check using precise paths, line numbers and identifiers. Read the implementation and test assertions. Compare the condition and resulting state in the code to the required outcome, including negative paths. A missing test alone cannot establish drift. Check what runs, including test doubles, filters, skipped cases and the environment. Cite the approved command or observation, revision, outcome and limitations. A passing test that misses the required effect cannot verify it. Neither a name match nor an empty search establishes compliance. Separate infrastructure failures from product behavior.
 
+## Prove the observable effect
+
+Before looking at test results, restate each clause as an observable prediction. Specify initial state, actor, action, required change, forbidden side effects and an input that distinguishes a correct implementation from a plausible defect. Split compound outcomes. Follow the real entry point, including redirects, data access, cache hits, asynchronous work and state after completion when relevant.
+
+For each effect ask **would this exact assertion fail if the required behavior were broken?** Check that the input triggers the specified branch, the assertion reads the required effect, and a mock does not replace the behavior under review. A successful response, matching identifier or Boolean eligibility decision alone cannot establish persistence, isolation or delivery. Test boundaries and relevant negative cases. Never introduce a fault into the product to answer this question.
+
+For a historical review, use `observe` as described in the [batch protocol](references/historical.md) for existing approved tests. Only direct, controller-captured results can support a conclusive verdict. If no suitable test exists, record the missing setup, action and precise assertion to add. Do not silently skip an obligation, invent a test result, modify tests, install packages or call live services. A focused read-only review stays in chat. Describe static findings as provisional when no direct execution evidence is available.
+
 ## Classify and recommend
 
 Assign one status per scenario and scope. Rate impact separately from confidence.
 
 | Status | Evidence and next decision |
 | --- | --- |
-| Verified | A reproducible check or observation on the reviewed revision demonstrates the required result within the cited scope. |
-| Confirmed drift | A reproducible behavior conflicts with the applicable requirement. Cite the failing check and the smallest correction. |
+| Verified | A direct passing assertion demonstrates each required effect. The whole requirement also needs all applicable child scenarios verified. |
+| Confirmed drift | A direct assertion of the agreed rule fails reproducibly. Exclude test defects, intermittent failures and environment errors. Cite both executions and the smallest correction. |
 | Suspected drift | Static evidence suggests a conflict. Specify a check that can confirm or rule it out. |
 | Insufficient evidence | An assertion, execution, environment or traceable path is missing. Identify the missing check without claiming that the implementation is absent. |
 | Decision required | Rules conflict or the intent is unclear. State the alternatives and ask the owner a specific question. |

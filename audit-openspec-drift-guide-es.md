@@ -8,7 +8,7 @@ Imagina que una persona cancela su cita de las diez. La especificación dice que
 
 - **Si trabajas en Producto o en análisis de negocio**, empieza por [el resultado que espera el cliente](#para-producto) y salta a [interpretar los resultados](#interpretar-los-resultados). Puedes omitir toda la instalación.
 - **Si vas a ejecutar la auditoría**, sigue [los pasos del 1 al 7](#1-abre-la-aplicación) en la aplicación que quieres revisar.
-- **Si quieres entender los archivos**, abre el [mapa del repositorio](#mapa-del-repositorio). Verás los 16 archivos y cuáles son los seis que se instalan.
+- **Si quieres entender los archivos**, abre el [mapa del repositorio](#mapa-del-repositorio). Verás los 18 archivos y cuáles son los ocho que se instalan.
 - **Si ya has empezado**, puedes [consultar el progreso](#6-consulta-el-progreso), [reanudar la auditoría](#reanudar-una-auditoría) o [resolver un problema](#resolución-de-problemas).
 
 ## Para Producto
@@ -48,7 +48,7 @@ Estos pasos son para la persona que utilizará **GitHub Copilot en VS Code sobre
 
 **¿Qué hace la skill?** Una skill es un conjunto de instrucciones y pequeños programas que Copilot puede utilizar. Copilot lee los requisitos, sigue el recorrido del código y examina las pruebas. Un programa local, el **controlador**, reparte el trabajo en lotes, comprueba los resultados que recibe y guarda los informes.
 
-**¿Qué cambia en el disco?** La instalación añade seis archivos a la aplicación. Durante la auditoría, el controlador guarda el progreso y los informes en `.audit-openspec-runs\`. El equipo decide por separado qué corregir en el producto o en las especificaciones.
+**¿Qué cambia en el disco?** La instalación añade ocho archivos a la aplicación. Durante la auditoría, el controlador guarda el progreso y los informes en `.audit-openspec-runs\`. El equipo decide por separado qué corregir en el producto o en las especificaciones.
 
 > [!IMPORTANT]
 > Usa una cuenta de Copilot, un modelo y un entorno autorizados por tu organización para trabajar con ese código. Los comandos se ejecutan en tu ordenador, pero el modelo puede procesar información fuera de él. Mantén los informes en privado y utiliza datos ficticios y pruebas locales autorizadas.
@@ -126,7 +126,7 @@ Si contiene una copia de confianza, omite la línea de `git clone` y ejecuta las
 
 **¿Por qué simular la instalación?** Así puedes detectar una ruta equivocada antes de que se copie ningún archivo.
 
-Si la skill ya está instalada en la aplicación, sigue [las instrucciones de actualización](README.md#update-the-skill). Termina las auditorías activas antes de actualizar. Esta versión incorpora al plan la revisión de cada requisito completo y las referencias al código (formato 3). Si tienes un plan anterior en inglés (formato 2), puedes consultar su estado y reconstruir los informes. Para terminar la auditoría anterior, usa la versión y la revisión originales. Para aplicar las nuevas comprobaciones, empieza con otro identificador. Las auditorías del antiguo controlador en español siguen necesitando su versión original.
+Si la skill ya está instalada en la aplicación, sigue [las instrucciones de actualización](README.md#update-the-skill). Termina las auditorías activas antes de actualizar. Las nuevas auditorías usan el formato 4 para guardar los resultados de las pruebas. Los planes anteriores en inglés (formatos 2 y 3) solo permiten consultar el estado y reconstruir los informes. Para terminar la auditoría anterior, usa la versión y la revisión originales. Para aplicar las nuevas comprobaciones, empieza con otro identificador. Las auditorías del antiguo controlador en español siguen necesitando su versión original.
 
 **PowerShell · Simular**
 
@@ -145,10 +145,10 @@ Get-ChildItem -LiteralPath $Skill -File -Recurse | Select-Object -ExpandProperty
 git status --short
 ```
 
-**Qué deberías ver.** En una instalación nueva aparecen seis archivos. `SKILL.md` indica a Copilot cuándo utilizar la skill. Los documentos de referencia explican cómo revisar el producto. Los programas organizan la auditoría y generan los informes.
+**Qué deberías ver.** En una instalación nueva aparecen ocho archivos. `SKILL.md` indica a Copilot cuándo utilizar la skill. Los documentos de referencia explican cómo revisar el producto. Los programas organizan la auditoría y generan los informes.
 
 <details>
-<summary>Ver los seis archivos instalados</summary>
+<summary>Ver los ocho archivos instalados</summary>
 
 ```text
 .github\skills\audit-openspec-drift\
@@ -158,6 +158,8 @@ git status --short
 │   └── multitenant.md
 └── scripts\
     ├── audit.mjs
+    ├── behavior.mjs
+    ├── read-trx.ps1
     ├── reports.mjs
     └── plan.mjs
 ```
@@ -212,7 +214,28 @@ Añade `--store STORE_ID` a los [comandos de OpenSpec](https://openspec.dev/docs
 
 El controlador recorre los archivos Markdown de todas las subcarpetas de `openspec/specs/` y compara lo que encuentra con el inventario de OpenSpec. Crea una entrada por cada requisito completo y otra por cada escenario. Así se puede detectar que, aunque todos los ejemplos pasen, una parte de la regla se haya quedado sin implementar. Los documentos adicionales, los que no se pueden leer y las diferencias con el inventario quedan señalados para revisión manual.
 
-Para dar un resultado concluyente, Copilot debe indicar dónde está la implementación y dónde se comprueba su comportamiento. El controlador verifica que existan los archivos y que los nombres citados aparezcan en las líneas indicadas. Copilot debe examinar también el comportamiento y los resultados de las pruebas. Que exista una línea de código no demuestra que la regla se cumpla.
+**¿Cómo comprueba Copilot una promesa?** Empieza por las condiciones de la especificación. Tras una cancelación, la segunda persona debe cumplir los requisitos, la hora debe ser la misma y nadie más puede haberla reservado. Copilot sigue el código y lee la comprobación concreta de la prueba. Esa comprobación se llama **aserción**. Se pregunta si la aserción fallaría en caso de que la hora siguiera bloqueada. Una prueba que solo comprueba el mensaje de cancelación seguiría pasando, así que la segunda reserva quedaría sin demostrar.
+
+En una auditoría histórica, Copilot pide al controlador que ejecute una prueba existente y autorizada mediante `observe`. Contrasta cada resultado con la línea correspondiente de la especificación y la aserción del archivo de pruebas. El informe explica qué pasó, qué debía pasar y qué error podría detectar esa comprobación.
+
+- **Verificado** (`Verified`) exige una comprobación directa que pase para cada efecto obligatorio. El controlador comprueba las líneas de resultados que puede identificar y exige que se verifiquen todos los escenarios antes de aceptar el requisito al que pertenecen. Copilot también debe revisar las excepciones y separar los efectos escritos en una misma línea.
+- **Deriva confirmada** (`Confirmed drift`) exige que la misma aserción relevante falle en dos ejecuciones distintas. Copilot debe comprobar que la expectativa es correcta y que el producto provocó el fallo. Basta un contraejemplo reproducible para demostrar que se incumple una regla.
+- **Pendiente** significa que el equipo necesita una decisión o una comprobación mejor. Si falta la prueba, la aserción es indirecta, se omite un caso, falla la preparación o los resultados se contradicen, el comportamiento afectado queda sin resolver. Pide la prueba más sencilla que permita salir de dudas.
+
+<details>
+<summary>Para Ingeniería y QA · ¿Qué pruebas puede ejecutar Copilot?</summary>
+
+Revisa el proyecto de pruebas, su configuración y los pasos de compilación antes de autorizar la ejecución. Utiliza pruebas locales de confianza, con datos ficticios, dependencias ya instaladas y sin acceso a servicios reales. Un filtro puede ejecutar varios casos. La compilación puede generar sus archivos locales habituales. Si hay dudas sobre el permiso o el aislamiento, deja la comprobación pendiente.
+
+| Ejecutor | Qué necesita el proyecto |
+| --- | --- |
+| `dotnet` | Un [proyecto VSTest](https://learn.microsoft.com/en-us/dotnet/core/tools/dotnet-test-vstest) con los paquetes ya restaurados, un único marco de destino y una clase de pruebas con el mismo nombre que el archivo C#. El filtro de nombres puede incluir clases relacionadas. PowerShell 7 lee el informe TRX. Las ejecuciones nativas de [Microsoft.Testing.Platform](https://learn.microsoft.com/en-us/dotnet/core/testing/migrating-vstest-microsoft-testing-platform) quedan fuera de esta versión. |
+| `angular` | Un espacio de trabajo cuyo [ejecutor local de Angular CLI](https://angular.dev/cli/test) utilice Vitest y pueda generar resultados JSON del archivo de pruebas seleccionado. |
+| `vitest` | Un proyecto que ya ejecute directamente [Vitest con informes JSON](https://vitest.dev/guide/reporters). |
+
+Copilot elige el proyecto y el archivo de pruebas siguiendo el [protocolo de ejecución](.github/skills/audit-openspec-drift/references/historical.md#capture-approved-test-executions). El controlador comprueba el resultado de cada caso y busca aserciones reconocibles en esa prueba. Por sí solo no puede deducir si una simulación oculta el comportamiento real ni demostrar que se haya ejecutado cada línea. Copilot debe inspeccionar la preparación y el recorrido del código. Otros ejecutores, las pruebas dinámicas y las aserciones difíciles de localizar pueden necesitar una comprobación aparte. La auditoría nunca instala un ejecutor ni edita una prueba para obtener un veredicto.
+
+</details>
 
 **¿Por qué usar un agente?** El controlador sabe qué escenario toca revisar. Copilot lee el código y las pruebas para investigarlo. Si ejecutas únicamente el controlador, te entregará la siguiente tarea pendiente.
 
@@ -227,7 +250,9 @@ Busca desajustes entre todas las specs vigentes de openspec/specs/ y el código
 implementado en esta revisión. Incluye capacidades sin cambios activos.
 Usa lotes de hasta 8 entradas por capacidad, sin muestreo.
 Para cada requisito y escenario, sigue el código que debería cumplirlo.
-Compara lo esperado con lo observado y revisa qué comprueban las pruebas.
+Usa observe para ejecutar comprobaciones autorizadas. Relaciona cada efecto
+con una aserción directa. Explica qué error detectaría. Repite una vez los
+fallos relevantes. Deja pendientes las pruebas ausentes, indirectas o contradictorias.
 Cita la spec, el código y la evidencia. Describe los efectos para el usuario.
 Distingue las derivas reproducidas de los indicios y la falta de evidencia.
 Busca también comportamientos visibles que ninguna spec describa.
@@ -260,6 +285,8 @@ Interpreta la respuesta a partir de estas preguntas.
 | --- | --- |
 | ¿Cuánto llevamos? | `savedBatches` indica cuántos lotes se han guardado de los `totalBatches` previstos, incluido el cierre. `nextBatch` indica el primer lote pendiente. |
 | ¿Se han revisado todos los documentos y todas las reglas? | Compara `reviewedDocuments` con `totalDocuments` y `reviewedRequirements` con `totalRequirements`. `tracedEntries` cuenta las entradas que citan el código. |
+| ¿Cuántas entradas tienen pruebas ejecutadas? | `behaviorCheckedEntries` cuenta las entradas respaldadas por una prueba que pasó o un fallo reproducido. `testExecutions` cuenta las ejecuciones capturadas. Una ejecución puede incluir varios casos. |
+| ¿Qué partes de la regla quedan por comprobar? | Compara `checkedEffectLines` con `totalEffectLines`. Busca **Spec lines without direct evidence** en el lote. Una línea puede contener varias promesas. Lee la regla completa aunque las cifras coincidan. |
 | ¿Hemos revisado todos los escenarios encontrados? | Compara `reviewedScenarios` con `totalScenarios`. La cifra de revisados incluye los escenarios clasificados sin evidencia suficiente. |
 | ¿Podría faltar algo en el inventario? | Si `warningCount` es mayor que cero, lee **Scope and issues** en `summary.md`. Incluso sin avisos, compara el plan con las áreas que espera encontrar tu equipo. |
 
@@ -316,6 +343,8 @@ Para el caso de la cancelación, abre `coverage.md` y busca el escenario sobre l
 3. **¿Qué demuestra el desajuste?** Compara **Expected** (esperado) con **Observed** (observado). En **Check** (comprobación), busca una prueba que permita repetir el intento de reservar la misma hora con otra persona que cumpla las condiciones, sin lista de espera ni otra reserva.
 4. **¿Cómo se daría por resuelto?** Lee **Next action** (siguiente acción). Si el requisito sigue vigente, esa misma prueba deberá pasar después de corregir el fallo. Si falta una referencia o el resultado de una prueba, pide a quien hizo la revisión que lo aporte o explique por qué falta.
 
+En **Observed effect**, compara **Given** (situación inicial), **When** (acción), **Required effect** (resultado exigido) y **Actual effect** (lo que ocurrió). **The assertion would fail if** explica qué error detectaría la prueba. **Captured result** muestra el resultado registrado por el controlador. Para una deriva confirmada, abre **Execution** y **Repeated failure**. El mismo caso debe fallar en la misma línea en ambas ejecuciones. Si el escenario y su requisito comparten esas aserciones fallidas, `remediation.md` reúne ambos identificadores en una sola acción.
+
 La referencia al código orienta a Desarrollo sobre dónde investigar. El resultado reproducido indica a Producto qué compromiso con el cliente está fallando.
 
 ### Qué significaría cada resultado en el caso de la cita
@@ -361,6 +390,7 @@ Estos archivos se guardan en la aplicación, en `.audit-openspec-runs\<run-id>\`
 <summary>¿Qué archivos permiten reanudar o recuperar una revisión?</summary>
 
 - `plan.json` registra la versión inicial, el alcance y el orden de los lotes. `batches\B0001.json` y los archivos posteriores, incluido `batches\final-review.json`, conservan los resultados aceptados. Haz una copia de seguridad de todos ellos juntos.
+- Conserva también `evidence\<id>.json` de cada ejecución. Guarda resultados por caso y referencias a las aserciones. Si se pierde un registro citado, restaura la copia de seguridad antes de reanudar.
 - `status.json` resume el progreso. El controlador puede reconstruirlo a partir del plan y de los resultados guardados.
 - `run.lock.json` aparece temporalmente mientras el controlador escribe en una ejecución. Evita las escrituras simultáneas.
 - La carpeta superior `.audit-openspec-runs\` contiene un `.gitignore` local para que Git omita los informes de forma predeterminada. Aplica las normas de acceso y copia de seguridad de tu organización.
@@ -369,7 +399,7 @@ Estos archivos se guardan en la aplicación, en `.audit-openspec-runs\<run-id>\`
 
 ## Mapa del repositorio
 
-Al [descargar el repositorio de GitHub](https://github.com/aviejobueno/audit-openspec-drift) obtienes **16 archivos**. Seis se copian a tu aplicación. Los otros diez ayudan a instalar, entender y mantener la skill. Los informes privados se generan después, dentro de la aplicación.
+Al [descargar el repositorio de GitHub](https://github.com/aviejobueno/audit-openspec-drift) obtienes **18 archivos**. Ocho se copian a tu aplicación. Los otros diez ayudan a instalar, entender y mantener la skill. Los informes privados se generan después, dentro de la aplicación.
 
 <details>
 <summary>Ver el árbol completo de carpetas</summary>
@@ -391,6 +421,8 @@ audit-openspec-drift/
 │           │   └── multitenant.md
 │           └── scripts/
 │               ├── audit.mjs
+│               ├── behavior.mjs
+│               ├── read-trx.ps1
 │               ├── plan.mjs
 │               └── reports.mjs
 ├── tests/
@@ -415,14 +447,14 @@ audit-openspec-drift/
 | [README.md](README.md) | Presenta la auditoría y te orienta según lo que quieras hacer. GitHub lo muestra en la portada del proyecto. |
 | [audit-openspec-drift-guide-en.md](audit-openspec-drift-guide-en.md) | Acompaña al equipo en inglés desde la instalación hasta la primera revisión y la toma de decisiones. |
 | [audit-openspec-drift-guide-es.md](audit-openspec-drift-guide-es.md) | Ofrece el mismo recorrido en español. Los comandos y los nombres de los informes coinciden para que ambos grupos puedan trabajar juntos. |
-| [Install-Skill.ps1](Install-Skill.ps1) | Comprueba la carpeta de la aplicación y copia los seis archivos del siguiente apartado. Este programa de PowerShell permite simular la instalación, instalar o actualizar la skill. |
+| [Install-Skill.ps1](Install-Skill.ps1) | Comprueba la carpeta de la aplicación y copia los ocho archivos del siguiente apartado. Este programa de PowerShell permite simular la instalación, instalar o actualizar la skill. |
 | [.gitattributes](.gitattributes) | Indica a Git cómo tratar los saltos de línea, incluidos los de Windows para el instalador. Así, al cambiar de editor se evitan diferencias aparentes en todas las líneas. |
 | [.gitignore](.gitignore) | Indica a Git qué archivos locales debe omitir en este repositorio, como informes y resultados de compilación. El controlador crea otra regla independiente en la aplicación. |
 
 </details>
 
 <details>
-<summary>Dentro de .github/skills/audit-openspec-drift/ · Los seis archivos que se instalan en tu aplicación</summary>
+<summary>Dentro de .github/skills/audit-openspec-drift/ · Los ocho archivos que se instalan en tu aplicación</summary>
 
 Los archivos `.md` contienen instrucciones que pueden leer tanto las personas como Copilot. Los `.mjs` son programas en JavaScript que ejecuta Node.js. El agente los utiliza por ti.
 
@@ -432,6 +464,8 @@ Los archivos `.md` contienen instrucciones que pueden leer tanto las personas co
 | [references/historical.md](.github/skills/audit-openspec-drift/references/historical.md) | Explica a Copilot cómo revisar, guardar y reanudar los lotes para poder continuar una auditoría larga si se interrumpe el chat. |
 | [references/multitenant.md](.github/skills/audit-openspec-drift/references/multitenant.md) | Orienta las comprobaciones en aplicaciones que comparten varias organizaciones. Ayuda a revisar si una organización podría ver o modificar los datos de otra. |
 | [scripts/audit.mjs](.github/skills/audit-openspec-drift/scripts/audit.mjs) | Inicia y reanuda auditorías, guarda los lotes aceptados y consulta el progreso. Evita que dos procesos escriban a la vez en la misma ejecución. |
+| [scripts/behavior.mjs](.github/skills/audit-openspec-drift/scripts/behavior.mjs) | Ejecuta pruebas autorizadas, identifica los casos y las aserciones y contrasta cada veredicto con los resultados guardados. |
+| [scripts/read-trx.ps1](.github/skills/audit-openspec-drift/scripts/read-trx.ps1) | PowerShell 7 lee el informe de VSTest para .NET y extrae el resultado de cada caso y la línea del fallo sin copiar el registro completo. |
 | [scripts/plan.mjs](.github/skills/audit-openspec-drift/scripts/plan.mjs) | Localiza las especificaciones, avisa si faltan documentos, agrupa los escenarios y registra la versión de partida. Así se evita mezclar resultados de versiones distintas. |
 | [scripts/reports.mjs](.github/skills/audit-openspec-drift/scripts/reports.mjs) | Comprueba que cada entrada tenga un resultado coherente y genera los informes de lectura. Esto impide que un lote incompleto se dé por terminado. |
 
@@ -440,7 +474,7 @@ Los archivos `.md` contienen instrucciones que pueden leer tanto las personas co
 <details>
 <summary>Dentro de tests/ · Una comprobación para quienes mantienen la skill</summary>
 
-[tests/audit.test.mjs](tests/audit.test.mjs) utiliza la especificación de la propia herramienta en carpetas temporales para comprobar el inventario, las referencias al código y la recuperación de una auditoría. Con OpenSpec 2.3.0 disponible, se ejecuta desde la raíz de la descarga con `node --test tests/audit.test.mjs`. No se instala en tu aplicación.
+[tests/audit.test.mjs](tests/audit.test.mjs) utiliza la especificación de la propia herramienta en carpetas temporales para comprobar el inventario, las aserciones, los fallos repetidos y la recuperación de una auditoría. Con OpenSpec 2.3.0 disponible, se ejecuta desde la raíz de la descarga con `node --test tests/audit.test.mjs`. No se instala en tu aplicación.
 
 </details>
 
