@@ -3,7 +3,7 @@
 **Find mismatches between the specs in `openspec/specs/` and the code that implements them.**
 
 <!-- release-status:start -->
-**Latest supported release on main — [v1.1.0](https://github.com/aviejobueno/audit-openspec-drift/tree/v1.1.0)** · [Download ZIP](https://github.com/aviejobueno/audit-openspec-drift/archive/refs/tags/v1.1.0.zip) · [All versions and their documentation](VERSIONS.md)
+**Latest supported release on main — [v1.1.1](https://github.com/aviejobueno/audit-openspec-drift/tree/v1.1.1)** · [Download ZIP](https://github.com/aviejobueno/audit-openspec-drift/archive/refs/tags/v1.1.1.zip) · [All versions and their documentation](VERSIONS.md)
 
 Viewing a tagged snapshot? Check the [live version catalogue](https://github.com/aviejobueno/audit-openspec-drift/blob/main/VERSIONS.md) for the latest supported release and any obsolete versions.
 <!-- release-status:end -->
@@ -34,9 +34,9 @@ That is a confirmed case of drift in this illustration. If the only test checks 
 
 Use the [version catalogue](VERSIONS.md) to choose a download. It preserves supported releases and their own documentation. Obsolete releases have no download link in the catalogue. The [live catalogue on main](https://github.com/aviejobueno/audit-openspec-drift/blob/main/VERSIONS.md) is authoritative when browsing an older tag.
 
-[Choose a supported download](https://github.com/aviejobueno/audit-openspec-drift/blob/main/VERSIONS.md) · [Browse v1.1.0 source](https://github.com/aviejobueno/audit-openspec-drift/tree/v1.1.0)
+[Choose a supported download](https://github.com/aviejobueno/audit-openspec-drift/blob/main/VERSIONS.md) · [Browse v1.1.1 source](https://github.com/aviejobueno/audit-openspec-drift/tree/v1.1.1)
 
-**v1.1.0 is the current release.** Install a specific release tag. The supported installation commands set `$Release = 'v1.1.0'`, clone that tag and pass `-Release $Release` to the installer. The installer checks the requested version against `metadata.version` in `SKILL.md` before copying files. A Git checkout must also match the release tag with clean managed source files. `main` contains development work and is not the installation target.
+**v1.1.1 is the current release.** Install a specific release tag. The supported installation commands set `$Release = 'v1.1.1'`, clone that tag and pass `-Release $Release` to the installer. The installer checks the requested version against `metadata.version` in `SKILL.md` before copying files. A Git checkout must also match the release tag with clean managed source files. `main` contains development work and is not the installation target.
 
 | Part of `MAJOR.MINOR.PATCH` | When it changes |
 | --- | --- |
@@ -46,9 +46,9 @@ Use the [version catalogue](VERSIONS.md) to choose a download. It preserves supp
 
 Every release has an immutable Git tag matching its skill version. Never move or replace a published tag. To update in the future, explicitly choose the required tag, review its changes and install that release. A new clone checks out the selected tag in detached HEAD state, which is expected.
 
-The skill release (`v1.1.0`), OpenSpec CLI version (`2.3.0`), plan schema (`format: 1`) and audit name (`baseline-01`) are separate identifiers. `node .\.github\skills\audit-openspec-drift\scripts\audit.mjs --version` prints the installed skill release without starting an audit. Plans and reports store it as `skillVersion`.
+The skill release (`v1.1.1`), OpenSpec CLI version (`2.3.0`), plan schema (`format: 1`) and audit name (`baseline-01`) are separate identifiers. `node .\.github\skills\audit-openspec-drift\scripts\audit.mjs --version` prints the installed skill release without starting an audit. Plans and reports store it as `skillVersion`.
 
-Download the tag archive if you prefer a ZIP. Extract it, open the repository's root and run `Install-Skill.ps1` with `-ProjectPath` and `-Release v1.1.0`. Git commands in this guide apply to clones. Keep the requested release explicit when installing from an archive.
+Download the tag archive if you prefer a ZIP. Extract it, open the repository's root and run `Install-Skill.ps1` with `-ProjectPath` and `-Release v1.1.1`. Git commands in this guide apply to clones. Keep the requested release explicit when installing from an archive.
 
 ## Publish a version
 
@@ -109,7 +109,7 @@ Open the application folder containing `openspec\`. Run these commands in its te
 
 ```powershell
 $Project = (Get-Location).Path
-$Release = 'v1.1.0'
+$Release = 'v1.1.1'
 $Source = Join-Path $HOME 'src\audit-openspec-drift'
 $Installer = Join-Path $Source 'Install-Skill.ps1'
 git clone --branch $Release --single-branch https://github.com/aviejobueno/audit-openspec-drift.git $Source
@@ -390,20 +390,20 @@ Already updated? Copy the complete GitHub Copilot prompt in [English](audit-open
 <details>
 <summary>Refresh the installed files from a selected release</summary>
 
-The current skill release is v1.1.0. Use the selected release tag to refresh its installed files before the first audit. Review and preserve local customizations before replacing managed files.
+The current skill release is v1.1.1. Use the selected release tag to refresh its installed files before the first audit. Review and preserve local customizations before replacing managed files.
 
 From your application root, check the source repository and review local edits. Adjust `$Source` if you downloaded it elsewhere.
 
 ```powershell
 $Project = (Get-Location).Path
-$Release = 'v1.1.0'
+$Release = 'v1.1.1'
 $Source = Join-Path $HOME 'src\audit-openspec-drift'
 git -C $Source remote get-url origin
 git -C $Source describe --tags --exact-match HEAD
 git -C $Source status --short
 ```
 
-Check that the source is at tag `v1.1.0` with no local edits. Once the source is trusted and local work is safe, update the download and preview the installation.
+Check that the source is at tag `v1.1.1` with no local edits. Once the source is trusted and local work is safe, update the download and preview the installation.
 
 ```powershell
 git -C $Source fetch origin tag $Release --no-tags

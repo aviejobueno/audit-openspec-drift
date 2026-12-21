@@ -127,19 +127,19 @@ The skill SHALL use English for managed filenames, generated directory names, CL
 - **AND** after completion the final review is available at `batches/final-review.md`
 
 ### Requirement: Skill release identity
-The skill SHALL identify its current release as v1.1.0 using metadata.version in SKILL.md. The installer, controller, audit plan and reports SHALL expose that release independently of the OpenSpec CLI version and audit run ID.
+The skill SHALL identify its current release as v1.1.1 using metadata.version in SKILL.md. The installer, controller, audit plan and reports SHALL expose that release independently of the OpenSpec CLI version and audit run ID.
 
 #### Scenario: Identify the installed release
 - **WHEN** a developer runs the controller with --version
-- **THEN** it prints audit-openspec-drift v1.1.0 without creating audit files
+- **THEN** it prints audit-openspec-drift v1.1.1 without creating audit files
 
 #### Scenario: Record the first audit
 - **WHEN** the developer starts the first historical audit with baseline-01
-- **THEN** the plan and reports record skillVersion as 1.1.0
+- **THEN** the plan and reports record skillVersion as 1.1.1
 - **AND** the plan schema starts at format 1
 
 #### Scenario: Install a selected release
-- **WHEN** a developer requests installation with -Release v1.1.0
-- **THEN** the installer verifies that the source metadata identifies version 1.1.0 before writing files
-- **AND** a Git source checkout must match the v1.1.0 tag with unchanged managed source files
+- **WHEN** a developer requests installation with -Release v1.1.1
+- **THEN** the installer verifies that the source metadata identifies version 1.1.1 before writing files
+- **AND** a Git source checkout must match the v1.1.1 tag with unchanged managed source files
 - **AND** a mismatch stops installation
