@@ -48,11 +48,11 @@ Las ubicaciones son `.github/skills/` para Copilot, `.agents/skills/` para Codex
 
 ### 2. Descarga y actualiza la versión exacta
 
-Usa una carpeta de origen fuera de la aplicación. Este ejemplo selecciona **v1.1.1**. Si la carpeta ya existe, elige otra ruta libre o verifica que es una descarga limpia de la etiqueta correcta; no la borres automáticamente.
+Usa una carpeta de origen fuera de la aplicación. Este ejemplo selecciona **v1.1.2**. Si la carpeta ya existe, elige otra ruta libre o verifica que es una descarga limpia de la etiqueta correcta; no la borres automáticamente.
 
 ```powershell
-$Release = 'v1.1.1'
-$Source = Join-Path $env:TEMP 'audit-openspec-drift-v1.1.1'
+$Release = 'v1.1.2'
+$Source = Join-Path $env:TEMP 'audit-openspec-drift-v1.1.2'
 Test-Path -LiteralPath $Source
 ```
 
@@ -77,7 +77,7 @@ node $Controller --version
 Test-Path -LiteralPath (Join-Path $Skill 'scripts/read_trx.py') -PathType Leaf
 ```
 
-La versión debe ser `audit-openspec-drift v1.1.1` y la última comprobación debe devolver `True`. `--update` también funciona en una primera instalación. Si el equipo versiona las Skills en Git, revisa y confirma la instalación mediante su procedimiento habitual antes de fijar la referencia de la auditoría. En macOS/Linux, ejecuta desde la descarga los mismos argumentos de `node Install-Skill.mjs`, indicando la ruta absoluta del proyecto entre comillas; selecciona `--agent copilot`, `codex` o `claude` y usa `--dry-run` antes de `--update`.
+La versión debe ser `audit-openspec-drift v1.1.2` y la última comprobación debe devolver `True`. `--update` también funciona en una primera instalación. Si el equipo versiona las Skills en Git, revisa y confirma la instalación mediante su procedimiento habitual antes de fijar la referencia de la auditoría. En macOS/Linux, ejecuta desde la descarga los mismos argumentos de `node Install-Skill.mjs`, indicando la ruta absoluta del proyecto entre comillas; selecciona `--agent copilot`, `codex` o `claude` y usa `--dry-run` antes de `--update`.
 
 ### 3. Comprueba el inventario y la referencia
 
@@ -178,7 +178,7 @@ inglés e indica qué evidencia sigue faltando.
 
 ### Obtener una versión admitida
 
-Consulta [VERSIONS.md](VERSIONS.md) y elige una etiqueta admitida; no instales una versión obsoleta. Sustituye `RELEASE_TAG` por la etiqueta elegida (la versión actual es `v1.1.1`) y ejecuta estos comandos desde la carpeta donde guardas las descargas de herramientas:
+Consulta [VERSIONS.md](VERSIONS.md) y elige una etiqueta admitida; no instales una versión obsoleta. Sustituye `RELEASE_TAG` por la etiqueta elegida (la versión actual es `v1.1.2`) y ejecuta estos comandos desde la carpeta donde guardas las descargas de herramientas:
 
 ```sh
 git clone --branch RELEASE_TAG --single-branch https://github.com/aviejobueno/audit-openspec-drift.git audit-openspec-drift-release
@@ -252,9 +252,9 @@ El instalador copia el punto de entrada `SKILL.md`, las instrucciones de `refere
 Referencias: [autenticación de Claude Code](https://code.claude.com/docs/en/authentication), [Skills de VS Code](https://code.visualstudio.com/docs/agent-customization/agent-skills), [Skills de Codex](https://developers.openai.com/codex/skills/).
 
 
-**Versión de la skill — v1.1.1. Compatible con OpenSpec 2.3.0. La primera auditoría utilizará `baseline-01`.**
+**Versión de la skill — v1.1.2. Compatible con OpenSpec 2.3.0. La primera auditoría utilizará `baseline-01`.**
 
-Esta guía describe v1.1.1. Antes de descargar, consulta el [catálogo vigente de versiones](https://github.com/aviejobueno/audit-openspec-drift/blob/main/VERSIONS.md). Allí verás la última versión admitida, las descargas permitidas y la documentación de cada etiqueta. Una versión obsoleta conserva sus guías para consulta histórica. Si mantienes la skill, consulta [la publicación automática de versiones](RELEASING.md). También puedes [automatizar la declaración de una versión obsoleta](RELEASING.md#declare-a-version-obsolete) conservando su etiqueta y sus guías.
+Esta guía describe v1.1.2. Antes de descargar, consulta el [catálogo vigente de versiones](https://github.com/aviejobueno/audit-openspec-drift/blob/main/VERSIONS.md). Allí verás la última versión admitida, las descargas permitidas y la documentación de cada etiqueta. Una versión obsoleta conserva sus guías para consulta histórica. Si mantienes la skill, consulta [la publicación automática de versiones](RELEASING.md). También puedes [automatizar la declaración de una versión obsoleta](RELEASING.md#declare-a-version-obsolete) conservando su etiqueta y sus guías.
 
 Imagina que una persona cancela su cita de las diez. La especificación dice que, si no hay lista de espera, la hora debe quedar libre de inmediato. El código marca la cita como cancelada, pero deja la hora bloqueada. Otra persona intenta reservar a las diez y no puede. **Esa es la clase de deriva que busca la skill.**
 
@@ -297,15 +297,15 @@ Los cambios anteriores ayudan a entender las decisiones. Una regla antigua puede
 
 ## Elige la versión de la skill
 
-[Elegir una descarga admitida](https://github.com/aviejobueno/audit-openspec-drift/blob/main/VERSIONS.md) · [Código de v1.1.1](https://github.com/aviejobueno/audit-openspec-drift/tree/v1.1.1)
+[Elegir una descarga admitida](https://github.com/aviejobueno/audit-openspec-drift/blob/main/VERSIONS.md) · [Código de v1.1.2](https://github.com/aviejobueno/audit-openspec-drift/tree/v1.1.2)
 
-**v1.1.1 es la versión actual.** Descarga o clona la etiqueta `v1.1.1`. Los comandos fijan `$Release` expresamente y el instalador exige `-Release $Release`. Comprueba la versión del origen antes de copiar archivos. En un clon Git, HEAD debe coincidir con la etiqueta y los archivos gestionados del origen deben estar intactos. Al seleccionar una etiqueta, Git queda en estado detached HEAD. Es lo esperado. Usa `main` para el trabajo de desarrollo.
+**v1.1.2 es la versión actual.** Descarga o clona la etiqueta `v1.1.2`. Los comandos fijan `$Release` expresamente y el instalador exige `-Release $Release`. Comprueba la versión del origen antes de copiar archivos. En un clon Git, HEAD debe coincidir con la etiqueta y los archivos gestionados del origen deben estar intactos. Al seleccionar una etiqueta, Git queda en estado detached HEAD. Es lo esperado. Usa `main` para el trabajo de desarrollo.
 
 La versión sigue `MAJOR.MINOR.PATCH`. Un cambio grande aumenta `MAJOR` y reinicia los otros números. Una mejora u otro cambio de comportamiento aumenta `MINOR` y reinicia `PATCH`. Una corrección de un error aumenta `PATCH`. Las etiquetas publicadas son inmutables. Consulta la [política de versiones](README.md#release-versioning) antes de elegir una versión futura.
 
-`v1.1.1` identifica la skill, `2.3.0` identifica OpenSpec, `format: 1` identifica el esquema del plan y `baseline-01` da nombre a la primera auditoría. El comando `--version` del controlador y el campo `skillVersion` del plan identifican la skill utilizada. Los identificadores de auditoría no cambian la versión de la skill.
+`v1.1.2` identifica la skill, `2.3.0` identifica OpenSpec, `format: 1` identifica el esquema del plan y `baseline-01` da nombre a la primera auditoría. El comando `--version` del controlador y el campo `skillVersion` del plan identifican la skill utilizada. Los identificadores de auditoría no cambian la versión de la skill.
 
-Para descargar un ZIP, selecciona la etiqueta `v1.1.1` en GitHub y descarga su archivo comprimido. Extráelo y asigna a `$Source` la carpeta que contiene `Install-Skill.ps1`. Define `$Release = 'v1.1.1'` y sigue los pasos del instalador, omitiendo los comandos Git de la descarga. El instalador comprueba la versión tanto en un clon como en un ZIP.
+Para descargar un ZIP, selecciona la etiqueta `v1.1.2` en GitHub y descarga su archivo comprimido. Extráelo y asigna a `$Source` la carpeta que contiene `Install-Skill.ps1`. Define `$Release = 'v1.1.2'` y sigue los pasos del instalador, omitiendo los comandos Git de la descarga. El instalador comprueba la versión tanto en un clon como en un ZIP.
 
 ## Antes de instalar
 
@@ -371,7 +371,7 @@ Si sigues viendo otra versión, ejecuta `Get-Command openspec -All` para saber q
 Desde la raíz de la aplicación, ejecuta este bloque en **PowerShell**. `$Source` guarda la ruta de descarga dentro de tu perfil de Windows. `$Installer` señala el archivo que ejecutarás en el paso 3.
 
 ```powershell
-$Release = 'v1.1.1'
+$Release = 'v1.1.2'
 $Source = Join-Path $HOME 'src\audit-openspec-drift'
 $Installer = Join-Path $Source 'Install-Skill.ps1'
 git clone --branch $Release --single-branch https://github.com/aviejobueno/audit-openspec-drift.git $Source
@@ -667,7 +667,7 @@ Estos archivos se guardan en la aplicación, en `.audit-openspec-runs\<run-id>\`
 
 ## Prepara la skill instalada para su primera auditoría histórica
 
-Empieza aquí si ya tienes la skill instalada. Este recorrido prepara la instalación de v1.1.1 para la primera auditoría, identificada como `baseline-01`. Si la instalación ya está preparada, empieza por [preparar la auditoría](#fase-2-prepara-la-nueva-auditoría) y utiliza el [prompt completo de Copilot](#fase-3-ejecuta-la-auditoría-con-github-copilot).
+Empieza aquí si ya tienes la skill instalada. Este recorrido prepara la instalación de v1.1.2 para la primera auditoría, identificada como `baseline-01`. Si la instalación ya está preparada, empieza por [preparar la auditoría](#fase-2-prepara-la-nueva-auditoría) y utiliza el [prompt completo de Copilot](#fase-3-ejecuta-la-auditoría-con-github-copilot).
 
 ### Fase 1. Actualiza la skill instalada
 
@@ -695,12 +695,12 @@ Busca la ruta de la aplicación, dos valores `True`, PowerShell 7 o posterior, N
 git status --short -- .github/skills/audit-openspec-drift
 ```
 
-Guarda aparte cualquier personalización de la skill que quieras conservar. El instalador sustituye los ocho archivos gestionados al usar `-Update`. La versión actual es v1.1.1 y utiliza el formato de plan 1.
+Guarda aparte cualquier personalización de la skill que quieras conservar. El instalador sustituye los ocho archivos gestionados al usar `-Update`. La versión actual es v1.1.2 y utiliza el formato de plan 1.
 
-**4. Descarga la versión v1.1.1 de la skill.** `$Source` contiene el repositorio público, fuera de tu aplicación. Ajusta la ruta si lo descargaste en otro lugar. Los comandos de Git con `-C $Source` actúan sobre esa descarga.
+**4. Descarga la versión v1.1.2 de la skill.** `$Source` contiene el repositorio público, fuera de tu aplicación. Ajusta la ruta si lo descargaste en otro lugar. Los comandos de Git con `-C $Source` actúan sobre esa descarga.
 
 ```powershell
-$Release = 'v1.1.1'
+$Release = 'v1.1.2'
 $Source = Join-Path $HOME 'src\audit-openspec-drift'
 $Source
 Test-Path -LiteralPath $Source
@@ -720,7 +720,7 @@ git -C $Source describe --tags --exact-match HEAD
 git -C $Source status --short
 ```
 
-Deberías ver el [repositorio aviejobueno/audit-openspec-drift](https://github.com/aviejobueno/audit-openspec-drift), la etiqueta `v1.1.1` y ningún cambio local. Si falla un comando, la carpeta procede de un ZIP, contiene otro proyecto o modificaciones locales, elige una ruta nueva para `$Source` y repite el paso 4 conservando la carpeta anterior.
+Deberías ver el [repositorio aviejobueno/audit-openspec-drift](https://github.com/aviejobueno/audit-openspec-drift), la etiqueta `v1.1.2` y ningún cambio local. Si falla un comando, la carpeta procede de un ZIP, contiene otro proyecto o modificaciones locales, elige una ruta nueva para `$Source` y repite el paso 4 conservando la carpeta anterior.
 
 ```powershell
 git -C $Source fetch origin tag $Release --no-tags
@@ -731,7 +731,7 @@ git -C $Source describe --tags --exact-match HEAD
 git -C $Source log -1 --oneline
 ```
 
-Anota la **etiqueta v1.1.1 y el commit de la skill** que muestran los comandos. Revisa el [instalador](Install-Skill.ps1) y los [archivos de la skill](.github/skills/audit-openspec-drift/) antes de ejecutarlos.
+Anota la **etiqueta v1.1.2 y el commit de la skill** que muestran los comandos. Revisa el [instalador](Install-Skill.ps1) y los [archivos de la skill](.github/skills/audit-openspec-drift/) antes de ejecutarlos.
 
 **5. Simula la actualización.** `-WhatIf` muestra el destino antes de copiar archivos.
 
@@ -761,7 +761,7 @@ Test-Path -LiteralPath (Join-Path $Skill 'scripts\read_trx.py') -PathType Leaf
 git status --short
 ```
 
-Deberías ver `audit-openspec-drift v1.1.1`, `True`, `True` y ocho archivos gestionados. El recuento puede ser mayor si hay archivos propios. `behavior.mjs` captura resultados y comprueba evidencias. `read_trx.py` extrae el resultado de cada prueba .NET con VSTest. Compara la lista con el [árbol de archivos instalados](#3-instala-la-skill-en-la-aplicación). Revisa los cambios en Git y haz el commit mediante el procedimiento habitual del equipo si versionáis las skills, antes de registrar la revisión de la aplicación.
+Deberías ver `audit-openspec-drift v1.1.2`, `True`, `True` y ocho archivos gestionados. El recuento puede ser mayor si hay archivos propios. `behavior.mjs` captura resultados y comprueba evidencias. `read_trx.py` extrae el resultado de cada prueba .NET con VSTest. Compara la lista con el [árbol de archivos instalados](#3-instala-la-skill-en-la-aplicación). Revisa los cambios en Git y haz el commit mediante el procedimiento habitual del equipo si versionáis las skills, antes de registrar la revisión de la aplicación.
 
 ### Fase 2. Prepara la nueva auditoría
 

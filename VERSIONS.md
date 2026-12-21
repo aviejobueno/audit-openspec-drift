@@ -2,13 +2,14 @@
 
 [Open the current catalogue](https://github.com/aviejobueno/audit-openspec-drift/blob/main/VERSIONS.md). A copy viewed inside a tag records the catalogue at that revision. Consult main for current support status.
 
-**Latest supported version — [v1.1.1](https://github.com/aviejobueno/audit-openspec-drift/tree/v1.1.1)**
+**Latest supported version — [v1.1.2](https://github.com/aviejobueno/audit-openspec-drift/tree/v1.1.2)**
 
 Choose a supported version, download its ZIP or clone its exact tag, and use that version's installer and documentation. main is the development branch.
 
 | Version | Status | Installation package | Documentation for that version |
 | --- | --- | --- | --- |
-| v1.1.1 | **Latest · Supported** | [Download ZIP](https://github.com/aviejobueno/audit-openspec-drift/archive/refs/tags/v1.1.1.zip) | [Overview](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.1.1/README.md) · [English](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.1.1/audit-openspec-drift-guide-en.md) · [Español](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.1.1/audit-openspec-drift-guide-es.md) |
+| v1.1.2 | **Latest · Supported** | [Download ZIP](https://github.com/aviejobueno/audit-openspec-drift/archive/refs/tags/v1.1.2.zip) | [Overview](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.1.2/README.md) · [English](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.1.2/audit-openspec-drift-guide-en.md) · [Español](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.1.2/audit-openspec-drift-guide-es.md) |
+| v1.1.1 | Supported | [Download ZIP](https://github.com/aviejobueno/audit-openspec-drift/archive/refs/tags/v1.1.1.zip) | [Overview](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.1.1/README.md) · [English](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.1.1/audit-openspec-drift-guide-en.md) · [Español](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.1.1/audit-openspec-drift-guide-es.md) |
 | v1.1.0 | Supported | [Download ZIP](https://github.com/aviejobueno/audit-openspec-drift/archive/refs/tags/v1.1.0.zip) | [Overview](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.1.0/README.md) · [English](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.1.0/audit-openspec-drift-guide-en.md) · [Español](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.1.0/audit-openspec-drift-guide-es.md) |
 | v1.0.1 | Obsolete | Unavailable in this catalogue | [Overview](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.0.1/README.md) · [English](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.0.1/audit-openspec-drift-guide-en.md) · [Español](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.0.1/audit-openspec-drift-guide-es.md) |
 | v1.0.0 | Obsolete | Unavailable in this catalogue | [Overview](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.0.0/README.md) · [English](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.0.0/audit-openspec-drift-guide-en.md) · [Español](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.0.0/audit-openspec-drift-guide-es.md) |
