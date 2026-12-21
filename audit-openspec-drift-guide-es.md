@@ -8,7 +8,8 @@
 <!-- obsolete-notices:start -->
 > [!WARNING]
 > Versiones obsoletas. Consulta el [catálogo vigente](https://github.com/aviejobueno/audit-openspec-drift/blob/main/VERSIONS.md).
-> - **v1.0.0 está obsoleta.** Versión recomendada: **v1.0.1**. Motivo registrado: Superseded by v1.0.1, which fixes Windows path resolution when comparing the project root with the OpenSpec root.
+> - **v1.0.1 está obsoleta.** Versión recomendada: **v1.1.0**. Motivo registrado: Superseded by v1.1.0 with cross-platform installation and Python TRX processing.
+> - **v1.0.0 está obsoleta.** Versión recomendada: **v1.1.0**. Motivo registrado: Superseded by v1.0.1, which fixes Windows path resolution when comparing the project root with the OpenSpec root.
 <!-- obsolete-notices:end -->
 
 ## Instalación multiplataforma y preparación de agentes

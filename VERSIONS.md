@@ -9,12 +9,13 @@ Choose a supported version, download its ZIP or clone its exact tag, and use tha
 | Version | Status | Installation package | Documentation for that version |
 | --- | --- | --- | --- |
 | v1.1.0 | **Latest · Supported** | [Download ZIP](https://github.com/aviejobueno/audit-openspec-drift/archive/refs/tags/v1.1.0.zip) | [Overview](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.1.0/README.md) · [English](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.1.0/audit-openspec-drift-guide-en.md) · [Español](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.1.0/audit-openspec-drift-guide-es.md) |
-| v1.0.1 | Supported | [Download ZIP](https://github.com/aviejobueno/audit-openspec-drift/archive/refs/tags/v1.0.1.zip) | [Overview](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.0.1/README.md) · [English](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.0.1/audit-openspec-drift-guide-en.md) · [Español](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.0.1/audit-openspec-drift-guide-es.md) |
+| v1.0.1 | Obsolete | Unavailable in this catalogue | [Overview](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.0.1/README.md) · [English](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.0.1/audit-openspec-drift-guide-en.md) · [Español](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.0.1/audit-openspec-drift-guide-es.md) |
 | v1.0.0 | Obsolete | Unavailable in this catalogue | [Overview](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.0.0/README.md) · [English](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.0.0/audit-openspec-drift-guide-en.md) · [Español](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.0.0/audit-openspec-drift-guide-es.md) |
 
 ## Obsolete versions
 
-- **v1.0.0** — Superseded by v1.0.1, which fixes Windows path resolution when comparing the project root with the OpenSpec root. Use **v1.0.1**. Documentation remains available through the table above.
+- **v1.0.1** — Superseded by v1.1.0 with cross-platform installation and Python TRX processing. Use **v1.1.0**. Documentation remains available through the table above.
+- **v1.0.0** — Superseded by v1.0.1, which fixes Windows path resolution when comparing the project root with the OpenSpec root. Use **v1.1.0**. Documentation remains available through the table above.
 
 Obsolete versions have no download link in this catalogue and must not be selected for new installations. Their tags and documentation are retained for historical reference. GitHub public tags still expose source archives and Git history, so this catalogue cannot technically prevent retrieval of that source.
 
