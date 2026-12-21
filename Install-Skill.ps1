@@ -34,7 +34,7 @@ $files = @(
     'references/multitenant.md'
     'scripts/audit.mjs'
     'scripts/behavior.mjs'
-    'scripts/read-trx.ps1'
+    'scripts/read_trx.py'
     'scripts/reports.mjs'
     'scripts/plan.mjs'
 )

@@ -1,5 +1,7 @@
 # OpenSpec drift audits on Windows
 
+> Multiplatform installation and agent instructions are being developed in the [English draft](MULTIPLATFORM-DRAFT.md). This guide remains specific to the released Windows/Copilot workflow until a verified multiplatform release is published.
+
 [Español](audit-openspec-drift-guide-es.md) · [Project overview](README.md)
 
 **Find where the implemented code disagrees with the specs in `openspec/specs/`.** This guide shows how to review the whole folder against the version of the application you have open, then trace each discrepancy back to the rule and the code involved.
