@@ -43,6 +43,12 @@ The skill release (`v1.0.0`), OpenSpec CLI version (`2.3.0`), plan schema (`form
 
 Download the tag archive if you prefer a ZIP. Extract it, open the repository's root and run `Install-Skill.ps1` with `-ProjectPath` and `-Release v1.0.0`. Git commands in this guide apply to clones. Keep the requested release explicit when installing from an archive.
 
+## Publish a version
+
+Maintainers can use [GitHub Actions → Publish version](https://github.com/aviejobueno/audit-openspec-drift/actions/workflows/publish-version.yml) to prepare and publish a new tag. Enter the exact next version and an English summary. Use dry_run for a preview, or disable it to publish after validation. The workflow updates the skill version, README and catalogue, preserves the guides in each tag and pushes main and the new tag together.
+
+Follow [Publishing versions](RELEASING.md) for the full procedure. Publication uses the built-in GitHub token and respects branch and tag protection. Adding this workflow does not publish a new skill version.
+
 ## Choose where to start
 
 | I want to… | Start here |
@@ -53,6 +59,7 @@ Download the tag archive if you prefer a ZIP. Extract it, open the repository's 
 | Copy the full Copilot audit prompt | [Full prompt in English](audit-openspec-drift-guide-en.md#phase-3-run-the-audit-with-github-copilot) · [Prompt completo en español](audit-openspec-drift-guide-es.md#fase-3-ejecuta-la-auditoría-con-github-copilot) |
 | Understand a report I received | [Read the findings](audit-openspec-drift-guide-en.md#read-the-findings) · [Interpretar los resultados](audit-openspec-drift-guide-es.md#interpretar-los-resultados) |
 | Continue after an interruption | [Resume an audit](audit-openspec-drift-guide-en.md#resume-an-audit) · [Reanudar una auditoría](audit-openspec-drift-guide-es.md#reanudar-una-auditoría) |
+| Publish a new tagged version | [Publishing versions](RELEASING.md) · [Run the workflow](https://github.com/aviejobueno/audit-openspec-drift/actions/workflows/publish-version.yml) |
 | Find out what each file does | [Repository map](#repository-map) · [Mapa del repositorio](audit-openspec-drift-guide-es.md#mapa-del-repositorio) |
 
 ## What is drift?
@@ -162,7 +169,7 @@ The controller reconstructs a run from `plan.json`, `batches\*.json` and the ref
 
 ## Repository map
 
-The [GitHub download](https://github.com/aviejobueno/audit-openspec-drift) contains **22 files**. Eight travel to your application. The other fourteen help people install, understand and maintain the skill. Your private audit reports appear later, in the application.
+The [GitHub download](https://github.com/aviejobueno/audit-openspec-drift) contains **26 files**. Eight travel to your application. The other eighteen help people install, understand and maintain the skill. Your private audit reports appear later, in the application.
 
 <details>
 <summary>Show the full folder tree</summary>
@@ -171,6 +178,7 @@ The [GitHub download](https://github.com/aviejobueno/audit-openspec-drift) conta
 audit-openspec-drift/
 ├── README.md
 ├── VERSIONS.md
+├── RELEASING.md
 ├── releases.json
 ├── audit-openspec-drift-guide-en.md
 ├── audit-openspec-drift-guide-es.md
@@ -178,6 +186,8 @@ audit-openspec-drift/
 ├── .gitattributes
 ├── .gitignore
 ├── .github/
+│   ├── workflows/
+│   │   └── publish-version.yml
 │   └── skills/
 │       └── audit-openspec-drift/
 │           ├── SKILL.md
@@ -191,9 +201,11 @@ audit-openspec-drift/
 │               ├── plan.mjs
 │               └── reports.mjs
 ├── scripts/
+│   ├── publish-version.mjs
 │   └── update-versions.mjs
 ├── tests/
 │   ├── audit.test.mjs
+│   ├── publish.test.mjs
 │   └── releases.test.mjs
 └── openspec/
     ├── config.yaml
@@ -208,12 +220,13 @@ audit-openspec-drift/
 </details>
 
 <details>
-<summary>At the top level · Eight files for readers, installation and Git</summary>
+<summary>At the top level · Nine files for readers, installation and Git</summary>
 
 | File | What it does and when you need it |
 | --- | --- |
 | [README.md](README.md) | Introduces the audit and helps you choose a starting point. GitHub displays it on the project home page. |
 | [VERSIONS.md](VERSIONS.md) | Generated catalogue of the latest supported release, downloads and version-specific guides. |
+| [RELEASING.md](RELEASING.md) | Explains how to run publication, inspect a dry run and publish a version with its tag and documentation. |
 | [releases.json](releases.json) | Source registry of the latest release and each tag's supported or obsolete status. |
 | [audit-openspec-drift-guide-en.md](audit-openspec-drift-guide-en.md) | Walks an English-speaking team through installation, its first review and decisions about the results. |
 | [audit-openspec-drift-guide-es.md](audit-openspec-drift-guide-es.md) | Gives the same instructions in Spanish. Commands and report names stay identical so both groups can work together. |
@@ -242,18 +255,29 @@ The `.md` files are instructions people and Copilot can read. The `.mjs` files a
 </details>
 
 <details>
-<summary>Inside scripts/ · Release catalogue maintenance</summary>
+<summary>Inside .github/workflows/ · Publication and Windows validation</summary>
 
-[scripts/update-versions.mjs](scripts/update-versions.mjs) generates VERSIONS.md and the README release banner from releases.json. Use `node scripts/update-versions.mjs render` to generate them and `node scripts/update-versions.mjs check` to validate them. It verifies tags and their guides. It is not installed into the application.
+[.github/workflows/publish-version.yml](.github/workflows/publish-version.yml) validates the repository on Windows and provides manual publication for an exact version from Actions. Dry runs do not publish. It uses the built-in GitHub token to push main and the tag together.
 
 </details>
 
 <details>
-<summary>Inside tests/ · Two files for skill maintainers</summary>
+<summary>Inside scripts/ · Release catalogue maintenance</summary>
+
+[scripts/update-versions.mjs](scripts/update-versions.mjs) generates VERSIONS.md and the README release banner from releases.json. Use `node scripts/update-versions.mjs render` to generate them and `node scripts/update-versions.mjs check` to validate them. It verifies tags and their guides. It is not installed into the application.
+
+[scripts/publish-version.mjs](scripts/publish-version.mjs) prepares one release commit and tag, updates its documents and publishes both atomically. The publication workflow runs it. It is not installed into the application.
+
+</details>
+
+<details>
+<summary>Inside tests/ · Three files for skill maintainers</summary>
 
 [tests/audit.test.mjs](tests/audit.test.mjs) uses the tool's own specification in temporary folders to check inventory, assertion evidence, repeated failures and recovery. The suite also checks documentation links, PowerShell syntax, UTF-8 batch submissions and Windows-style TRX paths. With PowerShell 7 and OpenSpec 2.3.0 on PATH, run `node --test tests/audit.test.mjs` from the download root. The installer leaves this test file in the source repository.
 
 [tests/releases.test.mjs](tests/releases.test.mjs) checks the catalogue, semantic version order and preservation of documentation without download links for obsolete versions. Run `node --test tests/releases.test.mjs` from the repository root.
+
+[tests/publish.test.mjs](tests/publish.test.mjs) checks preparation, documentation preservation, duplicate rejection and atomic publication using temporary Git repositories. Run `node --test` for all repository checks.
 
 </details>
 

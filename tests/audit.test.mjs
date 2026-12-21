@@ -12,6 +12,9 @@ import { behaviorState, checkBehavior, normalizeCases, readVitest, recordExecuti
 
 import { consolidate, renderBatch } from '../.github/skills/audit-openspec-drift/scripts/reports.mjs';
 
+import { skillVersion } from '../.github/skills/audit-openspec-drift/scripts/plan.mjs';
+
+const selectedRelease = 'v' + skillVersion;
 const scripts = resolve('.github/skills/audit-openspec-drift/scripts');
 const spec = readFileSync('openspec/specs/audit-openspec-drift/spec.md', 'utf8');
 const count = prefix => spec.split('\n').filter(line => line.startsWith(prefix)).length;
@@ -227,7 +230,7 @@ test('one repeated failure groups the parent and child without hiding uncovered 
   const scenario = {id:'a', requirementLine:1, type:'scenario', effectLines:[10,11]};
   const parent = {...scenario, id:'b', type:'requirement', effectLines:[2]};
   const batch = {id:'B0001', path:'spec.md', entries:[scenario, parent]};
-  const plan = {format:1, skillVersion:"1.0.0", batches:[batch,{id:'final-review',entries:[]}], requirements:1, scenarios:1,
+  const plan = {format:1, skillVersion, batches:[batch,{id:'final-review',entries:[]}], requirements:1, scenarios:1,
     warnings:[], activeChanges:[], archivedChanges:[], baseline:{code:{fingerprint:'revision'}}};
   const doc = {findings:[],results:batch.entries.map(entry => ({
     id:entry.id, status:'confirmed_drift', risk:'P1', outcome:'fail', action:'Repair the effect',
@@ -339,19 +342,19 @@ test('TRX reader handles Windows paths and excludes setup failures from assertio
   assert.ok(rows.every(row => !Object.hasOwn(row,'message') && !Object.hasOwn(row,'stack')));
 });
 
-test('initial release records a separate skill version and version lookup creates no audit', t => {
+test('release records a separate skill version and version lookup creates no audit', t => {
   const {root, run, add, command, plan} = project(t);
   const lookup = spawnSync(process.execPath,[join(scripts,'audit.mjs'),'--version'],{cwd:root,encoding:'utf8'});
   assert.equal(lookup.status,0,lookup.stderr);
-  assert.equal(lookup.stdout.trim(),'audit-openspec-drift v1.0.0');
+  assert.equal(lookup.stdout.trim(),'audit-openspec-drift ' + selectedRelease);
   assert.equal(existsSync(run),false);
   add('audit/spec.md',spec);
-  assert.equal(command('audit').skillVersion,'1.0.0');
-  assert.equal(plan().skillVersion,'1.0.0');
+  assert.equal(command('audit').skillVersion,skillVersion);
+  assert.equal(plan().skillVersion,skillVersion);
   assert.equal(plan().format,1);
   assert.equal(plan().version,'2.3.0');
-  assert.equal(command('status').skillVersion,'1.0.0');
-  assert.match(readFileSync(join(run,'summary.md'),'utf8'),/Skill v1\.0\.0 · OpenSpec 2\.3\.0/);
+  assert.equal(command('status').skillVersion,skillVersion);
+  assert.ok(readFileSync(join(run,'summary.md'),'utf8').includes('Skill '+selectedRelease+' · OpenSpec 2.3.0'));
 });
 
 test('installer requires the selected release and a clean matching tag', t => {
@@ -371,24 +374,24 @@ test('installer requires the selected release and a clean matching tag', t => {
   // The archive route has no Git checkout and still requires the declared release.
   assert.notEqual(install('v9.9.9').status,0);
   assert.equal(existsSync(join(app,'.github')),false);
-  assert.equal(install('v1.0.0','-WhatIf').status,0);
+  assert.equal(install(selectedRelease,'-WhatIf').status,0);
   assert.equal(existsSync(join(app,'.github')),false);
-  const archive = install('v1.0.0');
+  const archive = install(selectedRelease);
   assert.equal(archive.status,0,archive.stderr);
-  assert.match(archive.stdout,/Installed audit-openspec-drift v1\.0\.0/);
+  assert.ok(archive.stdout.includes('Installed audit-openspec-drift ' + selectedRelease));
   git('init','-q');
   git('add','.');
   git('-c','user.name=Release QA','-c','user.email=qa@localhost','commit','-qm','Initial release');
-  assert.notEqual(install('v1.0.0','-Update').status,0);
-  git('tag','v1.0.0');
-  const tagged = install('v1.0.0','-Update');
+  assert.notEqual(install(selectedRelease,'-Update').status,0);
+  git('tag',selectedRelease);
+  const tagged = install(selectedRelease,'-Update');
   assert.equal(tagged.status,0,tagged.stderr);
   const managed = join(source,'.github/skills/audit-openspec-drift/scripts/reports.mjs');
   writeFileSync(managed,readFileSync(managed,'utf8') + '\n// Local edit\n');
-  assert.notEqual(install('v1.0.0','-Update').status,0);
+  assert.notEqual(install(selectedRelease,'-Update').status,0);
   git('restore','.');
   writeFileSync(join(source,'unrelated.txt'),'another commit');
   git('add','.');
   git('-c','user.name=Release QA','-c','user.email=qa@localhost','commit','-qm','Different HEAD');
-  assert.notEqual(install('v1.0.0','-Update').status,0);
+  assert.notEqual(install(selectedRelease,'-Update').status,0);
 });

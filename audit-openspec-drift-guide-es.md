@@ -6,14 +6,14 @@
 
 **Versión inicial de la skill — v1.0.0. Compatible con OpenSpec 2.3.0. La primera auditoría utilizará `baseline-01`.**
 
-Esta guía describe v1.0.0. Antes de descargar, consulta el [catálogo vigente de versiones](https://github.com/aviejobueno/audit-openspec-drift/blob/main/VERSIONS.md). Allí verás la última versión admitida, las descargas permitidas y la documentación de cada etiqueta. Una versión obsoleta conserva sus guías para consulta histórica.
+Esta guía describe v1.0.0. Antes de descargar, consulta el [catálogo vigente de versiones](https://github.com/aviejobueno/audit-openspec-drift/blob/main/VERSIONS.md). Allí verás la última versión admitida, las descargas permitidas y la documentación de cada etiqueta. Una versión obsoleta conserva sus guías para consulta histórica. Si mantienes la skill, consulta [la publicación automática de versiones](RELEASING.md).
 
 Imagina que una persona cancela su cita de las diez. La especificación dice que, si no hay lista de espera, la hora debe quedar libre de inmediato. El código marca la cita como cancelada, pero deja la hora bloqueada. Otra persona intenta reservar a las diez y no puede. **Esa es la clase de deriva que busca la skill.**
 
 - **Si trabajas en Producto o en análisis de negocio**, empieza por [el resultado que espera el cliente](#para-producto) y salta a [interpretar los resultados](#interpretar-los-resultados). Puedes omitir toda la instalación.
 - **Si vas a ejecutar la auditoría**, sigue [los pasos del 1 al 7](#1-abre-la-aplicación) en la aplicación que quieres revisar.
 - **Si ya tienes la skill**, sigue [los 18 pasos para prepararla y hacer la primera auditoría](#prepara-la-skill-instalada-para-su-primera-auditoría-histórica) o ve al [prompt completo de Copilot](#fase-3-ejecuta-la-auditoría-con-github-copilot).
-- **Si quieres entender los archivos**, abre el [mapa del repositorio](#mapa-del-repositorio). Verás los 22 archivos y cuáles son los ocho que se instalan.
+- **Si quieres entender los archivos**, abre el [mapa del repositorio](#mapa-del-repositorio). Verás los 26 archivos y cuáles son los ocho que se instalan.
 - **Si ya has empezado**, puedes [consultar el progreso](#6-consulta-el-progreso), [reanudar la auditoría](#reanudar-una-auditoría) o [resolver un problema](#resolución-de-problemas).
 
 ## Para Producto
@@ -718,7 +718,7 @@ Por ejemplo, 650 escenarios verificados, 45 derivas confirmadas, 35 sospechadas,
 
 ## Mapa del repositorio
 
-Al [descargar el repositorio de GitHub](https://github.com/aviejobueno/audit-openspec-drift) obtienes **22 archivos**. Ocho se copian a tu aplicación. Los otros catorce ayudan a instalar, entender y mantener la skill. Los informes privados se generan después, dentro de la aplicación.
+Al [descargar el repositorio de GitHub](https://github.com/aviejobueno/audit-openspec-drift) obtienes **26 archivos**. Ocho se copian a tu aplicación. Los otros dieciocho ayudan a instalar, entender y mantener la skill. Los informes privados se generan después, dentro de la aplicación.
 
 <details>
 <summary>Ver el árbol completo de carpetas</summary>
@@ -727,6 +727,7 @@ Al [descargar el repositorio de GitHub](https://github.com/aviejobueno/audit-ope
 audit-openspec-drift/
 ├── README.md
 ├── VERSIONS.md
+├── RELEASING.md
 ├── releases.json
 ├── audit-openspec-drift-guide-en.md
 ├── audit-openspec-drift-guide-es.md
@@ -734,6 +735,8 @@ audit-openspec-drift/
 ├── .gitattributes
 ├── .gitignore
 ├── .github/
+│   ├── workflows/
+│   │   └── publish-version.yml
 │   └── skills/
 │       └── audit-openspec-drift/
 │           ├── SKILL.md
@@ -747,9 +750,11 @@ audit-openspec-drift/
 │               ├── plan.mjs
 │               └── reports.mjs
 ├── scripts/
+│   ├── publish-version.mjs
 │   └── update-versions.mjs
 ├── tests/
 │   ├── audit.test.mjs
+│   ├── publish.test.mjs
 │   └── releases.test.mjs
 └── openspec/
     ├── config.yaml
@@ -764,12 +769,13 @@ audit-openspec-drift/
 </details>
 
 <details>
-<summary>En la raíz · Ocho archivos para orientarse, instalar la skill y trabajar con Git</summary>
+<summary>En la raíz · Nueve archivos para orientarse, instalar la skill y trabajar con Git</summary>
 
 | Archivo | Qué hace y cuándo lo necesitas |
 | --- | --- |
 | [README.md](README.md) | Presenta la auditoría y te orienta según lo que quieras hacer. GitHub lo muestra en la portada del proyecto. |
 | [VERSIONS.md](VERSIONS.md) | Catálogo generado con la última versión admitida, las descargas y las guías de cada etiqueta. |
+| [RELEASING.md](RELEASING.md) | Explica cómo ejecutar el flujo de publicación, revisar una simulación y publicar una versión con su etiqueta y documentación. |
 | [releases.json](releases.json) | Registro que identifica la última versión y el estado admitido u obsoleto de cada etiqueta. |
 | [audit-openspec-drift-guide-en.md](audit-openspec-drift-guide-en.md) | Acompaña al equipo en inglés desde la instalación hasta la primera revisión y la toma de decisiones. |
 | [audit-openspec-drift-guide-es.md](audit-openspec-drift-guide-es.md) | Ofrece el mismo recorrido en español. Los comandos y los nombres de los informes coinciden para que ambos grupos puedan trabajar juntos. |
@@ -798,18 +804,29 @@ Los archivos `.md` contienen instrucciones que pueden leer tanto las personas co
 </details>
 
 <details>
-<summary>Dentro de scripts/ · Mantenimiento de las versiones</summary>
+<summary>Dentro de .github/workflows/ · Publicación y validación en Windows</summary>
 
-[scripts/update-versions.mjs](scripts/update-versions.mjs) genera VERSIONS.md y el aviso de versión del README a partir de releases.json. Usa `node scripts/update-versions.mjs render` para generarlos y `node scripts/update-versions.mjs check` para comprobarlos. Verifica las etiquetas y sus guías. No se instala en la aplicación.
+[.github/workflows/publish-version.yml](.github/workflows/publish-version.yml) valida el repositorio en Windows y permite publicar desde Actions con una versión concreta. La simulación no publica. Usa el token integrado de GitHub para enviar main y la etiqueta conjuntamente.
 
 </details>
 
 <details>
-<summary>Dentro de tests/ · Dos archivos para quienes mantienen la skill</summary>
+<summary>Dentro de scripts/ · Mantenimiento de las versiones</summary>
+
+[scripts/update-versions.mjs](scripts/update-versions.mjs) genera VERSIONS.md y el aviso de versión del README a partir de releases.json. Usa `node scripts/update-versions.mjs render` para generarlos y `node scripts/update-versions.mjs check` para comprobarlos. Verifica las etiquetas y sus guías. No se instala en la aplicación.
+
+[scripts/publish-version.mjs](scripts/publish-version.mjs) prepara un commit y una etiqueta de versión, actualiza sus documentos y publica ambos en una operación atómica. Se ejecuta mediante el flujo de publicación y no se instala en la aplicación.
+
+</details>
+
+<details>
+<summary>Dentro de tests/ · Tres archivos para quienes mantienen la skill</summary>
 
 [tests/audit.test.mjs](tests/audit.test.mjs) utiliza la especificación de la propia herramienta en carpetas temporales para comprobar el inventario, las aserciones, los fallos repetidos y la recuperación de una auditoría. También comprueba los enlaces, la sintaxis de PowerShell, el envío de lotes UTF-8 y las rutas de Windows en los informes TRX. Con PowerShell 7 y OpenSpec 2.3.0 disponibles, se ejecuta desde la raíz de la descarga con `node --test tests/audit.test.mjs`. No se instala en tu aplicación.
 
 [tests/releases.test.mjs](tests/releases.test.mjs) comprueba el catálogo, el orden de las versiones y la conservación de guías sin descargas para versiones obsoletas. Se ejecuta con `node --test tests/releases.test.mjs` desde la raíz del repositorio.
+
+[tests/publish.test.mjs](tests/publish.test.mjs) comprueba la preparación, la conservación de documentos, el rechazo de versiones repetidas y la publicación atómica mediante repositorios temporales. Ejecuta `node --test` para todas las comprobaciones del repositorio.
 
 </details>
 

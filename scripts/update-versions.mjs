@@ -60,11 +60,8 @@ export function renderCatalogue(data) {
     `Obsolete versions have no download link in this catalogue and must not be selected for new installations. Their tags and documentation are retained for historical reference. GitHub public tags still expose source archives and Git history, so this catalogue cannot technically prevent retrieval of that source.\n\n` +
     `## How versions are maintained\n\n` +
     `The source of truth is [releases.json](releases.json). Tags identify immutable source snapshots. Support status is maintained separately on main, without changing tags or their documentation.\n\n` +
-    `1. Prepare and test a release. Apply the MAJOR.MINOR.PATCH policy in the [README](README.md#release-versioning), keeping the skill metadata and its documentation aligned.\n` +
-    `2. Add the planned tag to releases.json as supported and set latest to the highest supported version. Keep every existing version in the catalogue.\n` +
-    `3. Run \`node scripts/update-versions.mjs render\`. It generates the catalogue and README banner before the tag exists. Commit the release files, metadata, guides and generated pages together.\n` +
-    `4. Create the matching annotated tag at that commit, then run \`node scripts/update-versions.mjs check\` and the tests. This order gives the tag its own complete documentation and catalogue snapshot. Never move or replace a published tag.\n` +
-    `5. Publish main and the tag together with \`git push --atomic origin main refs/tags/<version>\`, replacing <version> with the selected tag. Verify the links on GitHub.\n\n` +
+    `Use **GitHub Actions → Publish version → Run workflow** on main. Enter the exact next version and an English summary. Leave dry_run enabled to preview, or disable it to publish. The workflow prepares and validates one commit containing the updated skill version, README, both guides and catalogue, creates its annotated tag and atomically publishes both refs.\n\n` +
+    `See [Publishing versions](RELEASING.md) for the steps, permissions, failure handling and local maintainer commands. The MAJOR.MINOR.PATCH policy remains in the [README](README.md#release-versioning). Existing tags and their documentation are never rewritten.\n\n` +
     `To declare a version obsolete, change only its catalogue entry to obsolete, record a reason and a supported replacement, and update latest if necessary. Regenerate and validate the files, then publish the catalogue changes on main. Do not remove its entry, tag or guides.\n\n` +
     `The check command verifies that each tag exists and contains README.md, both guides and the skill metadata with the matching version. It writes no files into your application.\n`;
 }

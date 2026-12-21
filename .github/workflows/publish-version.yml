@@ -1,0 +1,115 @@
+name: Publish version
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Exact next version, for example v1.1.0'
+        required: true
+        type: string
+      summary:
+        description: 'One-line description of the release'
+        required: true
+        type: string
+      dry_run:
+        description: 'Validate and preview without publishing'
+        required: true
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate on Windows
+    runs-on: windows-latest
+    timeout-minutes: 15
+    env:
+      OPENSPEC_TELEMETRY: '0'
+      OPENSPEC_NO_UPDATE_CHECK: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.20.0'
+      - name: Install OpenSpec 2.3.0
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          npm.cmd install --global '@fission-ai/openspec@2.3.0'
+      - name: Validate specs and catalogue
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          openspec.cmd validate --all --strict --json
+          node scripts/update-versions.mjs check
+      - name: Run all tests
+        shell: pwsh
+        run: node --test
+
+  publish:
+    name: Prepare and publish selected version
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    needs: validate
+    runs-on: windows-latest
+    timeout-minutes: 20
+    concurrency:
+      group: publish-skill-version
+      cancel-in-progress: false
+    permissions:
+      contents: write
+    env:
+      OPENSPEC_TELEMETRY: '0'
+      OPENSPEC_NO_UPDATE_CHECK: '1'
+      DRY_RUN: ${{ inputs.dry_run }}
+      RELEASE_VERSION: ${{ inputs.version }}
+      RELEASE_SUMMARY: ${{ inputs.summary }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.20.0'
+      - name: Install OpenSpec 2.3.0
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          npm.cmd install --global '@fission-ai/openspec@2.3.0'
+      - name: Prepare release commit and tag
+        shell: pwsh
+        run: node scripts/publish-version.mjs prepare
+      - name: Test prepared release
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          openspec.cmd validate --all --strict --json
+          node scripts/update-versions.mjs check
+          node --test
+      - name: Save preview
+        shell: pwsh
+        run: |
+          $patch = Join-Path $env:RUNNER_TEMP 'release-preview.patch'
+          git show --binary --format=fuller HEAD | Set-Content -LiteralPath $patch -Encoding utf8
+          "Prepared version $env:RELEASE_VERSION. Dry run is $env:DRY_RUN." | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+      - name: Upload preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-preview
+          path: ${{ runner.temp }}/release-preview.patch
+          retention-days: 7
+      - name: Publish main and tag together
+        if: ${{ !inputs.dry_run }}
+        shell: pwsh
+        run: node scripts/publish-version.mjs publish

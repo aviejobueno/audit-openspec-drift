@@ -7,7 +7,8 @@ import { join } from 'node:path';
 import { validateCatalogue, renderCatalogue, renderBanner, maintain } from '../scripts/update-versions.mjs';
 
 const current = JSON.parse(readFileSync('releases.json','utf8'));
-const copy = () => structuredClone(current);
+const copy = () => ({schemaVersion:1, latest:'v1.0.0', versions:[{tag:'v1.0.0',
+  status:'supported', summary:'Catalogue test fixture', replacement:null, reason:null}]});
 
 test('current catalogue and README are synchronized with complete version tags', () => {
   assert.equal(maintain(process.cwd(),'check'), current.latest);
