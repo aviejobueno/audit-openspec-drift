@@ -4,8 +4,11 @@
 
 **Find where the implemented code disagrees with the specs in `openspec/specs/`.** This guide shows how to review the whole folder against the version of the application you have open, then trace each discrepancy back to the rule and the code involved.
 
+<!-- obsolete-notices:start -->
 > [!WARNING]
-> **v1.0.0 is obsolete** because of a Windows path resolution defect. Install **v1.0.1**, which fixes the defect. Check the [live version catalogue](https://github.com/aviejobueno/audit-openspec-drift/blob/main/VERSIONS.md) for current version status.
+> Obsolete releases. Check the [live version catalogue](https://github.com/aviejobueno/audit-openspec-drift/blob/main/VERSIONS.md).
+> - **v1.0.0 is obsolete.** Recommended release: **v1.0.1**. Recorded reason: Superseded by v1.0.1, which fixes Windows path resolution when comparing the project root with the OpenSpec root.
+<!-- obsolete-notices:end -->
 
 **Skill release — v1.0.1. Compatible with OpenSpec 2.3.0. The first audit uses `baseline-01`.**
 

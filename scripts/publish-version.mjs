@@ -57,7 +57,8 @@ export function prepare(root,{version,summary}) {
   // Update only the current release's sources. Catalogue history and existing tags stay intact.
   const expression = new RegExp('(?<![0-9])' + old.replaceAll('.','\\.') + '(?![0-9])','g');
   for (const [file,text] of original) {
-    const updated = text.replace(expression,version.slice(1))
+    const safeText = text.replace(/<!-- obsolete-notices:start -->[\s\S]*?<!-- obsolete-notices:end -->/g, '<!-- obsolete-notices:start -->\n<!-- obsolete-notices:end -->');
+    const updated = safeText.replace(expression,version.slice(1))
       .replace('Initial skill release —','Skill release —')
       .replace('Versión inicial de la skill —','Versión de la skill —')
       .replace('is the initial release.','is the current release.')

@@ -78,6 +78,16 @@ export function renderBanner(data,checkoutTag = null) {
     `<!-- release-status:end -->`;
 }
 
+export function renderObsoleteNotices(data, spanish = false) {
+  validateCatalogue(data);
+  const obsolete = [...data.versions].filter(v => v.status === 'obsolete').sort((a,b) => compare(a.tag,b.tag));
+  const lines = obsolete.map(v => spanish
+    ? `- **${v.tag} está obsoleta.** Versión recomendada: **${v.replacement}**. Motivo registrado: ${v.reason}`
+    : `- **${v.tag} is obsolete.** Recommended release: **${v.replacement}**. Recorded reason: ${v.reason}`);
+  const title = spanish ? '> [!WARNING]\n> Versiones obsoletas. Consulta el [catálogo vigente](https://github.com/aviejobueno/audit-openspec-drift/blob/main/VERSIONS.md).' : '> [!WARNING]\n> Obsolete releases. Check the [live version catalogue](https://github.com/aviejobueno/audit-openspec-drift/blob/main/VERSIONS.md).';
+  return '<!-- obsolete-notices:start -->\n' + (lines.length ? title + '\n' + lines.map(line => '> ' + line).join('\n') + '\n' : '') + '<!-- obsolete-notices:end -->';
+}
+
 export function maintain(root, command) {
   if (!['render','check'].includes(command)) throw Error('Use render or check.');
   const data = validateCatalogue(JSON.parse(readFileSync(resolve(root,'releases.json'),'utf8')));
@@ -102,10 +112,14 @@ export function maintain(root, command) {
   if ([...readme.matchAll(marker)].length !== 1) throw Error('README needs one release status marker.');
   const sourceVersion = readFileSync(resolve(root,'.github/skills/audit-openspec-drift/SKILL.md'),'utf8')
     .match(/^  version: "([0-9.]+)"\s*$/m)?.[1];
-  const expected = new Map([
-    ['README.md',readme.replace(marker,() => renderBanner(data,'v'+sourceVersion))],
-    ['VERSIONS.md',renderCatalogue(data)]
-  ]);
+  const notice = /<!-- obsolete-notices:start -->[\s\S]*?<!-- obsolete-notices:end -->/g;
+  const documents = ['README.md','audit-openspec-drift-guide-en.md','audit-openspec-drift-guide-es.md'];
+  const expected = new Map([['VERSIONS.md',renderCatalogue(data)]]);
+  for (const file of documents) {
+    const source = file === 'README.md' ? readme.replace(marker,() => renderBanner(data,'v'+sourceVersion)) : readFileSync(resolve(root,file),'utf8');
+    if ([...source.matchAll(notice)].length !== 1) throw Error(file + ' needs one obsolete notices marker.');
+    expected.set(file,source.replace(notice,() => renderObsoleteNotices(data,file.endsWith('-es.md'))));
+  }
   for (const [file,body] of expected) {
     if (command === 'render') writeFileSync(resolve(root,file),body);
     else if (readFileSync(resolve(root,file),'utf8') !== body) throw Error(`Stale ${file}. Run render.`);

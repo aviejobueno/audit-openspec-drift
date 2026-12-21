@@ -4,8 +4,11 @@
 
 **El objetivo es encontrar dónde el código implementado se aparta de las especificaciones de `openspec/specs/`.** En esta guía revisarás la carpeta completa frente a la versión de la aplicación que tienes abierta. Después podrás seguir cada desajuste hasta la regla y el código implicados.
 
+<!-- obsolete-notices:start -->
 > [!WARNING]
-> **v1.0.0 está obsoleta** por un fallo de resolución de rutas en Windows. Instala **v1.0.1**, que corrige ese fallo. Consulta el [catálogo vigente](https://github.com/aviejobueno/audit-openspec-drift/blob/main/VERSIONS.md) para comprobar el estado de las versiones.
+> Versiones obsoletas. Consulta el [catálogo vigente](https://github.com/aviejobueno/audit-openspec-drift/blob/main/VERSIONS.md).
+> - **v1.0.0 está obsoleta.** Versión recomendada: **v1.0.1**. Motivo registrado: Superseded by v1.0.1, which fixes Windows path resolution when comparing the project root with the OpenSpec root.
+<!-- obsolete-notices:end -->
 
 **Versión de la skill — v1.0.1. Compatible con OpenSpec 2.3.0. La primera auditoría utilizará `baseline-01`.**
 

@@ -6,7 +6,8 @@ import { validateCatalogue, maintain } from './update-versions.mjs';
 import { releaseGit as git, gitOutput as output, requireCleanMain } from './publish-version.mjs';
 
 const pattern = /^v(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/;
-const managed = ['README.md','VERSIONS.md','releases.json'];
+const managed = ['README.md','VERSIONS.md','releases.json',
+  'audit-openspec-drift-guide-en.md','audit-openspec-drift-guide-es.md'];
 const bot = ['-c','user.name=github-actions[bot]','-c','user.email=41898282+github-actions[bot]@users.noreply.github.com'];
 const statePath = root => resolve(root,output(root,'rev-parse','--git-path','audit-obsolete-state.json'));
 const tags = root => output(root,'for-each-ref','--format=%(refname) %(objectname)','refs/tags');

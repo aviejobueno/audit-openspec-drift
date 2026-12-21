@@ -93,6 +93,11 @@ test('retiring the latest warns about this checkout and keeps the catalogue vali
   const {checkout,newer,older}=fixture(t);
   prepareObsolete(checkout,{version:newer,replacement:older,reason:'Private latest rollback test'});
   assert.equal(maintain(checkout,'check'),older);
+  for (const [file,word] of [['README.md','is obsolete'],['audit-openspec-drift-guide-en.md','is obsolete'],['audit-openspec-drift-guide-es.md','está obsoleta']]) {
+    const document = readFileSync(join(checkout,file),'utf8');
+    const section = document.split('<!-- obsolete-notices:start -->')[1].split('<!-- obsolete-notices:end -->')[0];
+    assert.ok(section.includes(newer) && section.includes(older) && section.includes(word));
+  }
   const banner=readFileSync(join(checkout,'README.md'),'utf8');
   assert.ok(banner.includes('**'+newer+'**, which is obsolete'));
   assert.ok(!banner.includes('/archive/refs/tags/'+newer+'.zip'));

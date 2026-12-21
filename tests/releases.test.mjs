@@ -75,7 +75,8 @@ test('release pages can be prepared before a tag exists but validation requires 
   data.latest=future;
   data.versions.push({...data.versions[0],tag:data.latest,status:'supported',replacement:null,reason:null});
   writeFileSync(join(clone,'releases.json'),JSON.stringify(data));
-  writeFileSync(join(clone,'README.md'),readFileSync('README.md'));
+  for (const file of ['README.md','audit-openspec-drift-guide-en.md','audit-openspec-drift-guide-es.md'])
+    writeFileSync(join(clone,file),readFileSync(file));
   assert.equal(maintain(clone,'render'),data.latest);
   assert.ok(readFileSync(join(clone,'VERSIONS.md'),'utf8').includes('Latest supported version — ['+future+']'));
   assert.throws(() => maintain(clone,'check'),error => error.message.includes('Missing README.md in tag '+future));

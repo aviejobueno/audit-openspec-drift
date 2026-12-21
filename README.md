@@ -8,8 +8,11 @@
 Viewing a tagged snapshot? Check the [live version catalogue](https://github.com/aviejobueno/audit-openspec-drift/blob/main/VERSIONS.md) for the latest supported release and any obsolete versions.
 <!-- release-status:end -->
 
+<!-- obsolete-notices:start -->
 > [!WARNING]
-> **v1.0.0 is obsolete** because of a Windows path resolution defect. Install **v1.0.1**, which fixes the defect. Check the [live version catalogue](https://github.com/aviejobueno/audit-openspec-drift/blob/main/VERSIONS.md) for current version status.
+> Obsolete releases. Check the [live version catalogue](https://github.com/aviejobueno/audit-openspec-drift/blob/main/VERSIONS.md).
+> - **v1.0.0 is obsolete.** Recommended release: **v1.0.1**. Recorded reason: Superseded by v1.0.1, which fixes Windows path resolution when comparing the project root with the OpenSpec root.
+<!-- obsolete-notices:end -->
 
 **Compatible with OpenSpec 2.3.0. The first audit uses `baseline-01`.**
 
