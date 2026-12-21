@@ -1,4 +1,4 @@
-# OpenSpec drift audits on Windows
+# OpenSpec drift audit guide
 
 
 [Español](audit-openspec-drift-guide-es.md) · [Project overview](README.md)
@@ -97,7 +97,7 @@ Imagine a customer cancels a 10 a.m. appointment. The spec says the slot must be
 - **Product or business analysis** — Start with [the customer outcome](#for-product), then go to [the findings](#read-the-findings). You can skip installation entirely.
 - **Running the audit** — Follow [steps 1 to 7](#1-open-the-application) in the application you want to review.
 - **Already installed** — Follow [the 18 steps to prepare and run the first audit](#prepare-the-installed-skill-for-its-first-historical-audit) or go to the [complete Copilot prompt](#phase-3-run-the-audit-with-github-copilot).
-- **Exploring the files** — Open the [repository map](#repository-map) to see all 29 files and which eight are installed.
+- **Exploring the files** — Open the [repository map](#repository-map) to see all 34 files and which eight are installed.
 - **Already started** — [Check progress](#6-check-progress), [resume](#resume-an-audit) or [solve a problem](#troubleshooting).
 
 ## For Product
@@ -801,7 +801,9 @@ For example, 650 verified scenarios, 45 confirmed mismatches, 35 suspected misma
 
 ## Repository map
 
-The [GitHub download](https://github.com/aviejobueno/audit-openspec-drift) contains **29 files**. Eight travel to your application. The other twenty-one help people install, understand and maintain the skill. Your private audit reports appear later, in the application.
+The multiplatform release also includes [Install-Skill.mjs](Install-Skill.mjs), the installer for the three agents; [.github/workflows/multiplatform-validation.yml](.github/workflows/multiplatform-validation.yml), the per-system validation matrix; [tests/multiplatform.test.mjs](tests/multiplatform.test.mjs), the installation tests; and [tests/test_trx_reader.py](tests/test_trx_reader.py), the TRX reader tests. [scripts/read-trx.ps1](.github/skills/audit-openspec-drift/scripts/read-trx.ps1) remains in the repository as a historical reference and is no longer installed or used to read TRX.
+
+The [GitHub download](https://github.com/aviejobueno/audit-openspec-drift) contains **34 files**. Eight travel to your application. The other twenty-six help people install, understand and maintain the skill. Your private audit reports appear later, in the application.
 
 <details>
 <summary>Show the full folder tree</summary>

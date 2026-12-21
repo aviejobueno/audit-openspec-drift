@@ -187,7 +187,9 @@ The controller reconstructs a run from `plan.json`, `batches\*.json` and the ref
 
 ## Repository map
 
-The [GitHub download](https://github.com/aviejobueno/audit-openspec-drift) contains **29 files**. Eight travel to your application. The other twenty-one help people install, understand and maintain the skill. Your private audit reports appear later, in the application.
+The multiplatform release also includes [Install-Skill.mjs](Install-Skill.mjs), the installer for the three agents; [.github/workflows/multiplatform-validation.yml](.github/workflows/multiplatform-validation.yml), the per-system validation matrix; [tests/multiplatform.test.mjs](tests/multiplatform.test.mjs), the installation tests; and [tests/test_trx_reader.py](tests/test_trx_reader.py), the TRX reader tests. [scripts/read-trx.ps1](.github/skills/audit-openspec-drift/scripts/read-trx.ps1) remains in the repository as a historical reference and is no longer installed or used to read TRX.
+
+The [GitHub download](https://github.com/aviejobueno/audit-openspec-drift) contains **34 files**. Eight travel to your application. The other twenty-six help people install, understand and maintain the skill. Your private audit reports appear later, in the application.
 
 <details>
 <summary>Show the full folder tree</summary>
