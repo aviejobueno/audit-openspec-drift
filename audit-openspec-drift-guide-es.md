@@ -4,9 +4,9 @@
 
 **El objetivo es encontrar dónde el código implementado se aparta de las especificaciones de `openspec/specs/`.** En esta guía revisarás la carpeta completa frente a la versión de la aplicación que tienes abierta. Después podrás seguir cada desajuste hasta la regla y el código implicados.
 
-**Versión inicial de la skill — v1.0.0. Compatible con OpenSpec 2.3.0. La primera auditoría utilizará `baseline-01`.**
+**Versión de la skill — v1.0.1. Compatible con OpenSpec 2.3.0. La primera auditoría utilizará `baseline-01`.**
 
-Esta guía describe v1.0.0. Antes de descargar, consulta el [catálogo vigente de versiones](https://github.com/aviejobueno/audit-openspec-drift/blob/main/VERSIONS.md). Allí verás la última versión admitida, las descargas permitidas y la documentación de cada etiqueta. Una versión obsoleta conserva sus guías para consulta histórica. Si mantienes la skill, consulta [la publicación automática de versiones](RELEASING.md).
+Esta guía describe v1.0.1. Antes de descargar, consulta el [catálogo vigente de versiones](https://github.com/aviejobueno/audit-openspec-drift/blob/main/VERSIONS.md). Allí verás la última versión admitida, las descargas permitidas y la documentación de cada etiqueta. Una versión obsoleta conserva sus guías para consulta histórica. Si mantienes la skill, consulta [la publicación automática de versiones](RELEASING.md).
 
 Imagina que una persona cancela su cita de las diez. La especificación dice que, si no hay lista de espera, la hora debe quedar libre de inmediato. El código marca la cita como cancelada, pero deja la hora bloqueada. Otra persona intenta reservar a las diez y no puede. **Esa es la clase de deriva que busca la skill.**
 
@@ -49,15 +49,15 @@ Los cambios anteriores ayudan a entender las decisiones. Una regla antigua puede
 
 ## Elige la versión de la skill
 
-[Elegir una descarga admitida](https://github.com/aviejobueno/audit-openspec-drift/blob/main/VERSIONS.md) · [Código de v1.0.0](https://github.com/aviejobueno/audit-openspec-drift/tree/v1.0.0)
+[Elegir una descarga admitida](https://github.com/aviejobueno/audit-openspec-drift/blob/main/VERSIONS.md) · [Código de v1.0.1](https://github.com/aviejobueno/audit-openspec-drift/tree/v1.0.1)
 
-**v1.0.0 es la versión inicial.** Descarga o clona la etiqueta `v1.0.0`. Los comandos fijan `$Release` expresamente y el instalador exige `-Release $Release`. Comprueba la versión del origen antes de copiar archivos. En un clon Git, HEAD debe coincidir con la etiqueta y los archivos gestionados del origen deben estar intactos. Al seleccionar una etiqueta, Git queda en estado detached HEAD. Es lo esperado. Usa `main` para el trabajo de desarrollo.
+**v1.0.1 es la versión actual.** Descarga o clona la etiqueta `v1.0.1`. Los comandos fijan `$Release` expresamente y el instalador exige `-Release $Release`. Comprueba la versión del origen antes de copiar archivos. En un clon Git, HEAD debe coincidir con la etiqueta y los archivos gestionados del origen deben estar intactos. Al seleccionar una etiqueta, Git queda en estado detached HEAD. Es lo esperado. Usa `main` para el trabajo de desarrollo.
 
 La versión sigue `MAJOR.MINOR.PATCH`. Un cambio grande aumenta `MAJOR` y reinicia los otros números. Una mejora u otro cambio de comportamiento aumenta `MINOR` y reinicia `PATCH`. Una corrección de un error aumenta `PATCH`. Las etiquetas publicadas son inmutables. Consulta la [política de versiones](README.md#release-versioning) antes de elegir una versión futura.
 
-`v1.0.0` identifica la skill, `2.3.0` identifica OpenSpec, `format: 1` identifica el esquema del plan y `baseline-01` da nombre a la primera auditoría. El comando `--version` del controlador y el campo `skillVersion` del plan identifican la skill utilizada. Los identificadores de auditoría no cambian la versión de la skill.
+`v1.0.1` identifica la skill, `2.3.0` identifica OpenSpec, `format: 1` identifica el esquema del plan y `baseline-01` da nombre a la primera auditoría. El comando `--version` del controlador y el campo `skillVersion` del plan identifican la skill utilizada. Los identificadores de auditoría no cambian la versión de la skill.
 
-Para descargar un ZIP, selecciona la etiqueta `v1.0.0` en GitHub y descarga su archivo comprimido. Extráelo y asigna a `$Source` la carpeta que contiene `Install-Skill.ps1`. Define `$Release = 'v1.0.0'` y sigue los pasos del instalador, omitiendo los comandos Git de la descarga. El instalador comprueba la versión tanto en un clon como en un ZIP.
+Para descargar un ZIP, selecciona la etiqueta `v1.0.1` en GitHub y descarga su archivo comprimido. Extráelo y asigna a `$Source` la carpeta que contiene `Install-Skill.ps1`. Define `$Release = 'v1.0.1'` y sigue los pasos del instalador, omitiendo los comandos Git de la descarga. El instalador comprueba la versión tanto en un clon como en un ZIP.
 
 ## Antes de instalar
 
@@ -123,7 +123,7 @@ Si sigues viendo otra versión, ejecuta `Get-Command openspec -All` para saber q
 Desde la raíz de la aplicación, ejecuta este bloque en **PowerShell**. `$Source` guarda la ruta de descarga dentro de tu perfil de Windows. `$Installer` señala el archivo que ejecutarás en el paso 3.
 
 ```powershell
-$Release = 'v1.0.0'
+$Release = 'v1.0.1'
 $Source = Join-Path $HOME 'src\audit-openspec-drift'
 $Installer = Join-Path $Source 'Install-Skill.ps1'
 git clone --branch $Release --single-branch https://github.com/aviejobueno/audit-openspec-drift.git $Source
@@ -419,7 +419,7 @@ Estos archivos se guardan en la aplicación, en `.audit-openspec-runs\<run-id>\`
 
 ## Prepara la skill instalada para su primera auditoría histórica
 
-Empieza aquí si ya tienes la skill instalada. Este recorrido prepara la instalación de v1.0.0 para la primera auditoría, identificada como `baseline-01`. Si la instalación ya está preparada, empieza por [preparar la auditoría](#fase-2-prepara-la-nueva-auditoría) y utiliza el [prompt completo de Copilot](#fase-3-ejecuta-la-auditoría-con-github-copilot).
+Empieza aquí si ya tienes la skill instalada. Este recorrido prepara la instalación de v1.0.1 para la primera auditoría, identificada como `baseline-01`. Si la instalación ya está preparada, empieza por [preparar la auditoría](#fase-2-prepara-la-nueva-auditoría) y utiliza el [prompt completo de Copilot](#fase-3-ejecuta-la-auditoría-con-github-copilot).
 
 ### Fase 1. Actualiza la skill instalada
 
@@ -447,12 +447,12 @@ Busca la ruta de la aplicación, dos valores `True`, PowerShell 7 o posterior, N
 git status --short -- .github/skills/audit-openspec-drift
 ```
 
-Guarda aparte cualquier personalización de la skill que quieras conservar. El instalador sustituye los ocho archivos gestionados al usar `-Update`. La versión inicial es v1.0.0 y utiliza el formato de plan 1.
+Guarda aparte cualquier personalización de la skill que quieras conservar. El instalador sustituye los ocho archivos gestionados al usar `-Update`. La versión actual es v1.0.1 y utiliza el formato de plan 1.
 
-**4. Descarga la versión v1.0.0 de la skill.** `$Source` contiene el repositorio público, fuera de tu aplicación. Ajusta la ruta si lo descargaste en otro lugar. Los comandos de Git con `-C $Source` actúan sobre esa descarga.
+**4. Descarga la versión v1.0.1 de la skill.** `$Source` contiene el repositorio público, fuera de tu aplicación. Ajusta la ruta si lo descargaste en otro lugar. Los comandos de Git con `-C $Source` actúan sobre esa descarga.
 
 ```powershell
-$Release = 'v1.0.0'
+$Release = 'v1.0.1'
 $Source = Join-Path $HOME 'src\audit-openspec-drift'
 $Source
 Test-Path -LiteralPath $Source
@@ -472,7 +472,7 @@ git -C $Source describe --tags --exact-match HEAD
 git -C $Source status --short
 ```
 
-Deberías ver el [repositorio aviejobueno/audit-openspec-drift](https://github.com/aviejobueno/audit-openspec-drift), la etiqueta `v1.0.0` y ningún cambio local. Si falla un comando, la carpeta procede de un ZIP, contiene otro proyecto o modificaciones locales, elige una ruta nueva para `$Source` y repite el paso 4 conservando la carpeta anterior.
+Deberías ver el [repositorio aviejobueno/audit-openspec-drift](https://github.com/aviejobueno/audit-openspec-drift), la etiqueta `v1.0.1` y ningún cambio local. Si falla un comando, la carpeta procede de un ZIP, contiene otro proyecto o modificaciones locales, elige una ruta nueva para `$Source` y repite el paso 4 conservando la carpeta anterior.
 
 ```powershell
 git -C $Source fetch origin tag $Release --no-tags
@@ -483,7 +483,7 @@ git -C $Source describe --tags --exact-match HEAD
 git -C $Source log -1 --oneline
 ```
 
-Anota la **etiqueta v1.0.0 y el commit de la skill** que muestran los comandos. Revisa el [instalador](Install-Skill.ps1) y los [archivos de la skill](.github/skills/audit-openspec-drift/) antes de ejecutarlos.
+Anota la **etiqueta v1.0.1 y el commit de la skill** que muestran los comandos. Revisa el [instalador](Install-Skill.ps1) y los [archivos de la skill](.github/skills/audit-openspec-drift/) antes de ejecutarlos.
 
 **5. Simula la actualización.** `-WhatIf` muestra el destino antes de copiar archivos.
 
@@ -513,7 +513,7 @@ Test-Path -LiteralPath (Join-Path $Skill 'scripts\read-trx.ps1') -PathType Leaf
 git status --short
 ```
 
-Deberías ver `audit-openspec-drift v1.0.0`, `True`, `True` y ocho archivos gestionados. El recuento puede ser mayor si hay archivos propios. `behavior.mjs` captura resultados y comprueba evidencias. `read-trx.ps1` extrae el resultado de cada prueba .NET con VSTest. Compara la lista con el [árbol de archivos instalados](#3-instala-la-skill-en-la-aplicación). Revisa los cambios en Git y haz el commit mediante el procedimiento habitual del equipo si versionáis las skills, antes de registrar la revisión de la aplicación.
+Deberías ver `audit-openspec-drift v1.0.1`, `True`, `True` y ocho archivos gestionados. El recuento puede ser mayor si hay archivos propios. `behavior.mjs` captura resultados y comprueba evidencias. `read-trx.ps1` extrae el resultado de cada prueba .NET con VSTest. Compara la lista con el [árbol de archivos instalados](#3-instala-la-skill-en-la-aplicación). Revisa los cambios en Git y haz el commit mediante el procedimiento habitual del equipo si versionáis las skills, antes de registrar la revisión de la aplicación.
 
 ### Fase 2. Prepara la nueva auditoría
 

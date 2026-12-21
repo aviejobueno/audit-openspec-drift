@@ -1,11 +1,18 @@
 {
   "schemaVersion": 1,
-  "latest": "v1.0.0",
+  "latest": "v1.0.1",
   "versions": [
     {
       "tag": "v1.0.0",
       "status": "supported",
       "summary": "Initial release for historical OpenSpec drift audits with GitHub Copilot, Windows and OpenSpec 2.3.0.",
+      "replacement": null,
+      "reason": null
+    },
+    {
+      "tag": "v1.0.1",
+      "status": "supported",
+      "summary": "Fix canonical Windows path resolution when comparing the project and OpenSpec roots.",
       "replacement": null,
       "reason": null
     }

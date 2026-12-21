@@ -1,6 +1,6 @@
 # Historical audit and recovery
 
-The initial skill release is **v1.0.0**. Start the first audit with `baseline-01`. Run `node $Controller --version` to identify the installed release. The plan and reports record `skillVersion`.
+The current skill release is **v1.0.1**. Start the first audit with `baseline-01`. Run `node $Controller --version` to identify the installed release. The plan and reports record `skillVersion`.
 
 Review batches in GitHub Copilot agent mode. Use PowerShell 7 from the application root on Windows. The Node.js controller requires OpenSpec 2.3.0 on PATH. It creates the plan, validates results, saves progress and returns the next task. You perform the review. Do not start another model or install tools.
 
