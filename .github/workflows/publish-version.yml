@@ -20,6 +20,10 @@ on:
         default: true
         type: boolean
 
+env:
+  # Match this repository when a runner initializes a local Git checkout.
+  GIT_DEFAULT_HASH: sha256
+
 permissions:
   contents: read
 
@@ -32,10 +36,10 @@ jobs:
       OPENSPEC_TELEMETRY: '0'
       OPENSPEC_NO_UPDATE_CHECK: '1'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: '22.20.0'
       - name: Install OpenSpec 2.3.0
@@ -73,11 +77,11 @@ jobs:
       RELEASE_VERSION: ${{ inputs.version }}
       RELEASE_SUMMARY: ${{ inputs.summary }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           ref: main
           fetch-depth: 0
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: '22.20.0'
       - name: Install OpenSpec 2.3.0

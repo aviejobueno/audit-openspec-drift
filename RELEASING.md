@@ -15,6 +15,8 @@ Installing this automation does not publish a new skill version. The current sup
 
 ## What runs automatically
 
+Checkout uses the SHA-256 Git object format of this repository. The workflow initializes Git with that format and uses the current checkout action.
+
 The **Validate on Windows** job runs on pushes to main, pull requests and manual runs. It installs Node.js 22.20.0 and OpenSpec 2.3.0, validates OpenSpec documents and the version catalogue, and runs all repository tests with PowerShell 7 on a Windows runner.
 
 For a manual run on main, the publication job then:
