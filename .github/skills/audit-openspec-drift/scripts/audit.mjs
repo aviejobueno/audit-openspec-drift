@@ -105,7 +105,7 @@ function operate(id,dir) {
     publish(planPath,plan);
   }
   const p=recover(planPath);
-  if (p.format !== 1 || typeof p.skillVersion !== 'string' || p.id!==id || p.project!==realpathSync('.')) throw Error('Incompatible plan or different project.');
+  if (p.format !== 1 || typeof p.skillVersion !== 'string' || p.id!==id || p.project!==realpathSync.native('.')) throw Error('Incompatible plan or different project.');
   if ((options.has('--batch-size') && Number(options.get('--batch-size'))!==p.batchSize) ||
       (options.has('--store') && options.get('--store')!==p.store)) throw Error('The plan already exists with different options. Use another --id.');
   const evidenceDir = join(dir, 'evidence');

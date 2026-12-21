@@ -75,7 +75,7 @@ export function snapshot(project, specRoot) {
   return {code:revision(project), ...(specRoot===project?{}:{specs:revision(specRoot)})};
 }
 export function checkBaseline(p) {
-  if (p.project !== realpathSync('.') || JSON.stringify(snapshot(p.project,p.specRoot)) !== JSON.stringify(p.baseline))
+  if (p.project !== realpathSync.native('.') || JSON.stringify(snapshot(p.project,p.specRoot)) !== JSON.stringify(p.baseline))
     throw Error('The revision or monitored files changed. Preserve existing reports and restore the original baseline or choose a new --id.');
 }
 
@@ -267,8 +267,8 @@ export function createPlan(id, batchSize, store) {
   checkVersion();
   const extra = store ? ['--store', store] : [];
   const read = (...args) => JSON.parse(cli([...args, '--json', ...extra], args[0] === 'validate'));
-  const project = realpathSync('.');
-  const specRoot = realpathSync(read('context').root.path);
+  const project = realpathSync.native('.');
+  const specRoot = realpathSync.native(read('context').root.path);
   if (!store && project !== specRoot && existsSync(join(project, 'openspec', 'specs')))
     throw Error('OpenSpec resolved a different root. Select the intended project or specify --store.');
   const initial = snapshot(project, specRoot);
@@ -282,7 +282,7 @@ export function createPlan(id, batchSize, store) {
       warn('CLI unavailable for ' + args.join(' ') + '. Review the original sources manually.');
       return null;
     }
-    if (value?.root?.path && realpathSync(value.root.path) !== specRoot)
+    if (value?.root?.path && realpathSync.native(value.root.path) !== specRoot)
       throw Error('The CLI returned an inconsistent spec root. Check the selected store.');
     return value;
   }
