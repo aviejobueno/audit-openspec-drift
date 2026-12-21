@@ -1,0 +1,95 @@
+name: Declare version obsolete
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Exact supported version to declare obsolete'
+        required: true
+        type: string
+      replacement:
+        description: 'Different supported version to recommend'
+        required: true
+        type: string
+      reason:
+        description: 'One-line English reason for declaring it obsolete'
+        required: true
+        type: string
+      dry_run:
+        description: 'Validate and preview without changing public support status'
+        required: true
+        default: true
+        type: boolean
+
+env:
+  GIT_DEFAULT_HASH: sha256
+  OPENSPEC_TELEMETRY: '0'
+  OPENSPEC_NO_UPDATE_CHECK: '1'
+
+permissions:
+  contents: read
+
+jobs:
+  obsolete:
+    name: Prepare and publish support-status change
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    timeout-minutes: 20
+    concurrency:
+      group: publish-skill-version
+      cancel-in-progress: false
+    permissions:
+      contents: write
+    env:
+      OBSOLETE_VERSION: ${{ inputs.version }}
+      REPLACEMENT_VERSION: ${{ inputs.replacement }}
+      OBSOLETE_REASON: ${{ inputs.reason }}
+      DRY_RUN: ${{ inputs.dry_run }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22.20.0'
+      - name: Install OpenSpec 2.3.0
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          npm.cmd install --global '@fission-ai/openspec@2.3.0'
+      - name: Validate before preparation
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          openspec.cmd validate --all --strict --json
+          node scripts/update-versions.mjs check
+          node --test
+      - name: Prepare obsolete status
+        shell: pwsh
+        run: node scripts/obsolete-version.mjs prepare
+      - name: Validate prepared status
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          node scripts/update-versions.mjs check
+          node --test
+      - name: Save preview
+        shell: pwsh
+        run: |
+          $patch = Join-Path $env:RUNNER_TEMP 'obsolete-preview.patch'
+          git show --binary --format=fuller HEAD | Set-Content -LiteralPath $patch -Encoding utf8
+          "Prepared obsolete status for $env:OBSOLETE_VERSION with replacement $env:REPLACEMENT_VERSION. Dry run is $env:DRY_RUN." | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+      - name: Upload preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: obsolete-preview
+          path: ${{ runner.temp }}/obsolete-preview.patch
+          retention-days: 7
+      - name: Publish catalogue change on main
+        if: ${{ !inputs.dry_run }}
+        shell: pwsh
+        run: node scripts/obsolete-version.mjs publish

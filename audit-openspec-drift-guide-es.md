@@ -6,14 +6,14 @@
 
 **Versión de la skill — v1.0.1. Compatible con OpenSpec 2.3.0. La primera auditoría utilizará `baseline-01`.**
 
-Esta guía describe v1.0.1. Antes de descargar, consulta el [catálogo vigente de versiones](https://github.com/aviejobueno/audit-openspec-drift/blob/main/VERSIONS.md). Allí verás la última versión admitida, las descargas permitidas y la documentación de cada etiqueta. Una versión obsoleta conserva sus guías para consulta histórica. Si mantienes la skill, consulta [la publicación automática de versiones](RELEASING.md).
+Esta guía describe v1.0.1. Antes de descargar, consulta el [catálogo vigente de versiones](https://github.com/aviejobueno/audit-openspec-drift/blob/main/VERSIONS.md). Allí verás la última versión admitida, las descargas permitidas y la documentación de cada etiqueta. Una versión obsoleta conserva sus guías para consulta histórica. Si mantienes la skill, consulta [la publicación automática de versiones](RELEASING.md). También puedes [automatizar la declaración de una versión obsoleta](RELEASING.md#declare-a-version-obsolete) conservando su etiqueta y sus guías.
 
 Imagina que una persona cancela su cita de las diez. La especificación dice que, si no hay lista de espera, la hora debe quedar libre de inmediato. El código marca la cita como cancelada, pero deja la hora bloqueada. Otra persona intenta reservar a las diez y no puede. **Esa es la clase de deriva que busca la skill.**
 
 - **Si trabajas en Producto o en análisis de negocio**, empieza por [el resultado que espera el cliente](#para-producto) y salta a [interpretar los resultados](#interpretar-los-resultados). Puedes omitir toda la instalación.
 - **Si vas a ejecutar la auditoría**, sigue [los pasos del 1 al 7](#1-abre-la-aplicación) en la aplicación que quieres revisar.
 - **Si ya tienes la skill**, sigue [los 18 pasos para prepararla y hacer la primera auditoría](#prepara-la-skill-instalada-para-su-primera-auditoría-histórica) o ve al [prompt completo de Copilot](#fase-3-ejecuta-la-auditoría-con-github-copilot).
-- **Si quieres entender los archivos**, abre el [mapa del repositorio](#mapa-del-repositorio). Verás los 26 archivos y cuáles son los ocho que se instalan.
+- **Si quieres entender los archivos**, abre el [mapa del repositorio](#mapa-del-repositorio). Verás los 29 archivos y cuáles son los ocho que se instalan.
 - **Si ya has empezado**, puedes [consultar el progreso](#6-consulta-el-progreso), [reanudar la auditoría](#reanudar-una-auditoría) o [resolver un problema](#resolución-de-problemas).
 
 ## Para Producto
@@ -718,7 +718,7 @@ Por ejemplo, 650 escenarios verificados, 45 derivas confirmadas, 35 sospechadas,
 
 ## Mapa del repositorio
 
-Al [descargar el repositorio de GitHub](https://github.com/aviejobueno/audit-openspec-drift) obtienes **26 archivos**. Ocho se copian a tu aplicación. Los otros dieciocho ayudan a instalar, entender y mantener la skill. Los informes privados se generan después, dentro de la aplicación.
+Al [descargar el repositorio de GitHub](https://github.com/aviejobueno/audit-openspec-drift) obtienes **29 archivos**. Ocho se copian a tu aplicación. Los otros veintiuno ayudan a instalar, entender y mantener la skill. Los informes privados se generan después, dentro de la aplicación.
 
 <details>
 <summary>Ver el árbol completo de carpetas</summary>
@@ -736,6 +736,7 @@ audit-openspec-drift/
 ├── .gitignore
 ├── .github/
 │   ├── workflows/
+│   │   ├── obsolete-version.yml
 │   │   └── publish-version.yml
 │   └── skills/
 │       └── audit-openspec-drift/
@@ -750,10 +751,12 @@ audit-openspec-drift/
 │               ├── plan.mjs
 │               └── reports.mjs
 ├── scripts/
+│   ├── obsolete-version.mjs
 │   ├── publish-version.mjs
 │   └── update-versions.mjs
 ├── tests/
 │   ├── audit.test.mjs
+│   ├── obsolete.test.mjs
 │   ├── publish.test.mjs
 │   └── releases.test.mjs
 └── openspec/
@@ -808,6 +811,8 @@ Los archivos `.md` contienen instrucciones que pueden leer tanto las personas co
 
 [.github/workflows/publish-version.yml](.github/workflows/publish-version.yml) valida el repositorio en Windows y permite publicar desde Actions con una versión concreta. La simulación no publica. Usa el token integrado de GitHub para enviar main y la etiqueta conjuntamente.
 
+[.github/workflows/obsolete-version.yml](.github/workflows/obsolete-version.yml) valida y publica una declaración de obsolescencia en main con simulación opcional. Comparte la cola del publicador y conserva todas las etiquetas.
+
 </details>
 
 <details>
@@ -817,16 +822,20 @@ Los archivos `.md` contienen instrucciones que pueden leer tanto las personas co
 
 [scripts/publish-version.mjs](scripts/publish-version.mjs) prepara un commit y una etiqueta de versión, actualiza sus documentos y publica ambos en una operación atómica. Se ejecuta mediante el flujo de publicación y no se instala en la aplicación.
 
+[scripts/obsolete-version.mjs](scripts/obsolete-version.mjs) prepara y publica el cambio de estado, recalcula la última versión admitida y retira enlaces de descarga del catálogo. Comprueba que las etiquetas se conserven y solo publica los archivos de estado en main.
+
 </details>
 
 <details>
-<summary>Dentro de tests/ · Tres archivos para quienes mantienen la skill</summary>
+<summary>Dentro de tests/ · Cuatro archivos para quienes mantienen la skill</summary>
 
 [tests/audit.test.mjs](tests/audit.test.mjs) utiliza la especificación de la propia herramienta en carpetas temporales para comprobar el inventario, las aserciones, los fallos repetidos y la recuperación de una auditoría. También comprueba los enlaces, la sintaxis de PowerShell, el envío de lotes UTF-8 y las rutas de Windows en los informes TRX. Con PowerShell 7 y OpenSpec 2.3.0 disponibles, se ejecuta desde la raíz de la descarga con `node --test tests/audit.test.mjs`. No se instala en tu aplicación.
 
 [tests/releases.test.mjs](tests/releases.test.mjs) comprueba el catálogo, el orden de las versiones y la conservación de guías sin descargas para versiones obsoletas. Se ejecuta con `node --test tests/releases.test.mjs` desde la raíz del repositorio.
 
 [tests/publish.test.mjs](tests/publish.test.mjs) comprueba la preparación, la conservación de documentos, el rechazo de versiones repetidas y la publicación atómica mediante repositorios temporales. Ejecuta `node --test` para todas las comprobaciones del repositorio.
+
+[tests/obsolete.test.mjs](tests/obsolete.test.mjs) comprueba las sustituciones, el recálculo de la última versión, la retirada de descargas, la conservación de guías y etiquetas, y el rechazo de cambios concurrentes.
 
 </details>
 

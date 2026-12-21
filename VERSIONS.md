@@ -25,6 +25,6 @@ Use **GitHub Actions → Publish version → Run workflow** on main. Enter the e
 
 See [Publishing versions](RELEASING.md) for the steps, permissions, failure handling and local maintainer commands. The MAJOR.MINOR.PATCH policy remains in the [README](README.md#release-versioning). Existing tags and their documentation are never rewritten.
 
-To declare a version obsolete, change only its catalogue entry to obsolete, record a reason and a supported replacement, and update latest if necessary. Regenerate and validate the files, then publish the catalogue changes on main. Do not remove its entry, tag or guides.
+To declare a version obsolete, use **GitHub Actions → Declare version obsolete → Run workflow** on main. Select the version, a supported replacement and a reason. Use dry_run for a preview. The workflow updates support status, removes the catalogue download link, recalculates latest and preserves all tags and their guides. See [the obsolescence procedure](RELEASING.md#declare-a-version-obsolete).
 
 The check command verifies that each tag exists and contains README.md, both guides and the skill metadata with the matching version. It writes no files into your application.

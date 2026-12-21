@@ -62,13 +62,16 @@ export function renderCatalogue(data) {
     `The source of truth is [releases.json](releases.json). Tags identify immutable source snapshots. Support status is maintained separately on main, without changing tags or their documentation.\n\n` +
     `Use **GitHub Actions → Publish version → Run workflow** on main. Enter the exact next version and an English summary. Leave dry_run enabled to preview, or disable it to publish. The workflow prepares and validates one commit containing the updated skill version, README, both guides and catalogue, creates its annotated tag and atomically publishes both refs.\n\n` +
     `See [Publishing versions](RELEASING.md) for the steps, permissions, failure handling and local maintainer commands. The MAJOR.MINOR.PATCH policy remains in the [README](README.md#release-versioning). Existing tags and their documentation are never rewritten.\n\n` +
-    `To declare a version obsolete, change only its catalogue entry to obsolete, record a reason and a supported replacement, and update latest if necessary. Regenerate and validate the files, then publish the catalogue changes on main. Do not remove its entry, tag or guides.\n\n` +
+    `To declare a version obsolete, use **GitHub Actions → Declare version obsolete → Run workflow** on main. Select the version, a supported replacement and a reason. Use dry_run for a preview. The workflow updates support status, removes the catalogue download link, recalculates latest and preserves all tags and their guides. See [the obsolescence procedure](RELEASING.md#declare-a-version-obsolete).\n\n` +
     `The check command verifies that each tag exists and contains README.md, both guides and the skill metadata with the matching version. It writes no files into your application.\n`;
 }
 
-export function renderBanner(data) {
+export function renderBanner(data,checkoutTag = null) {
   validateCatalogue(data);
-  return `<!-- release-status:start -->\n` +
+  const checkout = data.versions.find(v => v.tag === checkoutTag);
+  const warning = checkout?.status === 'obsolete'
+    ? `> [!WARNING]\n> This checkout and its installation examples describe **${checkout.tag}**, which is obsolete. Use the supported replacement **${checkout.replacement}** and its versioned documentation from the [current catalogue](VERSIONS.md).\n\n` : '';
+  return `<!-- release-status:start -->\n` + warning +
     `**Latest supported release on main — [${data.latest}](${base}/tree/${data.latest})** · ` +
     `[Download ZIP](${base}/archive/refs/tags/${data.latest}.zip) · [All versions and their documentation](VERSIONS.md)\n\n` +
     `Viewing a tagged snapshot? Check the [live version catalogue](${base}/blob/main/VERSIONS.md) for the latest supported release and any obsolete versions.\n` +
@@ -97,7 +100,12 @@ export function maintain(root, command) {
   const readme = readFileSync(resolve(root,'README.md'),'utf8');
   const marker = /<!-- release-status:start -->[\s\S]*?<!-- release-status:end -->/g;
   if ([...readme.matchAll(marker)].length !== 1) throw Error('README needs one release status marker.');
-  const expected = new Map([['README.md',readme.replace(marker,() => renderBanner(data))],['VERSIONS.md',renderCatalogue(data)]]);
+  const sourceVersion = readFileSync(resolve(root,'.github/skills/audit-openspec-drift/SKILL.md'),'utf8')
+    .match(/^  version: "([0-9.]+)"\s*$/m)?.[1];
+  const expected = new Map([
+    ['README.md',readme.replace(marker,() => renderBanner(data,'v'+sourceVersion))],
+    ['VERSIONS.md',renderCatalogue(data)]
+  ]);
   for (const [file,body] of expected) {
     if (command === 'render') writeFileSync(resolve(root,file),body);
     else if (readFileSync(resolve(root,file),'utf8') !== body) throw Error(`Stale ${file}. Run render.`);

@@ -49,6 +49,12 @@ Maintainers can use [GitHub Actions → Publish version](https://github.com/avie
 
 Follow [Publishing versions](RELEASING.md) for the full procedure. Publication uses the built-in GitHub token and respects branch and tag protection. Adding this workflow does not publish a new skill version.
 
+## Declare a version obsolete
+
+Use [GitHub Actions → Declare version obsolete](https://github.com/aviejobueno/audit-openspec-drift/actions/workflows/obsolete-version.yml) with the version, a supported replacement and a reason. Start with dry_run to preview the catalogue and README changes. Disable it to publish the support-status commit on main. Tags and their English and Spanish guides stay intact.
+
+The catalogue removes the withdrawn version's download link and recalculates the latest supported release. See [the full procedure](RELEASING.md#declare-a-version-obsolete). This automation does not withdraw any version until you run it with explicit inputs.
+
 ## Choose where to start
 
 | I want to… | Start here |
@@ -60,6 +66,7 @@ Follow [Publishing versions](RELEASING.md) for the full procedure. Publication u
 | Understand a report I received | [Read the findings](audit-openspec-drift-guide-en.md#read-the-findings) · [Interpretar los resultados](audit-openspec-drift-guide-es.md#interpretar-los-resultados) |
 | Continue after an interruption | [Resume an audit](audit-openspec-drift-guide-en.md#resume-an-audit) · [Reanudar una auditoría](audit-openspec-drift-guide-es.md#reanudar-una-auditoría) |
 | Publish a new tagged version | [Publishing versions](RELEASING.md) · [Run the workflow](https://github.com/aviejobueno/audit-openspec-drift/actions/workflows/publish-version.yml) |
+| Declare a version obsolete | [Support-status procedure](RELEASING.md#declare-a-version-obsolete) · [Run the workflow](https://github.com/aviejobueno/audit-openspec-drift/actions/workflows/obsolete-version.yml) |
 | Find out what each file does | [Repository map](#repository-map) · [Mapa del repositorio](audit-openspec-drift-guide-es.md#mapa-del-repositorio) |
 
 ## What is drift?
@@ -169,7 +176,7 @@ The controller reconstructs a run from `plan.json`, `batches\*.json` and the ref
 
 ## Repository map
 
-The [GitHub download](https://github.com/aviejobueno/audit-openspec-drift) contains **26 files**. Eight travel to your application. The other eighteen help people install, understand and maintain the skill. Your private audit reports appear later, in the application.
+The [GitHub download](https://github.com/aviejobueno/audit-openspec-drift) contains **29 files**. Eight travel to your application. The other twenty-one help people install, understand and maintain the skill. Your private audit reports appear later, in the application.
 
 <details>
 <summary>Show the full folder tree</summary>
@@ -187,6 +194,7 @@ audit-openspec-drift/
 ├── .gitignore
 ├── .github/
 │   ├── workflows/
+│   │   ├── obsolete-version.yml
 │   │   └── publish-version.yml
 │   └── skills/
 │       └── audit-openspec-drift/
@@ -201,10 +209,12 @@ audit-openspec-drift/
 │               ├── plan.mjs
 │               └── reports.mjs
 ├── scripts/
+│   ├── obsolete-version.mjs
 │   ├── publish-version.mjs
 │   └── update-versions.mjs
 ├── tests/
 │   ├── audit.test.mjs
+│   ├── obsolete.test.mjs
 │   ├── publish.test.mjs
 │   └── releases.test.mjs
 └── openspec/
@@ -259,6 +269,8 @@ The `.md` files are instructions people and Copilot can read. The `.mjs` files a
 
 [.github/workflows/publish-version.yml](.github/workflows/publish-version.yml) validates the repository on Windows and provides manual publication for an exact version from Actions. Dry runs do not publish. It uses the built-in GitHub token to push main and the tag together.
 
+[.github/workflows/obsolete-version.yml](.github/workflows/obsolete-version.yml) validates and publishes support-status changes on main with an optional dry run. It shares the publisher queue and preserves all tags.
+
 </details>
 
 <details>
@@ -268,16 +280,20 @@ The `.md` files are instructions people and Copilot can read. The `.mjs` files a
 
 [scripts/publish-version.mjs](scripts/publish-version.mjs) prepares one release commit and tag, updates its documents and publishes both atomically. The publication workflow runs it. It is not installed into the application.
 
+[scripts/obsolete-version.mjs](scripts/obsolete-version.mjs) prepares and publishes support-status changes, recalculates the latest supported release and removes catalogue download links. It verifies tag preservation and publishes only support-status files on main.
+
 </details>
 
 <details>
-<summary>Inside tests/ · Three files for skill maintainers</summary>
+<summary>Inside tests/ · Four files for skill maintainers</summary>
 
 [tests/audit.test.mjs](tests/audit.test.mjs) uses the tool's own specification in temporary folders to check inventory, assertion evidence, repeated failures and recovery. The suite also checks documentation links, PowerShell syntax, UTF-8 batch submissions and Windows-style TRX paths. With PowerShell 7 and OpenSpec 2.3.0 on PATH, run `node --test tests/audit.test.mjs` from the download root. The installer leaves this test file in the source repository.
 
 [tests/releases.test.mjs](tests/releases.test.mjs) checks the catalogue, semantic version order and preservation of documentation without download links for obsolete versions. Run `node --test tests/releases.test.mjs` from the repository root.
 
 [tests/publish.test.mjs](tests/publish.test.mjs) checks preparation, documentation preservation, duplicate rejection and atomic publication using temporary Git repositories. Run `node --test` for all repository checks.
+
+[tests/obsolete.test.mjs](tests/obsolete.test.mjs) checks replacements, latest-version recalculation, download withdrawal, tag and guide preservation, and rejection of concurrent changes.
 
 </details>
 

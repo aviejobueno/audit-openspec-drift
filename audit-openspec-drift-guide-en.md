@@ -6,14 +6,14 @@
 
 **Skill release — v1.0.1. Compatible with OpenSpec 2.3.0. The first audit uses `baseline-01`.**
 
-This guide describes v1.0.1. Before downloading, open the [current version catalogue](https://github.com/aviejobueno/audit-openspec-drift/blob/main/VERSIONS.md). It identifies the latest supported release, available downloads and documentation for every tag. Obsolete versions retain their guides for historical reference. If you maintain the skill, see [automated version publication](RELEASING.md).
+This guide describes v1.0.1. Before downloading, open the [current version catalogue](https://github.com/aviejobueno/audit-openspec-drift/blob/main/VERSIONS.md). It identifies the latest supported release, available downloads and documentation for every tag. Obsolete versions retain their guides for historical reference. If you maintain the skill, see [automated version publication](RELEASING.md). You can also [automate declaring a version obsolete](RELEASING.md#declare-a-version-obsolete) while retaining its tag and guides.
 
 Imagine a customer cancels a 10 a.m. appointment. The spec says the slot must be free immediately when there is no waiting list. The code marks the appointment as cancelled but leaves the time blocked. Another customer tries to book 10 a.m. and cannot. **That is the kind of drift this skill is designed to find.**
 
 - **Product or business analysis** — Start with [the customer outcome](#for-product), then go to [the findings](#read-the-findings). You can skip installation entirely.
 - **Running the audit** — Follow [steps 1 to 7](#1-open-the-application) in the application you want to review.
 - **Already installed** — Follow [the 18 steps to prepare and run the first audit](#prepare-the-installed-skill-for-its-first-historical-audit) or go to the [complete Copilot prompt](#phase-3-run-the-audit-with-github-copilot).
-- **Exploring the files** — Open the [repository map](#repository-map) to see all 26 files and which eight are installed.
+- **Exploring the files** — Open the [repository map](#repository-map) to see all 29 files and which eight are installed.
 - **Already started** — [Check progress](#6-check-progress), [resume](#resume-an-audit) or [solve a problem](#troubleshooting).
 
 ## For Product
@@ -717,7 +717,7 @@ For example, 650 verified scenarios, 45 confirmed mismatches, 35 suspected misma
 
 ## Repository map
 
-The [GitHub download](https://github.com/aviejobueno/audit-openspec-drift) contains **26 files**. Eight travel to your application. The other eighteen help people install, understand and maintain the skill. Your private audit reports appear later, in the application.
+The [GitHub download](https://github.com/aviejobueno/audit-openspec-drift) contains **29 files**. Eight travel to your application. The other twenty-one help people install, understand and maintain the skill. Your private audit reports appear later, in the application.
 
 <details>
 <summary>Show the full folder tree</summary>
@@ -735,6 +735,7 @@ audit-openspec-drift/
 ├── .gitignore
 ├── .github/
 │   ├── workflows/
+│   │   ├── obsolete-version.yml
 │   │   └── publish-version.yml
 │   └── skills/
 │       └── audit-openspec-drift/
@@ -749,10 +750,12 @@ audit-openspec-drift/
 │               ├── plan.mjs
 │               └── reports.mjs
 ├── scripts/
+│   ├── obsolete-version.mjs
 │   ├── publish-version.mjs
 │   └── update-versions.mjs
 ├── tests/
 │   ├── audit.test.mjs
+│   ├── obsolete.test.mjs
 │   ├── publish.test.mjs
 │   └── releases.test.mjs
 └── openspec/
@@ -807,6 +810,8 @@ The `.md` files are instructions people and Copilot can read. The `.mjs` files a
 
 [.github/workflows/publish-version.yml](.github/workflows/publish-version.yml) validates the repository on Windows and provides manual publication for an exact version from Actions. Dry runs do not publish. It uses the built-in GitHub token to push main and the tag together.
 
+[.github/workflows/obsolete-version.yml](.github/workflows/obsolete-version.yml) validates and publishes support-status changes on main with an optional dry run. It shares the publisher queue and preserves all tags.
+
 </details>
 
 <details>
@@ -816,16 +821,20 @@ The `.md` files are instructions people and Copilot can read. The `.mjs` files a
 
 [scripts/publish-version.mjs](scripts/publish-version.mjs) prepares one release commit and tag, updates its documents and publishes both atomically. The publication workflow runs it. It is not installed into the application.
 
+[scripts/obsolete-version.mjs](scripts/obsolete-version.mjs) prepares and publishes support-status changes, recalculates the latest supported release and removes catalogue download links. It verifies tag preservation and publishes only support-status files on main.
+
 </details>
 
 <details>
-<summary>Inside tests/ · Three files for skill maintainers</summary>
+<summary>Inside tests/ · Four files for skill maintainers</summary>
 
 [tests/audit.test.mjs](tests/audit.test.mjs) uses the tool's own specification in temporary folders to check inventory, assertion evidence, repeated failures and recovery. The suite also checks documentation links, PowerShell syntax, UTF-8 batch submissions and Windows-style TRX paths. With PowerShell 7 and OpenSpec 2.3.0 on PATH, run `node --test tests/audit.test.mjs` from the download root. The installer leaves this test file in the source repository.
 
 [tests/releases.test.mjs](tests/releases.test.mjs) checks the catalogue, semantic version order and preservation of documentation without download links for obsolete versions. Run `node --test tests/releases.test.mjs` from the repository root.
 
 [tests/publish.test.mjs](tests/publish.test.mjs) checks preparation, documentation preservation, duplicate rejection and atomic publication using temporary Git repositories. Run `node --test` for all repository checks.
+
+[tests/obsolete.test.mjs](tests/obsolete.test.mjs) checks replacements, latest-version recalculation, download withdrawal, tag and guide preservation, and rejection of concurrent changes.
 
 </details>
 

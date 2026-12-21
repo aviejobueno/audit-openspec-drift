@@ -21,6 +21,8 @@ function clean(root) {
   if (output(root,'branch','--show-current') !== 'main') throw Error('Run release preparation from main.');
   if (output(root,'status','--porcelain','--untracked-files=all')) throw Error('The checkout must be clean.');
 }
+export { git as releaseGit, output as gitOutput, clean as requireCleanMain };
+
 const statePath = root => resolve(root,output(root,'rev-parse','--git-path','audit-release-state.json'));
 
 export function allowedVersions(tag) {

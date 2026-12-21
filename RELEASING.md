@@ -50,4 +50,26 @@ The same implementation is available for trusted local work. Start on a clean ma
 
 Set `RELEASE_VERSION` and `RELEASE_SUMMARY` in your environment, then run `node scripts/publish-version.mjs prepare`. This modifies the current release files, creates a local commit and tag, and records the preparation state inside the Git directory. Run `node scripts/update-versions.mjs check`, `openspec validate --all --strict --json` and `node --test` before publishing. The explicit `node scripts/publish-version.mjs publish` command performs the atomic push. Local publication is intended for maintainers who run those validations themselves. The GitHub workflow performs them automatically.
 
-For an obsolete version, update its status, reason and supported replacement in releases.json, run the catalogue renderer and checks, then commit that support-status change on main. Keep its tag and documentation. See [Versions](VERSIONS.md) for the public archive limitations.
+For support-status changes, use [Declare a version obsolete](#declare-a-version-obsolete).
+
+## Declare a version obsolete
+
+Use [GitHub Actions → Declare version obsolete](https://github.com/aviejobueno/audit-openspec-drift/actions/workflows/obsolete-version.yml) to change support status. This workflow changes main only. It never creates, moves or deletes a version tag and never edits the documents inside existing tags.
+
+1. Select **Run workflow** on **main**.
+2. Enter **version**, the exact supported tag to declare obsolete.
+3. Enter **replacement**, a different existing supported version.
+4. Provide **reason**, a one-line English explanation that will appear in the public catalogue.
+5. Keep **dry_run** enabled to prepare and test the change without publishing. Inspect the **obsolete-preview** artifact.
+6. Run again with the same inputs and disable **dry_run** to publish. The workflow revalidates the current main revision, prepares a support-status commit, tests it and pushes that commit without pushing tags.
+7. Check VERSIONS.md and the README. The obsolete entry should retain its documentation links and lose its catalogue download link.
+
+The workflow requires a supported replacement. If the selected version was latest, it selects the highest version still supported for the latest banner. It updates existing obsolete notices that recommended the withdrawn version to recommend the chosen replacement, preserving their recorded reasons.
+
+If main's checked-out skill itself becomes obsolete, the README displays a warning directing readers to supported downloads and version-specific guides. The versioned documents remain available through their tags. Public Git history and tag source archives remain accessible as described in VERSIONS.md.
+
+Publication and obsolescence jobs share the same concurrency group. A concurrent change on main rejects the push. Existing tags are checked before publication and are never included in the push. Repository protections are respected and no personal access token is required.
+
+The automation rejects unknown tags, already obsolete versions, self replacements, obsolete replacements and missing reasons. It does not choose which release to withdraw for you. Installing this workflow does not declare any release obsolete and does not change the skill version.
+
+Local maintainers can set OBSOLETE_VERSION, REPLACEMENT_VERSION and OBSOLETE_REASON, run `node scripts/obsolete-version.mjs prepare`, review and validate the changes, then explicitly run `node scripts/obsolete-version.mjs publish`. The local preparation creates a commit but does not publish it. Use a clean main branch synchronized with origin/main.
