@@ -73,7 +73,7 @@ test('release pages can be prepared before a tag exists but validation requires 
   const data = structuredClone(current);
   const future = `v${Math.max(...current.versions.map(v => Number(v.tag.slice(1).split('.')[0])))+1}.0.0`;
   data.latest=future;
-  data.versions.push({...data.versions[0],tag:data.latest});
+  data.versions.push({...data.versions[0],tag:data.latest,status:'supported',replacement:null,reason:null});
   writeFileSync(join(clone,'releases.json'),JSON.stringify(data));
   writeFileSync(join(clone,'README.md'),readFileSync('README.md'));
   assert.equal(maintain(clone,'render'),data.latest);
