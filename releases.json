@@ -4,10 +4,10 @@
   "versions": [
     {
       "tag": "v1.0.0",
-      "status": "supported",
+      "status": "obsolete",
       "summary": "Initial release for historical OpenSpec drift audits with GitHub Copilot, Windows and OpenSpec 2.3.0.",
-      "replacement": null,
-      "reason": null
+      "replacement": "v1.0.1",
+      "reason": "Superseded by v1.0.1, which fixes Windows path resolution when comparing the project root with the OpenSpec root."
     },
     {
       "tag": "v1.0.1",
