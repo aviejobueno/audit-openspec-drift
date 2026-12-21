@@ -70,12 +70,13 @@ test('release pages can be prepared before a tag exists but validation requires 
   const clone = join(root,'checkout');
   const proc = spawnSync('git',['clone','--no-hardlinks',process.cwd(),clone],{encoding:'utf8'});
   assert.equal(proc.status,0,proc.stderr);
-  const data = copy();
-  data.latest='v9.0.0';
+  const data = structuredClone(current);
+  const future = `v${Math.max(...current.versions.map(v => Number(v.tag.slice(1).split('.')[0])))+1}.0.0`;
+  data.latest=future;
   data.versions.push({...data.versions[0],tag:data.latest});
   writeFileSync(join(clone,'releases.json'),JSON.stringify(data));
   writeFileSync(join(clone,'README.md'),readFileSync('README.md'));
   assert.equal(maintain(clone,'render'),data.latest);
-  assert.match(readFileSync(join(clone,'VERSIONS.md'),'utf8'),/Latest supported version — \[v9\.0\.0\]/);
-  assert.throws(() => maintain(clone,'check'),/Missing README.md in tag v9\.0\.0/);
+  assert.ok(readFileSync(join(clone,'VERSIONS.md'),'utf8').includes('Latest supported version — ['+future+']'));
+  assert.throws(() => maintain(clone,'check'),error => error.message.includes('Missing README.md in tag '+future));
 });

@@ -7,7 +7,11 @@ import { join, dirname } from 'node:path';
 import { allowedVersions, prepare, publish } from '../scripts/publish-version.mjs';
 
 const current = JSON.parse(readFileSync('releases.json','utf8'));
-const next = allowedVersions(current.latest)[1];
+const highest = current.versions.map(v => v.tag).sort((a,b) => {
+  const x=a.slice(1).split('.').map(Number), y=b.slice(1).split('.').map(Number);
+  return y[0]-x[0] || y[1]-x[1] || y[2]-x[2];
+})[0];
+const next = allowedVersions(highest)[1];
 function fixture(t) {
   const root = mkdtempSync(join(tmpdir(),'publish version '));
   t.after(() => rmSync(root,{recursive:true,force:true}));
