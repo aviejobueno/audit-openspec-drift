@@ -1,7 +1,5 @@
 # OpenSpec Drift Audit
 
-> Multiplatform support is under development. The [English draft](MULTIPLATFORM-DRAFT.md) and [Spanish draft](MULTIPLATFORM-DRAFT-es.md) describe the proposed installer and agent workflows; the released version and guides below remain the authoritative instructions until the new release is verified.
-
 **Find mismatches between the specs in `openspec/specs/` and the code that implements them.**
 
 <!-- release-status:start -->
@@ -18,7 +16,7 @@ Viewing a tagged snapshot? Check the [live version catalogue](https://github.com
 
 **Compatible with OpenSpec 2.3.0. The first audit uses `baseline-01`.**
 
-This [GitHub Copilot skill](.github/skills/audit-openspec-drift/SKILL.md) takes each current OpenSpec requirement and scenario, follows the relevant code and runs approved local tests to check the required effects. For each discrepancy, the report shows what the spec says, what the product does, where to look in the code and what evidence supports the finding.
+This [agent skill](.github/skills/audit-openspec-drift/SKILL.md) takes each current OpenSpec requirement and scenario, follows the relevant code and runs approved local tests to check the required effects. For each discrepancy, the report shows what the spec says, what the product does, where to look in the code and what evidence supports the finding.
 
 **A cancellation that leaves the slot blocked**
 
@@ -29,7 +27,7 @@ This [GitHub Copilot skill](.github/skills/audit-openspec-drift/SKILL.md) takes 
 
 That is a confirmed case of drift in this illustration. If the only test checks the word “Cancelled,” the team still needs to test the second booking.
 
-**First audit on Windows** · [Step-by-step guide in English](audit-openspec-drift-guide-en.md) · [Guía paso a paso en español](audit-openspec-drift-guide-es.md)
+**Multiplatform installation and first audit** · [Step-by-step guide in English](audit-openspec-drift-guide-en.md) · [Guía paso a paso en español](audit-openspec-drift-guide-es.md)
 
 ## Release versioning
 
@@ -96,6 +94,8 @@ An audit leaves the product, its specs and its configuration unchanged. **A comp
 
 ## Install the skill
 
+For Windows, macOS and Linux, follow the multiplatform steps in the [English guide](audit-openspec-drift-guide-en.md#multiplatform-installation-and-agent-setup) or [Spanish guide](audit-openspec-drift-guide-es.md#instalación-multiplataforma-y-preparación-de-agentes). They cover GitHub Copilot, Codex and Claude Code. The Windows/Copilot walkthrough below is also available. Python 3 is required for .NET TRX observations.
+
 The [full walkthrough](audit-openspec-drift-guide-en.md#1-open-the-application) explains each command and what you should see. The short version below assumes an existing OpenSpec 2.3.0 application, Windows, PowerShell 7, Git, Node.js 22.20.0 or later and GitHub Copilot in VS Code.
 
 > [!IMPORTANT]
@@ -137,6 +137,8 @@ Check for version `2.3.0` and the expected list of product areas. Investigate mi
 </details>
 
 ## Run an audit
+
+The installer and TRX reader have passed basic checks on Windows, macOS and Linux. A historical audit has been exercised with Codex on a synthetic project; interactive end-to-end checks with Copilot and Claude Code remain pending.
 
 In the application's VS Code window, open **Copilot Chat** in **Agent** mode. Use a session that can access your local files and terminal. For a first run, send this message once.
 
@@ -213,7 +215,7 @@ audit-openspec-drift/
 │           └── scripts/
 │               ├── audit.mjs
 │               ├── behavior.mjs
-│               ├── read-trx.ps1
+│               ├── read_trx.py
 │               ├── plan.mjs
 │               └── reports.mjs
 ├── scripts/
@@ -266,7 +268,7 @@ The `.md` files are instructions people and Copilot can read. The `.mjs` files a
 | [references/multitenant.md](.github/skills/audit-openspec-drift/references/multitenant.md) | Guides checks for applications shared by several organizations. It asks whether one organization could see or change another's data. |
 | [scripts/audit.mjs](.github/skills/audit-openspec-drift/scripts/audit.mjs) | Starts and resumes runs, saves accepted batches and answers progress requests. It prevents two processes from writing the same run at once. |
 | [scripts/behavior.mjs](.github/skills/audit-openspec-drift/scripts/behavior.mjs) | Runs approved tests, identifies cases and assertions and checks each verdict against the recorded results. |
-| [scripts/read-trx.ps1](.github/skills/audit-openspec-drift/scripts/read-trx.ps1) | Uses PowerShell 7 to read .NET VSTest reports and extract individual outcomes and failure lines without copying the entire log. |
+| [scripts/read_trx.py](.github/skills/audit-openspec-drift/scripts/read_trx.py) | Uses Python 3 to read .NET VSTest reports and extract individual outcomes and failure lines without copying the entire log. |
 | [scripts/plan.mjs](.github/skills/audit-openspec-drift/scripts/plan.mjs) | Finds specs, flags missing documents, groups scenarios and records the starting revision. This helps prevent mixing findings from different versions. |
 | [scripts/reports.mjs](.github/skills/audit-openspec-drift/scripts/reports.mjs) | Checks that every entry has a consistent result and builds the readable reports. An incomplete batch cannot count as finished. |
 

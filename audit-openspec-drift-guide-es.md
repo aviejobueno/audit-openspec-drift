@@ -1,6 +1,5 @@
 # Auditorías de deriva con OpenSpec en Windows
 
-> Las instrucciones de instalación multiplataforma y uso de agentes están en desarrollo en el [borrador en español](MULTIPLATFORM-DRAFT-es.md). Esta guía sigue describiendo el flujo publicado para Windows y Copilot hasta que se publique una versión multiplataforma verificada.
 
 [English](audit-openspec-drift-guide-en.md) · [Descripción del proyecto](README.md)
 
@@ -11,6 +10,84 @@
 > Versiones obsoletas. Consulta el [catálogo vigente](https://github.com/aviejobueno/audit-openspec-drift/blob/main/VERSIONS.md).
 > - **v1.0.0 está obsoleta.** Versión recomendada: **v1.0.1**. Motivo registrado: Superseded by v1.0.1, which fixes Windows path resolution when comparing the project root with the OpenSpec root.
 <!-- obsolete-notices:end -->
+
+## Instalación multiplataforma y preparación de agentes
+
+### Obtener una versión admitida
+
+Consulta [VERSIONS.md](VERSIONS.md) y elige una etiqueta admitida; no instales una versión obsoleta. Sustituye `RELEASE_TAG` por la etiqueta elegida (la versión actual es `v1.0.1`) y ejecuta estos comandos desde la carpeta donde guardas las descargas de herramientas:
+
+```sh
+git clone --branch RELEASE_TAG --single-branch https://github.com/aviejobueno/audit-openspec-drift.git audit-openspec-drift-release
+cd audit-openspec-drift-release
+```
+
+Git selecciona la etiqueta en estado detached HEAD, algo esperado porque representa una versión fija. Mantén la aplicación en su propia carpeta. Comprueba `node --version`, `python --version` en Windows o `python3 --version` en macOS/Linux, y `openspec --version`; el proyecto seleccionado debe usar OpenSpec 2.3.0. Python 3 es necesario para registrar observaciones TRX de .NET. También hacen falta acceso al agente y las herramientas de pruebas autorizadas del proyecto.
+
+| Agente | Ubicación dentro del proyecto |
+| --- | --- |
+| GitHub Copilot | `.github/skills/audit-openspec-drift/` |
+| Codex | `.agents/skills/audit-openspec-drift/` |
+| Claude Code | `.claude/skills/audit-openspec-drift/` |
+
+Desde la carpeta de la distribución correspondiente, usa uno de estos comandos y sustituye `PROJECT_PATH` por la ruta del proyecto. Si contiene espacios, escríbela entre comillas:
+
+```text
+node Install-Skill.mjs --project "PROJECT_PATH" --release RELEASE_TAG --agent copilot
+node Install-Skill.mjs --project "PROJECT_PATH" --release RELEASE_TAG --agent codex
+node Install-Skill.mjs --project "PROJECT_PATH" --release RELEASE_TAG --agent claude
+```
+
+Añade `--dry-run` para previsualizar o `--update` para sustituir una instalación existente. La versión indicada debe coincidir con los metadatos de la distribución. Si se usa un clon Git, debe coincidir con la etiqueta y los archivos administrados deben estar limpios. Abre una sesión nueva del agente tras la instalación.
+
+La auditoría histórica necesita OpenSpec 2.3.0, Node.js y Python 3 en el PATH para leer resultados TRX. Ejecutar las pruebas del producto exige también sus propias herramientas y dependencias. La instalación y el lector TRX han superado pruebas básicas en Windows, macOS y Linux. Se ha probado una auditoría histórica con Codex; la validación interactiva con Copilot y Claude Code sigue pendiente.
+
+### Preparación de cada agente
+
+- **Codex:** descubre las Skills del proyecto en `.agents/skills/`. Abre una sesión nueva y menciona `$audit-openspec-drift`. La cuenta necesita acceso a un modelo compatible con el CLI instalado.
+- **Claude Code:** descubre las Skills del proyecto en `.claude/skills/`. Comprueba la sesión con `claude auth status`; si es necesario, ejecuta `claude auth login` y completa el acceso con una cuenta autorizada. Reinicia Claude Code e invoca `/audit-openspec-drift`.
+- **GitHub Copilot:** puede descubrir las Skills del proyecto en `.github/skills/`. En VS Code, instala y habilita la extensión de GitHub Copilot, inicia sesión con una cuenta autorizada, abre el proyecto y selecciona el modo Agent en Copilot Chat. Abre un chat nuevo y selecciona `/audit-openspec-drift`.
+
+La detección de archivos, el acceso a la cuenta, los permisos del terminal y la interpretación del modelo deben comprobarse en una sesión real. Copiar correctamente los archivos no demuestra que la auditoría funcione.
+
+### Auditoría histórica: procedimiento previsto
+
+1. Abre un proyecto que contenga sus especificaciones actuales en `openspec/specs/` y el código implementado. Utiliza una cuenta y un entorno autorizados por la organización. El servicio del modelo puede procesar información fuera del equipo local.
+2. Comprueba que están disponibles OpenSpec 2.3.0, Node.js, Python 3 y las herramientas de pruebas del proyecto. Instala la misma versión verificada en la ubicación correspondiente al agente elegido y reinicia el agente.
+3. En una sesión con permiso para leer el proyecto y ejecutar comandos autorizados, solicita una auditoría histórica completa. Por ejemplo: «Usa la Skill audit-openspec-drift para auditar todos los requisitos y escenarios de openspec/specs/ frente al comportamiento implementado. Crea y ejecuta los lotes históricos, ejecuta las pruebas autorizadas, registra las evidencias y distingue las derivas confirmadas de la falta de evidencia. Guarda los informes en .audit-openspec-runs/.»
+4. Revisa el inventario y los hallazgos con los equipos de producto e ingeniería. Una referencia al código por sí sola no demuestra el comportamiento; las pruebas ausentes o insuficientes deben quedar reflejadas como falta de evidencia. Antes de cambiar una especificación para que coincida con el código, decidid qué comportamiento es el correcto.
+5. Si se interrumpe, abre una sesión nueva en el mismo proyecto y pide al agente que reanude la ejecución existente mediante su identificador. Conserva la carpeta de ejecución y utiliza la misma revisión del proyecto. Revisa el informe final y los lotes pendientes antes de dar la auditoría por completada.
+
+El agente puede pedir autorización para ejecutar comandos; aprueba solo los permitidos por las normas del proyecto.
+
+### Consultar y reanudar una ejecución
+
+Desde la raíz del proyecto, elige la ruta de la Skill del agente instalado. Los ejemplos usan Codex; sustituye `.agents` por `.github` para Copilot o por `.claude` para Claude Code. Sustituye `baseline-01` por el identificador real de la ejecución.
+
+PowerShell:
+
+```powershell
+$Controller = Join-Path (Get-Location) '.agents/skills/audit-openspec-drift/scripts/audit.mjs'
+node $Controller status --id baseline-01
+node $Controller resume --id baseline-01
+```
+
+Terminal de macOS o Linux:
+
+```sh
+CONTROLLER="$PWD/.agents/skills/audit-openspec-drift/scripts/audit.mjs"
+node "$CONTROLLER" status --id baseline-01
+node "$CONTROLLER" resume --id baseline-01
+```
+
+`status` muestra el progreso sin avanzar. `resume` devuelve la siguiente tarea; una persona o un agente aún debe revisarla y enviar el resultado. El comando no realiza la revisión por sí mismo. Consulta `summary.md`, `coverage.md` y `remediation.md` dentro de `.audit-openspec-runs/<run-id>/` y distingue entre haber clasificado todos los elementos y haber demostrado que el comportamiento cumple las especificaciones.
+
+### Archivos que intervienen
+
+El instalador copia el punto de entrada `SKILL.md`, las instrucciones de `references/` y los programas de `scripts/` en la carpeta del agente seleccionado. `audit.mjs` coordina la auditoría, `plan.mjs` inventaría las especificaciones, `behavior.mjs` gestiona las observaciones de pruebas, `read_trx.py` lee resultados de pruebas .NET y `reports.mjs` genera los informes. La carpeta de ejecución contiene el plan, los resultados guardados de los lotes, las evidencias y los informes Markdown; permanece en el proyecto auditado y puede contener información sensible. Sigue las normas de almacenamiento y conservación de tu organización.
+
+Referencias: [autenticación de Claude Code](https://code.claude.com/docs/en/authentication), [Skills de VS Code](https://code.visualstudio.com/docs/agent-customization/agent-skills), [Skills de Codex](https://developers.openai.com/codex/skills/).
+
 
 **Versión de la skill — v1.0.1. Compatible con OpenSpec 2.3.0. La primera auditoría utilizará `baseline-01`.**
 
@@ -186,7 +263,7 @@ git status --short
 └── scripts\
     ├── audit.mjs
     ├── behavior.mjs
-    ├── read-trx.ps1
+    ├── read_trx.py
     ├── reports.mjs
     └── plan.mjs
 ```
@@ -256,7 +333,7 @@ Revisa el proyecto de pruebas, su configuración y los pasos de compilación ant
 
 | Ejecutor | Qué necesita el proyecto |
 | --- | --- |
-| `dotnet` | Un [proyecto VSTest](https://learn.microsoft.com/en-us/dotnet/core/tools/dotnet-test-vstest) con los paquetes ya restaurados, un único marco de destino y una clase de pruebas con el mismo nombre que el archivo C#. El filtro de nombres puede incluir clases relacionadas. PowerShell 7 lee el informe TRX. Las ejecuciones nativas de [Microsoft.Testing.Platform](https://learn.microsoft.com/en-us/dotnet/core/testing/migrating-vstest-microsoft-testing-platform) quedan fuera de esta versión. |
+| `dotnet` | Un [proyecto VSTest](https://learn.microsoft.com/en-us/dotnet/core/tools/dotnet-test-vstest) con los paquetes ya restaurados, un único marco de destino y una clase de pruebas con el mismo nombre que el archivo C#. El filtro de nombres puede incluir clases relacionadas. Python 3 lee el informe TRX. Las ejecuciones nativas de [Microsoft.Testing.Platform](https://learn.microsoft.com/en-us/dotnet/core/testing/migrating-vstest-microsoft-testing-platform) quedan fuera de esta versión. |
 | `angular` | Un espacio de trabajo cuyo [ejecutor local de Angular CLI](https://angular.dev/cli/test) utilice Vitest y pueda generar resultados JSON del archivo de pruebas seleccionado. |
 | `vitest` | Un proyecto que ya ejecute directamente [Vitest con informes JSON](https://vitest.dev/guide/reporters). |
 
@@ -516,12 +593,12 @@ Busca `Installed audit-openspec-drift` y la ruta prevista. El instalador comprue
 Get-ChildItem -LiteralPath $Skill -File -Recurse | Select-Object -ExpandProperty FullName
 node (Join-Path $Skill 'scripts\audit.mjs') --version
 Test-Path -LiteralPath (Join-Path $Skill 'scripts\behavior.mjs') -PathType Leaf
-Test-Path -LiteralPath (Join-Path $Skill 'scripts\read-trx.ps1') -PathType Leaf
+Test-Path -LiteralPath (Join-Path $Skill 'scripts\read_trx.py') -PathType Leaf
 @(Get-ChildItem -LiteralPath $Skill -File -Recurse).Count
 git status --short
 ```
 
-Deberías ver `audit-openspec-drift v1.0.1`, `True`, `True` y ocho archivos gestionados. El recuento puede ser mayor si hay archivos propios. `behavior.mjs` captura resultados y comprueba evidencias. `read-trx.ps1` extrae el resultado de cada prueba .NET con VSTest. Compara la lista con el [árbol de archivos instalados](#3-instala-la-skill-en-la-aplicación). Revisa los cambios en Git y haz el commit mediante el procedimiento habitual del equipo si versionáis las skills, antes de registrar la revisión de la aplicación.
+Deberías ver `audit-openspec-drift v1.0.1`, `True`, `True` y ocho archivos gestionados. El recuento puede ser mayor si hay archivos propios. `behavior.mjs` captura resultados y comprueba evidencias. `read_trx.py` extrae el resultado de cada prueba .NET con VSTest. Compara la lista con el [árbol de archivos instalados](#3-instala-la-skill-en-la-aplicación). Revisa los cambios en Git y haz el commit mediante el procedimiento habitual del equipo si versionáis las skills, antes de registrar la revisión de la aplicación.
 
 ### Fase 2. Prepara la nueva auditoría
 
@@ -755,7 +832,7 @@ audit-openspec-drift/
 │           └── scripts/
 │               ├── audit.mjs
 │               ├── behavior.mjs
-│               ├── read-trx.ps1
+│               ├── read_trx.py
 │               ├── plan.mjs
 │               └── reports.mjs
 ├── scripts/
@@ -808,7 +885,7 @@ Los archivos `.md` contienen instrucciones que pueden leer tanto las personas co
 | [references/multitenant.md](.github/skills/audit-openspec-drift/references/multitenant.md) | Orienta las comprobaciones en aplicaciones que comparten varias organizaciones. Ayuda a revisar si una organización podría ver o modificar los datos de otra. |
 | [scripts/audit.mjs](.github/skills/audit-openspec-drift/scripts/audit.mjs) | Inicia y reanuda auditorías, guarda los lotes aceptados y consulta el progreso. Evita que dos procesos escriban a la vez en la misma ejecución. |
 | [scripts/behavior.mjs](.github/skills/audit-openspec-drift/scripts/behavior.mjs) | Ejecuta pruebas autorizadas, identifica los casos y las aserciones y contrasta cada veredicto con los resultados guardados. |
-| [scripts/read-trx.ps1](.github/skills/audit-openspec-drift/scripts/read-trx.ps1) | PowerShell 7 lee el informe de VSTest para .NET y extrae el resultado de cada caso y la línea del fallo sin copiar el registro completo. |
+| [scripts/read_trx.py](.github/skills/audit-openspec-drift/scripts/read_trx.py) | Python 3 lee el informe de VSTest para .NET y extrae el resultado de cada caso y la línea del fallo sin copiar el registro completo. |
 | [scripts/plan.mjs](.github/skills/audit-openspec-drift/scripts/plan.mjs) | Localiza las especificaciones, avisa si faltan documentos, agrupa los escenarios y registra la versión de partida. Así se evita mezclar resultados de versiones distintas. |
 | [scripts/reports.mjs](.github/skills/audit-openspec-drift/scripts/reports.mjs) | Comprueba que cada entrada tenga un resultado coherente y genera los informes de lectura. Esto impide que un lote incompleto se dé por terminado. |
 
