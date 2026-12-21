@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "latest": "v1.1.1",
+  "latest": "v1.1.2",
   "versions": [
     {
       "tag": "v1.0.0",
@@ -27,6 +27,13 @@
       "tag": "v1.1.1",
       "status": "supported",
       "summary": "Correct the repository file map in versioned documentation.",
+      "replacement": null,
+      "reason": null
+    },
+    {
+      "tag": "v1.1.2",
+      "status": "supported",
+      "summary": "Complete historical audit guidance for Copilot, Codex and Claude Code.",
       "replacement": null,
       "reason": null
     }
