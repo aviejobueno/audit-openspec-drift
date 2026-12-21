@@ -28,5 +28,8 @@ jobs:
           python-version: '3.12'
       - name: Test agent installation paths
         run: node --test tests/multiplatform.test.mjs
+      - name: Test legacy PowerShell installer
+        if: runner.os == 'Windows'
+        run: node --test --test-name-pattern="installer requires" tests/audit.test.mjs
       - name: Test TRX reader
         run: python tests/test_trx_reader.py

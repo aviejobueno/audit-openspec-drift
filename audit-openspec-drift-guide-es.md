@@ -1,5 +1,7 @@
 # Auditorías de deriva con OpenSpec en Windows
 
+> Las instrucciones de instalación multiplataforma y uso de agentes están en desarrollo en el [borrador en español](MULTIPLATFORM-DRAFT-es.md). Esta guía sigue describiendo el flujo publicado para Windows y Copilot hasta que se publique una versión multiplataforma verificada.
+
 [English](audit-openspec-drift-guide-en.md) · [Descripción del proyecto](README.md)
 
 **El objetivo es encontrar dónde el código implementado se aparta de las especificaciones de `openspec/specs/`.** En esta guía revisarás la carpeta completa frente a la versión de la aplicación que tienes abierta. Después podrás seguir cada desajuste hasta la regla y el código implicados.

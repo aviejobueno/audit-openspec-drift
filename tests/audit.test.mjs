@@ -379,6 +379,7 @@ test('installer requires the selected release and a clean matching tag', t => {
   const archive = install(selectedRelease);
   assert.equal(archive.status,0,archive.stderr);
   assert.ok(archive.stdout.includes('Installed audit-openspec-drift ' + selectedRelease));
+  assert.ok(existsSync(join(app,'.github/skills/audit-openspec-drift/scripts/read_trx.py')));
   git('init','-q');
   git('add','.');
   git('-c','user.name=Release QA','-c','user.email=qa@localhost','commit','-qm','Initial release');

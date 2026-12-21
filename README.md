@@ -1,5 +1,7 @@
 # OpenSpec Drift Audit
 
+> Multiplatform support is under development. The [English draft](MULTIPLATFORM-DRAFT.md) and [Spanish draft](MULTIPLATFORM-DRAFT-es.md) describe the proposed installer and agent workflows; the released version and guides below remain the authoritative instructions until the new release is verified.
+
 **Find mismatches between the specs in `openspec/specs/` and the code that implements them.**
 
 <!-- release-status:start -->
