@@ -8,6 +8,9 @@
 Viewing a tagged snapshot? Check the [live version catalogue](https://github.com/aviejobueno/audit-openspec-drift/blob/main/VERSIONS.md) for the latest supported release and any obsolete versions.
 <!-- release-status:end -->
 
+> [!WARNING]
+> **v1.0.0 is obsolete** because of a Windows path resolution defect. Install **v1.0.1**, which fixes the defect. Check the [live version catalogue](https://github.com/aviejobueno/audit-openspec-drift/blob/main/VERSIONS.md) for current version status.
+
 **Compatible with OpenSpec 2.3.0. The first audit uses `baseline-01`.**
 
 This [GitHub Copilot skill](.github/skills/audit-openspec-drift/SKILL.md) takes each current OpenSpec requirement and scenario, follows the relevant code and runs approved local tests to check the required effects. For each discrepancy, the report shows what the spec says, what the product does, where to look in the code and what evidence supports the finding.

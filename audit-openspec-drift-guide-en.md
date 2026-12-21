@@ -4,6 +4,9 @@
 
 **Find where the implemented code disagrees with the specs in `openspec/specs/`.** This guide shows how to review the whole folder against the version of the application you have open, then trace each discrepancy back to the rule and the code involved.
 
+> [!WARNING]
+> **v1.0.0 is obsolete** because of a Windows path resolution defect. Install **v1.0.1**, which fixes the defect. Check the [live version catalogue](https://github.com/aviejobueno/audit-openspec-drift/blob/main/VERSIONS.md) for current version status.
+
 **Skill release — v1.0.1. Compatible with OpenSpec 2.3.0. The first audit uses `baseline-01`.**
 
 This guide describes v1.0.1. Before downloading, open the [current version catalogue](https://github.com/aviejobueno/audit-openspec-drift/blob/main/VERSIONS.md). It identifies the latest supported release, available downloads and documentation for every tag. Obsolete versions retain their guides for historical reference. If you maintain the skill, see [automated version publication](RELEASING.md). You can also [automate declaring a version obsolete](RELEASING.md#declare-a-version-obsolete) while retaining its tag and guides.

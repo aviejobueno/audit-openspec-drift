@@ -4,6 +4,9 @@
 
 **El objetivo es encontrar dónde el código implementado se aparta de las especificaciones de `openspec/specs/`.** En esta guía revisarás la carpeta completa frente a la versión de la aplicación que tienes abierta. Después podrás seguir cada desajuste hasta la regla y el código implicados.
 
+> [!WARNING]
+> **v1.0.0 está obsoleta** por un fallo de resolución de rutas en Windows. Instala **v1.0.1**, que corrige ese fallo. Consulta el [catálogo vigente](https://github.com/aviejobueno/audit-openspec-drift/blob/main/VERSIONS.md) para comprobar el estado de las versiones.
+
 **Versión de la skill — v1.0.1. Compatible con OpenSpec 2.3.0. La primera auditoría utilizará `baseline-01`.**
 
 Esta guía describe v1.0.1. Antes de descargar, consulta el [catálogo vigente de versiones](https://github.com/aviejobueno/audit-openspec-drift/blob/main/VERSIONS.md). Allí verás la última versión admitida, las descargas permitidas y la documentación de cada etiqueta. Una versión obsoleta conserva sus guías para consulta histórica. Si mantienes la skill, consulta [la publicación automática de versiones](RELEASING.md). También puedes [automatizar la declaración de una versión obsoleta](RELEASING.md#declare-a-version-obsolete) conservando su etiqueta y sus guías.
