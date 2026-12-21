@@ -21,6 +21,8 @@ That is a confirmed case of drift in this illustration. If the only test checks 
 | --- | --- |
 | Understand what to ask before an audit | [For Product](audit-openspec-drift-guide-en.md#for-product) · [Para Producto](audit-openspec-drift-guide-es.md#para-producto) |
 | Install the skill and run it with my team | [First installation](audit-openspec-drift-guide-en.md#1-open-the-application) · [Primera instalación](audit-openspec-drift-guide-es.md#1-abre-la-aplicación) |
+| Update an installed skill and run a new audit | [Update walkthrough in English](audit-openspec-drift-guide-en.md#update-the-skill-and-run-a-new-historical-audit) · [Actualización paso a paso en español](audit-openspec-drift-guide-es.md#actualiza-la-skill-y-ejecuta-una-nueva-auditoría-histórica) |
+| Copy the full Copilot audit prompt | [Full prompt in English](audit-openspec-drift-guide-en.md#phase-3-run-the-audit-with-github-copilot) · [Prompt completo en español](audit-openspec-drift-guide-es.md#fase-3-ejecuta-la-auditoría-con-github-copilot) |
 | Understand a report I received | [Read the findings](audit-openspec-drift-guide-en.md#read-the-findings) · [Interpretar los resultados](audit-openspec-drift-guide-es.md#interpretar-los-resultados) |
 | Continue after an interruption | [Resume an audit](audit-openspec-drift-guide-en.md#resume-an-audit) · [Reanudar una auditoría](audit-openspec-drift-guide-es.md#reanudar-una-auditoría) |
 | Find out what each file does | [Repository map](#repository-map) · [Mapa del repositorio](audit-openspec-drift-guide-es.md#mapa-del-repositorio) |
@@ -279,6 +281,10 @@ The action should appear under `lifecycle.before` without a `lifecycleError`. It
 </details>
 
 ## Update the skill
+
+Follow the 18-step update and audit walkthrough in [English](audit-openspec-drift-guide-en.md#update-the-skill-and-run-a-new-historical-audit) or [Spanish](audit-openspec-drift-guide-es.md#actualiza-la-skill-y-ejecuta-una-nueva-auditoría-histórica). It covers preserving earlier runs, updating the installed files and starting a new historical audit.
+
+Already updated? Copy the complete GitHub Copilot prompt in [English](audit-openspec-drift-guide-en.md#phase-3-run-the-audit-with-github-copilot) or [Spanish](audit-openspec-drift-guide-es.md#fase-3-ejecuta-la-auditoría-con-github-copilot).
 
 <details>
 <summary>Update an existing installation without losing track of earlier audits</summary>
