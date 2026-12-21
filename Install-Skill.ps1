@@ -4,6 +4,9 @@ param(
     [Parameter(Mandatory)]
     [ValidateNotNullOrEmpty()]
     [string] $ProjectPath,
+    [Parameter(Mandatory)]
+    [ValidatePattern('^v[0-9]+\.[0-9]+\.[0-9]+$')]
+    [string] $Release,
     [switch] $Update
 )
 
@@ -17,6 +20,11 @@ if (-not (Test-Path -LiteralPath (Join-Path $root 'openspec') -PathType Containe
 $skill = 'audit-openspec-drift'
 $source = Join-Path $PSScriptRoot ".github/skills/$skill"
 $destination = Join-Path $root ".github/skills/$skill"
+$version = [regex]::Match([IO.File]::ReadAllText((Join-Path $source 'SKILL.md')), '(?m)^  version: "(\d+\.\d+\.\d+)"\s*$').Groups[1].Value
+if (!$version) { throw 'Missing semantic release version in SKILL.md metadata.' }
+if ($Release -cne "v$version") {
+    throw "Release mismatch. Requested $Release but the source contains v$version. Select the matching tag or release archive."
+}
 if ($source -eq $destination) {
     throw 'This checkout already contains the skill. Select the target application repository.'
 }
@@ -30,6 +38,22 @@ $files = @(
     'scripts/reports.mjs'
     'scripts/plan.mjs'
 )
+
+# A Git checkout must match the requested release tag exactly.
+# Release archives have no .git entry and use the metadata check above.
+if (Test-Path -LiteralPath (Join-Path $PSScriptRoot '.git')) {
+    $tagCommit = & git -C $PSScriptRoot rev-parse --verify "refs/tags/${Release}^{commit}" 2>$null
+    if ($LASTEXITCODE -ne 0) { throw "Missing release tag $Release in the source checkout." }
+    $headCommit = & git -C $PSScriptRoot rev-parse HEAD
+    if ($LASTEXITCODE -ne 0 -or $headCommit -cne $tagCommit) {
+        throw "The source checkout must be at release tag $Release."
+    }
+    $managedPaths = @($files | ForEach-Object { ".github/skills/$skill/$_" })
+    $changes = & git -C $PSScriptRoot status --porcelain -- 'Install-Skill.ps1' @managedPaths
+    if ($LASTEXITCODE -ne 0 -or $changes) {
+        throw 'The source release has modified managed files. Use a clean release checkout.'
+    }
+}
 
 function Test-SkillDestination {
     param([string] $Path)
@@ -54,36 +78,12 @@ foreach ($file in $files) {
     Test-SkillDestination (Join-Path $destination $file)
 }
 
-# Retire only unmodified files from the original release on an explicit update.
-# Existing audit runs are private and stay in their original directory.
-$retired = @{
-    'references/historica.md' = 'e3e011681f29af60c38b67f47ccb2efc250e74afc18d7f484e0ec9190440cfd6'
-    'scripts/auditoria.mjs'   = '18352cf7eb6b055724e7ac474dfcf1ae0e195311bb674d2e01fc635d210fc03f'
-    'scripts/informes.mjs'    = '7ad1477ef6b66abb28bd6578f81b321e44384ae01b00a7dbd5e4412dc83023ae'
-}
-$obsolete = @()
-if ($Update) {
-    foreach ($file in $retired.Keys) {
-        $path = Join-Path $destination $file
-        Test-SkillDestination $path
-        if (Test-Path -LiteralPath $path) {
-            if ((Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash -ne $retired[$file]) {
-                throw "Preserve your custom file outside the skill directory before updating. Check $path"
-            }
-            $obsolete += $path
-        }
-    }
-}
-
 if ($PSCmdlet.ShouldProcess($destination, 'Install the OpenSpec drift audit skill')) {
     foreach ($file in $files) {
         $target = Join-Path $destination $file
         [void] [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($target))
         [IO.File]::Copy((Join-Path $source $file), $target, $Update.IsPresent)
     }
-    foreach ($path in $obsolete) {
-        Remove-Item -LiteralPath $path
-    }
-    Write-Output "Installed $skill in $destination"
+    Write-Output "Installed $skill v$version in $destination"
     Write-Output 'OpenSpec configuration and product specifications were left unchanged.'
 }

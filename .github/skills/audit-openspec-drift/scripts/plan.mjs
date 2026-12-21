@@ -4,6 +4,11 @@ import { createHash, randomUUID } from 'node:crypto';
 import { existsSync, lstatSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
 
+// The installed skill entry point is the source of the release version.
+export const skillVersion = readFileSync(new URL('../SKILL.md', import.meta.url), 'utf8')
+  .match(/^  version: "(\d+\.\d+\.\d+)"\s*$/m)?.[1];
+if (!skillVersion) throw Error('Missing semantic release version in SKILL.md metadata.');
+
 export const runsDirectory = '.audit-openspec-runs';
 const stdio = { encoding:'utf8', maxBuffer:64*1024*1024, timeout:120000, windowsHide:true };
 function cli(args, allowFailure = false) {
@@ -364,7 +369,7 @@ export function createPlan(id, batchSize, store) {
   }
   batches.push({id:'final-review', capability:'Cross-capability review', entries:[]});
   const plan = {
-    format:4, id, runToken:randomUUID(), createdAt:new Date().toISOString(), version:'2.3.0', project, specRoot,
+    format:1, skillVersion, id, runToken:randomUUID(), createdAt:new Date().toISOString(), version:'2.3.0', project, specRoot,
     store, batchSize, baseline:initial, activeChanges, archivedChanges, warnings:[...warnings],
     capabilities:docs.filter(doc => doc.canonical).length, documents:docs.length, requirements, scenarios, batches
   };

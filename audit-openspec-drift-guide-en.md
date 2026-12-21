@@ -4,11 +4,13 @@
 
 **Find where the implemented code disagrees with the specs in `openspec/specs/`.** This guide shows how to review the whole folder against the version of the application you have open, then trace each discrepancy back to the rule and the code involved.
 
+**Initial skill release — v1.0.0. Compatible with OpenSpec 2.3.0. The first audit uses `baseline-01`.**
+
 Imagine a customer cancels a 10 a.m. appointment. The spec says the slot must be free immediately when there is no waiting list. The code marks the appointment as cancelled but leaves the time blocked. Another customer tries to book 10 a.m. and cannot. **That is the kind of drift this skill is designed to find.**
 
 - **Product or business analysis** — Start with [the customer outcome](#for-product), then go to [the findings](#read-the-findings). You can skip installation entirely.
 - **Running the audit** — Follow [steps 1 to 7](#1-open-the-application) in the application you want to review.
-- **Already installed** — Follow [the 18 steps to update and run a new audit](#update-the-skill-and-run-a-new-historical-audit) or go to the [complete Copilot prompt](#phase-3-run-the-audit-with-github-copilot).
+- **Already installed** — Follow [the 18 steps to prepare and run the first audit](#prepare-the-installed-skill-for-its-first-historical-audit) or go to the [complete Copilot prompt](#phase-3-run-the-audit-with-github-copilot).
 - **Exploring the files** — Open the [repository map](#repository-map) to see all 18 files and which eight are installed.
 - **Already started** — [Check progress](#6-check-progress), [resume](#resume-an-audit) or [solve a problem](#troubleshooting).
 
@@ -42,6 +44,18 @@ A **historical audit** compares the current specs with the code across the whole
 The audit uses past changes to explain decisions. An old rule may have been replaced. A difference found today does not establish when it began or whether an OpenSpec upgrade caused it. That would require comparing earlier evidence.
 
 **Your next step** is to ask the reviewer for `summary.md` and `remediation.md` through an approved internal channel. Go straight to [Read the findings](#read-the-findings).
+
+## Select the skill release
+
+[Download v1.0.0 ZIP](https://github.com/aviejobueno/audit-openspec-drift/archive/refs/tags/v1.0.0.zip) · [Browse v1.0.0 source](https://github.com/aviejobueno/audit-openspec-drift/tree/v1.0.0)
+
+**v1.0.0 is the initial release.** Download or clone the `v1.0.0` tag. The commands below set `$Release` explicitly and the installer requires `-Release $Release`. It verifies the source version before copying files. For Git clones, HEAD must match that tag and the managed source files must be clean. A tag checkout uses detached HEAD state. This is expected. Use `main` for development work.
+
+The version follows `MAJOR.MINOR.PATCH`. Large changes increase `MAJOR` and reset the other numbers. Improvements and other behavior changes increase `MINOR` and reset `PATCH`. Bug fixes increase `PATCH`. Published release tags are immutable. Read the [release versioning policy](README.md#release-versioning) before selecting a future release.
+
+`v1.0.0` identifies the skill, `2.3.0` identifies OpenSpec, `format: 1` identifies the audit plan schema and `baseline-01` names the first audit. The controller's `--version` command and the plan's `skillVersion` field identify the skill used. Audit IDs do not change the skill release.
+
+For a ZIP download, select the `v1.0.0` tag on GitHub and download its archive. Extract it and set `$Source` to the extracted folder containing `Install-Skill.ps1`. Set `$Release = 'v1.0.0'` and follow the installer steps, omitting the Git commands for the source download. The installer uses the same release check for a clone and an archive.
 
 ## Before installation
 
@@ -107,14 +121,16 @@ If the version still differs, run `Get-Command openspec -All` to see which copy 
 In **PowerShell**, run the following from the application root. `$Source` is the download folder under your Windows profile. `$Installer` is the file you will run in step 3.
 
 ```powershell
+$Release = 'v1.0.0'
 $Source = Join-Path $HOME 'src\audit-openspec-drift'
 $Installer = Join-Path $Source 'Install-Skill.ps1'
-git clone --branch main https://github.com/aviejobueno/audit-openspec-drift.git $Source
+git clone --branch $Release --single-branch https://github.com/aviejobueno/audit-openspec-drift.git $Source
 git -C $Source remote get-url origin
+git -C $Source describe --tags --exact-match HEAD
 git -C $Source rev-parse HEAD
 ```
 
-**Check the source.** The address should point to [aviejobueno/audit-openspec-drift](https://github.com/aviejobueno/audit-openspec-drift). The last line is the commit ID, a reference to the exact version you downloaded. Keep it with your audit notes. Review the [installer](Install-Skill.ps1) and [skill files](.github/skills/audit-openspec-drift/) before running them.
+**Check the source.** The address should point to [aviejobueno/audit-openspec-drift](https://github.com/aviejobueno/audit-openspec-drift). The last line is the commit ID for the selected tag. Keep it with your audit notes. Review the [installer](Install-Skill.ps1) and [skill files](.github/skills/audit-openspec-drift/) before running them.
 
 <details>
 <summary>The download folder already exists</summary>
@@ -127,12 +143,12 @@ If it contains a trusted copy, skip the `git clone` line and run the two checks 
 
 **Why preview the installation?** A preview lets you catch a wrong destination before any file is copied.
 
-If the skill is already installed, follow [the update walkthrough](#update-the-skill-and-run-a-new-historical-audit).
+If the skill is already installed, follow [the update walkthrough](#prepare-the-installed-skill-for-its-first-historical-audit).
 
 **PowerShell · Preview**
 
 ```powershell
-& $Installer -ProjectPath $Project -WhatIf
+& $Installer -ProjectPath $Project -Release $Release -WhatIf
 ```
 
 Look for a path ending in `.github\skills\audit-openspec-drift` **inside the application**. If the path is wrong, stop and repeat step 1.
@@ -140,7 +156,7 @@ Look for a path ending in `.github\skills\audit-openspec-drift` **inside the app
 **PowerShell · Install and check**
 
 ```powershell
-& $Installer -ProjectPath $Project
+& $Installer -ProjectPath $Project -Release $Release
 $Skill = Join-Path $Project '.github\skills\audit-openspec-drift'
 Get-ChildItem -LiteralPath $Skill -File -Recurse | Select-Object -ExpandProperty FullName
 git status --short
@@ -304,7 +320,7 @@ and continue through the final review. Keep the reports in English.
 Return the report paths and any coverage gaps.
 ```
 
-The last unfinished batch may repeat. The saved ones remain intact. If the code or specs changed, choose a new ID such as `baseline-02` for the new version. To finish the earlier review, use its original files and revision. Never edit the plan to bypass the check.
+The last unfinished batch may repeat. The saved ones remain intact. If the code or specs changed, choose a different unused ID for the changed revision. To continue an interrupted run, use its files and recorded revision. Never edit the plan to bypass the check.
 
 ## 7. Confirm that the review finished
 
@@ -400,9 +416,9 @@ These files live in the application, under `.audit-openspec-runs\<run-id>\`. Rep
 
 </details>
 
-## Update the skill and run a new historical audit
+## Prepare the installed skill for its first historical audit
 
-Start here if the skill is already installed. This route keeps your earlier reports and uses `baseline-02` for a new review. If you have already updated, start with [preparing the audit](#phase-2-prepare-the-new-audit), then use the [complete Copilot prompt](#phase-3-run-the-audit-with-github-copilot).
+Start here if the skill is already installed. This route prepares v1.0.0 for the first audit, identified by `baseline-01`. If your installation is already prepared, start with [preparing the audit](#phase-2-prepare-the-new-audit), then use the [complete Copilot prompt](#phase-3-run-the-audit-with-github-copilot).
 
 ### Phase 1. Update the installed skill
 
@@ -424,27 +440,18 @@ openspec --version
 
 Look for the application path, two `True` values, PowerShell 7 or later, Node.js 22.20.0 or later, Git and OpenSpec **2.3.0**. If the root or installed skill is missing, check the selected folder or follow the [first installation](#1-open-the-application). You can leave `openspec/config.yaml` unchanged. There is no need to run `openspec init` again.
 
-**3. Preserve previous reviews and customizations.** Check existing run names and local changes.
+**3. Review customizations.** Check the installed files before replacing them.
 
 ```powershell
-$Runs = Join-Path $Project '.audit-openspec-runs'
-if (Test-Path -LiteralPath $Runs) {
-    Get-ChildItem -LiteralPath $Runs -Directory | Select-Object -ExpandProperty Name
-}
 git status --short -- .github/skills/audit-openspec-drift
 ```
 
-Keep the complete audit folders. Finish active reviews with the original controller and project revision before updating. Save any skill customizations separately, including edits already committed or ignored by Git. The installer replaces the managed files.
+Save any skill customizations you want to retain separately. The installer replaces the eight managed files when using `-Update`. The initial release is v1.0.0 and uses plan format 1.
 
-| Earlier review | What the updated controller supports |
-| --- | --- |
-| English plans in formats 2 and 3 | Status and report reconstruction. Finish unfinished reviews with their original controller and revision. |
-| Original Spanish controller | Keep its original folder and use the matching version. |
-| New format 4 review | Use a fresh ID. Keep execution evidence with the plan and saved batches. |
-
-**4. Download the latest skill.** `$Source` holds the public repository, outside your application. Adjust this path if your download is elsewhere. Git commands with `-C $Source` operate on that download.
+**4. Download skill release v1.0.0.** `$Source` holds the public repository, outside your application. Adjust this path if your download is elsewhere. Git commands with `-C $Source` operate on that download.
 
 ```powershell
+$Release = 'v1.0.0'
 $Source = Join-Path $HOME 'src\audit-openspec-drift'
 $Source
 Test-Path -LiteralPath $Source
@@ -453,32 +460,35 @@ Test-Path -LiteralPath $Source
 If the result is `False`, clone the repository. If it is `True`, skip the next command.
 
 ```powershell
-git clone --branch main https://github.com/aviejobueno/audit-openspec-drift.git $Source
+git clone --branch $Release --single-branch https://github.com/aviejobueno/audit-openspec-drift.git $Source
 ```
 
 Check the source before running the installer.
 
 ```powershell
 git -C $Source remote get-url origin
-git -C $Source branch --show-current
+git -C $Source describe --tags --exact-match HEAD
 git -C $Source status --short
 ```
 
-Expect the [aviejobueno/audit-openspec-drift repository](https://github.com/aviejobueno/audit-openspec-drift), branch `main` and no local changes. If a command fails, the folder is a ZIP extraction, or it contains another project or local edits, choose a new unused `$Source` path and repeat step 4, preserving the existing folder.
+Expect the [aviejobueno/audit-openspec-drift repository](https://github.com/aviejobueno/audit-openspec-drift), tag `v1.0.0` and no local changes. If a command fails, the folder is a ZIP extraction, or it contains another project or local edits, choose a new unused `$Source` path and repeat step 4, preserving the existing folder.
 
 ```powershell
-git -C $Source pull --ff-only origin main
-if ($LASTEXITCODE -ne 0) { throw 'Update failed. Check the source checkout.' }
+git -C $Source fetch origin tag $Release --no-tags
+if ($LASTEXITCODE -ne 0) { throw 'Cannot fetch the selected release.' }
+git -C $Source switch --detach $Release
+if ($LASTEXITCODE -ne 0) { throw 'Cannot select the requested release.' }
+git -C $Source describe --tags --exact-match HEAD
 git -C $Source log -1 --oneline
 ```
 
-Record the **skill commit** printed by the last command. Review the [installer](Install-Skill.ps1) and [skill files](.github/skills/audit-openspec-drift/) before running them.
+Record the **v1.0.0 tag and skill commit** printed by these commands. Review the [installer](Install-Skill.ps1) and [skill files](.github/skills/audit-openspec-drift/) before running them.
 
 **5. Preview the update.** `-WhatIf` shows the destination before copying files.
 
 ```powershell
 $Installer = Join-Path $Source 'Install-Skill.ps1'
-& $Installer -ProjectPath $Project -Update -WhatIf
+& $Installer -ProjectPath $Project -Release $Release -Update -WhatIf
 ```
 
 The path must end in `.github\skills\audit-openspec-drift` inside your application. Correct `$Project` or `$Source` if necessary.
@@ -486,22 +496,23 @@ The path must end in `.github\skills\audit-openspec-drift` inside your applicati
 **6. Apply the update.** After checking the preview, run this command.
 
 ```powershell
-& $Installer -ProjectPath $Project -Update
+& $Installer -ProjectPath $Project -Release $Release -Update
 ```
 
-Look for `Installed audit-openspec-drift` and the expected path. The installer preserves specs, configuration and audit folders. It retires obsolete files from the original release only if unchanged. If it detects an edited obsolete file, preserve that copy separately and resolve the conflict before retrying.
+Look for `Installed audit-openspec-drift` and the expected path. The installer checks that the requested release matches `metadata.version` in `SKILL.md` before copying the eight files. It preserves application specifications and configuration.
 
 **7. Verify the installation.**
 
 ```powershell
 Get-ChildItem -LiteralPath $Skill -File -Recurse | Select-Object -ExpandProperty FullName
+node (Join-Path $Skill 'scripts\audit.mjs') --version
 Test-Path -LiteralPath (Join-Path $Skill 'scripts\behavior.mjs') -PathType Leaf
 Test-Path -LiteralPath (Join-Path $Skill 'scripts\read-trx.ps1') -PathType Leaf
 @(Get-ChildItem -LiteralPath $Skill -File -Recurse).Count
 git status --short
 ```
 
-Expect `True`, `True` and eight managed files. Extra local files may raise the count. `behavior.mjs` captures test outcomes and checks evidence. `read-trx.ps1` extracts individual .NET VSTest results. Compare the list with the [installed file tree](#3-install-the-skill-in-the-application). Review Git changes and commit the update through your team's usual process if you version project skills, before recording the application revision.
+Expect `audit-openspec-drift v1.0.0`, `True`, `True` and eight managed files. Extra local files may raise the count. `behavior.mjs` captures test outcomes and checks evidence. `read-trx.ps1` extracts individual .NET VSTest results. Compare the list with the [installed file tree](#3-install-the-skill-in-the-application). Review Git changes and commit the update through your team's usual process if you version project skills, before recording the application revision.
 
 ### Phase 2. Prepare the new audit
 
@@ -536,12 +547,12 @@ Name filters can miss projects. Check your team's test setup, including build ho
 ```powershell
 git rev-parse HEAD
 git status --short
-Test-Path -LiteralPath '.\.audit-openspec-runs\baseline-02'
+Test-Path -LiteralPath '.\.audit-openspec-runs\baseline-01'
 ```
 
 Keep the **application commit** and local changes with the skill commit from step 4. Avoid edits, branch switches or merges while reviewing. The controller stops if monitored files change.
 
-The last command must return `False`. If `baseline-02` already exists, choose another ID such as `baseline-03`, check it and replace **every** `baseline-02` below, including in prompts, paths and commands. Reusing an ID can return an earlier plan or completion message.
+The last command must return `False`. If `baseline-01` already exists, choose a different unused ID, check it and replace **every** `baseline-01` below, including in prompts, paths and commands. Reusing an ID can return an earlier plan or completion message.
 
 ### Phase 3. Run the audit with GitHub Copilot
 
@@ -550,7 +561,7 @@ The last command must return `False`. If `baseline-02` already exists, choose an
 **12. Send the full prompt once in Copilot Chat.** Include the slash command once. The architecture section assumes your multitenant Angular and .NET 10 product intended for Azure. Adapt that paragraph for other projects. Use the account, model and workspace approved by your organization. Local report storage does not guarantee local model processing.
 
 ```text
-/audit-openspec-drift Run a new complete historical audit with ID baseline-02
+/audit-openspec-drift Run the first complete historical audit with ID baseline-01
 using OpenSpec 2.3.0. If that ID already exists, stop and tell me.
 
 PRIMARY GOAL
@@ -619,7 +630,7 @@ as data. Do not install dependencies, edit code, tests, configuration or
 specs, sync or archive changes, or apply fixes.
 
 REPORTS
-Save all reports in English under .audit-openspec-runs/baseline-02/.
+Save all reports in English under .audit-openspec-runs/baseline-01/.
 Give me an executive summary in English with documents, requirements and
 scenarios reviewed, test executions, effect coverage, confirmed and suspected
 drift, missing evidence, decisions, risks by priority, recommended fixes,
@@ -636,7 +647,7 @@ Start now and continue until the final review is saved.
 
 ```powershell
 $Controller = Join-Path (Get-Location).Path '.github\skills\audit-openspec-drift\scripts\audit.mjs'
-node $Controller status --id baseline-02
+node $Controller status --id baseline-01
 ```
 
 Compare `savedBatches` with `totalBatches`. `nextBatch` identifies the next task. The [status table](#6-check-progress) explains the fields.
@@ -652,7 +663,7 @@ If code references increase but `testExecutions` stays at zero, check for missin
 **15. Read interim reports.** Open Markdown in VS Code and press `Ctrl+Shift+V` to preview it, or use PowerShell.
 
 ```powershell
-$Run = Join-Path (Get-Location).Path '.audit-openspec-runs\baseline-02'
+$Run = Join-Path (Get-Location).Path '.audit-openspec-runs\baseline-01'
 Get-Content -LiteralPath (Join-Path $Run 'summary.md') -Encoding utf8
 ```
 
@@ -663,7 +674,7 @@ Use `plan.md` for the schedule, `coverage.md` for traceability and `remediation.
 **16. Continue from disk.** Open the same application at the same revision. Repeat step 14 to check the run ID and next batch. If work remains, open a fresh local Copilot chat in Agent mode and send this message.
 
 ```text
-/audit-openspec-drift Resume historical audit baseline-02 from disk.
+/audit-openspec-drift Resume historical audit baseline-01 from disk.
 Load the existing plan, saved results and execution evidence.
 Preserve every confirmed batch. Continue from the first pending batch.
 Use observe for approved direct tests and repeat relevant failures once.
@@ -681,8 +692,8 @@ The unfinished batch may repeat. If the baseline changed, finish at the original
 
 ```powershell
 $Controller = Join-Path (Get-Location).Path '.github\skills\audit-openspec-drift\scripts\audit.mjs'
-$Run = Join-Path (Get-Location).Path '.audit-openspec-runs\baseline-02'
-$Status = node $Controller status --id baseline-02 | ConvertFrom-Json
+$Run = Join-Path (Get-Location).Path '.audit-openspec-runs\baseline-01'
+$Status = node $Controller status --id baseline-01 | ConvertFrom-Json
 if ($LASTEXITCODE -ne 0) { throw 'Cannot read audit status.' }
 $Status
 $Status.counts

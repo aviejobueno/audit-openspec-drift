@@ -109,11 +109,6 @@ The controller SHALL persist confirmed results separately from generated Markdow
 - **WHEN** a developer requests report reconstruction with valid stored results
 - **THEN** the controller regenerates Markdown reports from the plan, accepted batches and referenced execution evidence without running tests again
 
-#### Scenario: Review an older plan
-- **WHEN** a saved format 2 or format 3 run is opened with the new controller
-- **THEN** status and report reconstruction remain available with a coverage warning
-- **AND** a fresh run is required for the new inventory and evidence checks
-
 ### Requirement: Change review
 The skill SHALL review only the selected change and its affected obligations when invoked by the archive lifecycle action.
 
@@ -131,7 +126,20 @@ The skill SHALL use English for managed filenames, generated directory names, CL
 - **AND** the run includes `plan.json`, `status.json`, `plan.md`, `summary.md`, `coverage.md`, `remediation.md` and a `batches/` directory
 - **AND** after completion the final review is available at `batches/final-review.md`
 
-#### Scenario: Update an original installation
-- **WHEN** a developer requests an update of the original installation
-- **THEN** the installer preserves previous audit runs and retires only unchanged obsolete skill files
-- **AND** an edited obsolete file stops the update before any managed files are replaced
+### Requirement: Skill release identity
+The skill SHALL identify its initial release as v1.0.0 using metadata.version in SKILL.md. The installer, controller, audit plan and reports SHALL expose that release independently of the OpenSpec CLI version and audit run ID.
+
+#### Scenario: Identify the installed release
+- **WHEN** a developer runs the controller with --version
+- **THEN** it prints audit-openspec-drift v1.0.0 without creating audit files
+
+#### Scenario: Record the first audit
+- **WHEN** the developer starts the first historical audit with baseline-01
+- **THEN** the plan and reports record skillVersion as 1.0.0
+- **AND** the plan schema starts at format 1
+
+#### Scenario: Install a selected release
+- **WHEN** a developer requests installation with -Release v1.0.0
+- **THEN** the installer verifies that the source metadata identifies version 1.0.0 before writing files
+- **AND** a Git source checkout must match the v1.0.0 tag with unchanged managed source files
+- **AND** a mismatch stops installation

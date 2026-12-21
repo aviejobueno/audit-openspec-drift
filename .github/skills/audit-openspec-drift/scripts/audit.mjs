@@ -6,7 +6,7 @@ import { spawnSync } from 'node:child_process';
 import { isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { hostname } from 'node:os';
-import { runsDirectory, checkBaseline, checkVersion, createPlan, taskEntries } from './plan.mjs';
+import { skillVersion, runsDirectory, checkBaseline, checkVersion, createPlan, taskEntries } from './plan.mjs';
 import { validate, consolidate, renderBatch } from './reports.mjs';
 import { observe, behaviorState, recordExecution, reconcileExecutions } from './behavior.mjs';
 
@@ -82,7 +82,7 @@ function lock(dir) {
 
 function task(p,l,dir,state) {
   return {
-    action:l.id==='final-review'?'reconcile':'review',runToken:p.runToken,batchId:l.id,
+    action:l.id==='final-review'?'reconcile':'review',skillVersion:p.skillVersion,runToken:p.runToken,batchId:l.id,
     reports:dir,skill:fileURLToPath(new URL('../SKILL.md',import.meta.url)),
     specRoot:p.specRoot,store:p.store,baseline:p.baseline,capability:l.capability,path:l.path,unreadable:Boolean(l.unreadable),entries:taskEntries(p,l),
     executions:[...state.receipts.values()].map(({id,runner,project,target}) => ({id,runner,project,target})),
@@ -105,14 +105,12 @@ function operate(id,dir) {
     publish(planPath,plan);
   }
   const p=recover(planPath);
-  if (![2,3,4].includes(p.format) || p.id!==id || p.project!==realpathSync('.')) throw Error('Incompatible plan or different project.');
+  if (p.format !== 1 || typeof p.skillVersion !== 'string' || p.id!==id || p.project!==realpathSync('.')) throw Error('Incompatible plan or different project.');
   if ((options.has('--batch-size') && Number(options.get('--batch-size'))!==p.batchSize) ||
       (options.has('--store') && options.get('--store')!==p.store)) throw Error('The plan already exists with different options. Use another --id.');
-  if (p.format !== 4 && !readOnly && command !== 'rebuild')
-    throw Error('Legacy run. Keep its reports. Use the original controller and revision to finish it, or start a fresh --id for behavioral checks.');
   const evidenceDir = join(dir, 'evidence');
   const state = behaviorState();
-  if (p.format === 4 && existsSync(evidenceDir)) {
+  if (existsSync(evidenceDir)) {
     directory(evidenceDir, false);
     for (const name of readdirSync(evidenceDir).filter(name => name.endsWith('.json'))) {
       const receipt = recover(join(evidenceDir, name));
@@ -148,6 +146,8 @@ function operate(id,dir) {
   }
   if (readOnly) return print({...consolidate(p,data,state.receipts).status,reports:dir});
   if (command==='rebuild') return print(generate(true));
+  if (p.skillVersion !== skillVersion)
+    throw Error('The skill version differs from this run. Use the recorded release or start a new --id.');
   checkVersion();
   checkBaseline(p);
   const next=()=>p.batches[data.size];
@@ -195,6 +195,10 @@ function operate(id,dir) {
   print({action:'complete',...status,reports:dir});
 }
 function main() {
+  if (command === '--version' && args.length === 0) {
+    console.log('audit-openspec-drift v' + skillVersion);
+    return;
+  }
   parseArgs();
   const id=options.get('--id')||'historical';
   const create=['audit','run'].includes(command);

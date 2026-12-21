@@ -2,6 +2,8 @@
 
 **Find mismatches between the specs in `openspec/specs/` and the code that implements them.**
 
+**Initial skill release — v1.0.0. Compatible with OpenSpec 2.3.0. The first audit uses `baseline-01`.**
+
 This [GitHub Copilot skill](.github/skills/audit-openspec-drift/SKILL.md) takes each current OpenSpec requirement and scenario, follows the relevant code and runs approved local tests to check the required effects. For each discrepancy, the report shows what the spec says, what the product does, where to look in the code and what evidence supports the finding.
 
 **A cancellation that leaves the slot blocked**
@@ -15,13 +17,31 @@ That is a confirmed case of drift in this illustration. If the only test checks 
 
 **First audit on Windows** · [Step-by-step guide in English](audit-openspec-drift-guide-en.md) · [Guía paso a paso en español](audit-openspec-drift-guide-es.md)
 
+## Release versioning
+
+[Download v1.0.0 ZIP](https://github.com/aviejobueno/audit-openspec-drift/archive/refs/tags/v1.0.0.zip) · [Browse v1.0.0 source](https://github.com/aviejobueno/audit-openspec-drift/tree/v1.0.0)
+
+**v1.0.0 is the initial release.** Install a specific release tag. The supported installation commands set `$Release = 'v1.0.0'`, clone that tag and pass `-Release $Release` to the installer. The installer checks the requested version against `metadata.version` in `SKILL.md` before copying files. A Git checkout must also match the release tag with clean managed source files. `main` contains development work and is not the installation target.
+
+| Part of `MAJOR.MINOR.PATCH` | When it changes |
+| --- | --- |
+| `MAJOR` | A large change. Increase the first number and reset the other two to zero. |
+| `MINOR` | An improvement or other change to the skill's behavior. Increase the middle number and reset the last number to zero. |
+| `PATCH` | A bug fix. Increase the last number. |
+
+Every release has an immutable Git tag matching its skill version. Never move or replace a published tag. To update in the future, explicitly choose the required tag, review its changes and install that release. A new clone checks out the selected tag in detached HEAD state, which is expected.
+
+The skill release (`v1.0.0`), OpenSpec CLI version (`2.3.0`), plan schema (`format: 1`) and audit name (`baseline-01`) are separate identifiers. `node .\.github\skills\audit-openspec-drift\scripts\audit.mjs --version` prints the installed skill release without starting an audit. Plans and reports store it as `skillVersion`.
+
+Download the tag archive if you prefer a ZIP. Extract it, open the repository's root and run `Install-Skill.ps1` with `-ProjectPath` and `-Release v1.0.0`. Git commands in this guide apply to clones. Keep the requested release explicit when installing from an archive.
+
 ## Choose where to start
 
 | I want to… | Start here |
 | --- | --- |
 | Understand what to ask before an audit | [For Product](audit-openspec-drift-guide-en.md#for-product) · [Para Producto](audit-openspec-drift-guide-es.md#para-producto) |
 | Install the skill and run it with my team | [First installation](audit-openspec-drift-guide-en.md#1-open-the-application) · [Primera instalación](audit-openspec-drift-guide-es.md#1-abre-la-aplicación) |
-| Update an installed skill and run a new audit | [Update walkthrough in English](audit-openspec-drift-guide-en.md#update-the-skill-and-run-a-new-historical-audit) · [Actualización paso a paso en español](audit-openspec-drift-guide-es.md#actualiza-la-skill-y-ejecuta-una-nueva-auditoría-histórica) |
+| Prepare an installed skill for its first audit | [Update walkthrough in English](audit-openspec-drift-guide-en.md#prepare-the-installed-skill-for-its-first-historical-audit) · [Actualización paso a paso en español](audit-openspec-drift-guide-es.md#prepara-la-skill-instalada-para-su-primera-auditoría-histórica) |
 | Copy the full Copilot audit prompt | [Full prompt in English](audit-openspec-drift-guide-en.md#phase-3-run-the-audit-with-github-copilot) · [Prompt completo en español](audit-openspec-drift-guide-es.md#fase-3-ejecuta-la-auditoría-con-github-copilot) |
 | Understand a report I received | [Read the findings](audit-openspec-drift-guide-en.md#read-the-findings) · [Interpretar los resultados](audit-openspec-drift-guide-es.md#interpretar-los-resultados) |
 | Continue after an interruption | [Resume an audit](audit-openspec-drift-guide-en.md#resume-an-audit) · [Reanudar una auditoría](audit-openspec-drift-guide-es.md#reanudar-una-auditoría) |
@@ -58,22 +78,24 @@ Open the application folder containing `openspec\`. Run these commands in its te
 
 ```powershell
 $Project = (Get-Location).Path
+$Release = 'v1.0.0'
 $Source = Join-Path $HOME 'src\audit-openspec-drift'
 $Installer = Join-Path $Source 'Install-Skill.ps1'
-git clone --branch main https://github.com/aviejobueno/audit-openspec-drift.git $Source
+git clone --branch $Release --single-branch https://github.com/aviejobueno/audit-openspec-drift.git $Source
 git -C $Source remote get-url origin
+git -C $Source describe --tags --exact-match HEAD
 ```
 
 Confirm the repository is `aviejobueno/audit-openspec-drift`. Review the [installer](Install-Skill.ps1) and preview the destination.
 
 ```powershell
-& $Installer -ProjectPath $Project -WhatIf
+& $Installer -ProjectPath $Project -Release $Release -WhatIf
 ```
 
 Continue only when the target is `.github\skills\audit-openspec-drift` inside your application.
 
 ```powershell
-& $Installer -ProjectPath $Project
+& $Installer -ProjectPath $Project -Release $Release
 openspec --version
 openspec context --json
 openspec list --specs --json
@@ -284,34 +306,38 @@ The action should appear under `lifecycle.before` without a `lifecycleError`. It
 
 ## Update the skill
 
-Follow the 18-step update and audit walkthrough in [English](audit-openspec-drift-guide-en.md#update-the-skill-and-run-a-new-historical-audit) or [Spanish](audit-openspec-drift-guide-es.md#actualiza-la-skill-y-ejecuta-una-nueva-auditoría-histórica). It covers preserving earlier runs, updating the installed files and starting a new historical audit.
+Follow the 18-step update and audit walkthrough in [English](audit-openspec-drift-guide-en.md#prepare-the-installed-skill-for-its-first-historical-audit) or [Spanish](audit-openspec-drift-guide-es.md#prepara-la-skill-instalada-para-su-primera-auditoría-histórica). It covers selecting a release, installing its files and starting the first historical audit.
 
 Already updated? Copy the complete GitHub Copilot prompt in [English](audit-openspec-drift-guide-en.md#phase-3-run-the-audit-with-github-copilot) or [Spanish](audit-openspec-drift-guide-es.md#fase-3-ejecuta-la-auditoría-con-github-copilot).
 
 <details>
-<summary>Update an existing installation without losing track of earlier audits</summary>
+<summary>Refresh the installed files from a selected release</summary>
 
-Finish active runs before updating. New audits use plan format 4 to capture test results. Earlier English plans (formats 2 and 3) support status and report reconstruction only. Use the original version and revision to finish the earlier audit, or start a new ID to use the new checks. Runs made with the original Spanish controller still require their original version. The installer preserves their files. Renaming the directory cannot convert them to the new format.
+The initial skill release is v1.0.0. Use the selected release tag to refresh its installed files before the first audit. Review and preserve local customizations before replacing managed files.
 
 From your application root, check the source repository and review local edits. Adjust `$Source` if you downloaded it elsewhere.
 
 ```powershell
 $Project = (Get-Location).Path
+$Release = 'v1.0.0'
 $Source = Join-Path $HOME 'src\audit-openspec-drift'
 git -C $Source remote get-url origin
-git -C $Source branch --show-current
+git -C $Source describe --tags --exact-match HEAD
 git -C $Source status --short
 ```
 
-Check that the source is on `main` with no local edits. Once the source is trusted and local work is safe, update the download and preview the installation.
+Check that the source is at tag `v1.0.0` with no local edits. Once the source is trusted and local work is safe, update the download and preview the installation.
 
 ```powershell
-git -C $Source pull --ff-only origin main
-if ($LASTEXITCODE -ne 0) { throw 'Update failed. Check the source checkout.' }
+git -C $Source fetch origin tag $Release --no-tags
+if ($LASTEXITCODE -ne 0) { throw 'Cannot fetch the selected release.' }
+git -C $Source switch --detach $Release
+if ($LASTEXITCODE -ne 0) { throw 'Cannot select the requested release.' }
+git -C $Source describe --tags --exact-match HEAD
 $Installer = Join-Path $Source 'Install-Skill.ps1'
-& $Installer -ProjectPath $Project -Update -WhatIf
+& $Installer -ProjectPath $Project -Release $Release -Update -WhatIf
 ```
 
-If the preview is correct, run `& $Installer -ProjectPath $Project -Update`. This replaces eight managed files and retires three obsolete files from the original release only if unchanged. Preserve custom copies separately. Start a new audit with a new ID.
+If the preview is correct, run `& $Installer -ProjectPath $Project -Release $Release -Update`. This replaces the eight managed files with the selected release. Preserve custom copies separately. Use `baseline-01` for the first audit.
 
 </details>
