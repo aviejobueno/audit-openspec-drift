@@ -2,12 +2,12 @@
 name: audit-openspec-drift
 description: Audit OpenSpec requirements against implementation and tests with an AI coding agent. Use for full historical audits, resuming saved batches, investigating drift, reviewing a capability or pull request, and checking an active change or migration.
 metadata:
-  version: "1.0.1"
+  version: "1.1.0"
 ---
 
 # Audit OpenSpec drift
 
-Skill release **v1.0.1**. Read the version from `metadata.version` in this file. This release targets OpenSpec 2.3.0. Start the first historical audit with `baseline-01`.
+Skill release **v1.1.0**. Read the version from `metadata.version` in this file. This release targets OpenSpec 2.3.0. Start the first historical audit with `baseline-01`.
 
 Find where the implemented product diverges from the current requirements in `openspec/specs/`. Work at the project root with GitHub Copilot in agent mode, Codex or Claude Code. Establish the intended behavior, what the reviewed revision actually does and what remains unproven. Preserve product code, configuration, specifications, archives and history. Propose corrections separately.
 

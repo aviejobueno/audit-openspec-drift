@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "latest": "v1.0.1",
+  "latest": "v1.1.0",
   "versions": [
     {
       "tag": "v1.0.0",
@@ -13,6 +13,13 @@
       "tag": "v1.0.1",
       "status": "supported",
       "summary": "Fix canonical Windows path resolution when comparing the project and OpenSpec roots.",
+      "replacement": null,
+      "reason": null
+    },
+    {
+      "tag": "v1.1.0",
+      "status": "supported",
+      "summary": "Cross-platform installation for Copilot, Codex and Claude Code with Python TRX parsing",
       "replacement": null,
       "reason": null
     }
