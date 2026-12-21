@@ -1,4 +1,4 @@
-# Auditorías de deriva con OpenSpec en Windows
+# Guía de auditorías de deriva con OpenSpec
 
 
 [English](audit-openspec-drift-guide-en.md) · [Descripción del proyecto](README.md)
@@ -99,7 +99,7 @@ Imagina que una persona cancela su cita de las diez. La especificación dice que
 - **Si trabajas en Producto o en análisis de negocio**, empieza por [el resultado que espera el cliente](#para-producto) y salta a [interpretar los resultados](#interpretar-los-resultados). Puedes omitir toda la instalación.
 - **Si vas a ejecutar la auditoría**, sigue [los pasos del 1 al 7](#1-abre-la-aplicación) en la aplicación que quieres revisar.
 - **Si ya tienes la skill**, sigue [los 18 pasos para prepararla y hacer la primera auditoría](#prepara-la-skill-instalada-para-su-primera-auditoría-histórica) o ve al [prompt completo de Copilot](#fase-3-ejecuta-la-auditoría-con-github-copilot).
-- **Si quieres entender los archivos**, abre el [mapa del repositorio](#mapa-del-repositorio). Verás los 29 archivos y cuáles son los ocho que se instalan.
+- **Si quieres entender los archivos**, abre el [mapa del repositorio](#mapa-del-repositorio). Verás los 34 archivos y cuáles son los ocho que se instalan.
 - **Si ya has empezado**, puedes [consultar el progreso](#6-consulta-el-progreso), [reanudar la auditoría](#reanudar-una-auditoría) o [resolver un problema](#resolución-de-problemas).
 
 ## Para Producto
@@ -804,7 +804,9 @@ Por ejemplo, 650 escenarios verificados, 45 derivas confirmadas, 35 sospechadas,
 
 ## Mapa del repositorio
 
-Al [descargar el repositorio de GitHub](https://github.com/aviejobueno/audit-openspec-drift) obtienes **29 archivos**. Ocho se copian a tu aplicación. Los otros veintiuno ayudan a instalar, entender y mantener la skill. Los informes privados se generan después, dentro de la aplicación.
+La versión multiplataforma también incluye [Install-Skill.mjs](Install-Skill.mjs), el instalador para los tres agentes; [.github/workflows/multiplatform-validation.yml](.github/workflows/multiplatform-validation.yml), la matriz de comprobaciones por sistema; [tests/multiplatform.test.mjs](tests/multiplatform.test.mjs), las pruebas de instalación; y [tests/test_trx_reader.py](tests/test_trx_reader.py), las pruebas del lector TRX. El archivo [scripts/read-trx.ps1](.github/skills/audit-openspec-drift/scripts/read-trx.ps1) permanece en el repositorio para referencia histórica y ya no se instala ni se usa para leer TRX.
+
+Al [descargar el repositorio de GitHub](https://github.com/aviejobueno/audit-openspec-drift) obtienes **34 archivos**. Ocho se copian a tu aplicación. Los otros veintiséis ayudan a instalar, entender y mantener la skill. Los informes privados se generan después, dentro de la aplicación.
 
 <details>
 <summary>Ver el árbol completo de carpetas</summary>
