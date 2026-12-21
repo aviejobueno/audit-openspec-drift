@@ -1,0 +1,80 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { validateCatalogue, renderCatalogue, renderBanner, maintain } from '../scripts/update-versions.mjs';
+
+const current = JSON.parse(readFileSync('releases.json','utf8'));
+const copy = () => structuredClone(current);
+
+test('current catalogue and README are synchronized with complete version tags', () => {
+  assert.equal(maintain(process.cwd(),'check'), current.latest);
+  assert.equal(validateCatalogue(current),current);
+});
+
+test('a previous supported tag remains downloadable with its own documentation', () => {
+  const data = copy();
+  const item = {...data.versions[0],tag:'v9.0.0'};
+  data.latest = item.tag;
+  data.versions.push(item);
+  const rendered = renderCatalogue(data);
+  assert.match(rendered,/Latest supported version — \[v9\.0\.0\]/);
+  assert.match(rendered,/archive\/refs\/tags\/v1\.0\.0.zip/);
+  assert.match(rendered,/blob\/v1\.0\.0\/audit-openspec-drift-guide-es.md/);
+  assert.match(rendered,/blob\/v9\.0\.0\/audit-openspec-drift-guide-en.md/);
+  assert.match(renderBanner(data),/All versions and their documentation/);
+});
+
+test('obsolete versions lose download links but retain version-specific documentation', () => {
+  const data = copy();
+  data.latest = 'v9.0.0';
+  data.versions.push({...data.versions[0],tag:data.latest});
+  Object.assign(data.versions[0],{status:'obsolete',reason:'Replaced by the supported release.',replacement:data.latest});
+  const rendered = renderCatalogue(data);
+  assert.doesNotMatch(rendered,/archive\/refs\/tags\/v1\.0\.0.zip/);
+  assert.match(rendered,/blob\/v1\.0\.0\/README.md/);
+  assert.match(rendered,/blob\/v1\.0\.0\/audit-openspec-drift-guide-es.md/);
+  assert.match(rendered,/\| v1\.0\.0 \| Obsolete \| Unavailable in this catalogue/);
+  assert.match(rendered,/Use \*\*v9\.0\.0\*\*/);
+});
+
+test('obsolete latest, missing replacements and duplicate tags are rejected', () => {
+  const data = copy();
+  data.versions.push({...data.versions[0]});
+  assert.throws(() => validateCatalogue(data),/duplicate/);
+  const obsolete = copy();
+  Object.assign(obsolete.versions[0],{status:'obsolete',reason:'Withdrawn.',replacement:'v9.0.0'});
+  assert.throws(() => validateCatalogue(obsolete),/highest supported/);
+  const unknown = copy();
+  unknown.latest = 'v9.0.0';
+  assert.throws(() => validateCatalogue(unknown),/highest supported/);
+});
+
+test('latest follows numeric semantic version order', () => {
+  const data = copy();
+  data.versions.push({...data.versions[0],tag:'v1.9.0'},{...data.versions[0],tag:'v1.10.0'});
+  data.latest='v1.10.0';
+  validateCatalogue(data);
+  const rendered=renderCatalogue(data);
+  assert.ok(rendered.indexOf('| v1.10.0 |') < rendered.indexOf('| v1.9.0 |'));
+  data.latest='v1.9.0';
+  assert.throws(() => validateCatalogue(data),/highest supported/);
+});
+
+test('release pages can be prepared before a tag exists but validation requires it', t => {
+  const root = mkdtempSync(join(tmpdir(),'release catalogue '));
+  t.after(() => rmSync(root,{recursive:true,force:true}));
+  const clone = join(root,'checkout');
+  const proc = spawnSync('git',['clone','--no-hardlinks',process.cwd(),clone],{encoding:'utf8'});
+  assert.equal(proc.status,0,proc.stderr);
+  const data = copy();
+  data.latest='v9.0.0';
+  data.versions.push({...data.versions[0],tag:data.latest});
+  writeFileSync(join(clone,'releases.json'),JSON.stringify(data));
+  writeFileSync(join(clone,'README.md'),readFileSync('README.md'));
+  assert.equal(maintain(clone,'render'),data.latest);
+  assert.match(readFileSync(join(clone,'VERSIONS.md'),'utf8'),/Latest supported version — \[v9\.0\.0\]/);
+  assert.throws(() => maintain(clone,'check'),/Missing README.md in tag v9\.0\.0/);
+});

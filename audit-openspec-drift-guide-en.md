@@ -6,12 +6,14 @@
 
 **Initial skill release — v1.0.0. Compatible with OpenSpec 2.3.0. The first audit uses `baseline-01`.**
 
+This guide describes v1.0.0. Before downloading, open the [current version catalogue](https://github.com/aviejobueno/audit-openspec-drift/blob/main/VERSIONS.md). It identifies the latest supported release, available downloads and documentation for every tag. Obsolete versions retain their guides for historical reference.
+
 Imagine a customer cancels a 10 a.m. appointment. The spec says the slot must be free immediately when there is no waiting list. The code marks the appointment as cancelled but leaves the time blocked. Another customer tries to book 10 a.m. and cannot. **That is the kind of drift this skill is designed to find.**
 
 - **Product or business analysis** — Start with [the customer outcome](#for-product), then go to [the findings](#read-the-findings). You can skip installation entirely.
 - **Running the audit** — Follow [steps 1 to 7](#1-open-the-application) in the application you want to review.
 - **Already installed** — Follow [the 18 steps to prepare and run the first audit](#prepare-the-installed-skill-for-its-first-historical-audit) or go to the [complete Copilot prompt](#phase-3-run-the-audit-with-github-copilot).
-- **Exploring the files** — Open the [repository map](#repository-map) to see all 18 files and which eight are installed.
+- **Exploring the files** — Open the [repository map](#repository-map) to see all 22 files and which eight are installed.
 - **Already started** — [Check progress](#6-check-progress), [resume](#resume-an-audit) or [solve a problem](#troubleshooting).
 
 ## For Product
@@ -47,7 +49,7 @@ The audit uses past changes to explain decisions. An old rule may have been repl
 
 ## Select the skill release
 
-[Download v1.0.0 ZIP](https://github.com/aviejobueno/audit-openspec-drift/archive/refs/tags/v1.0.0.zip) · [Browse v1.0.0 source](https://github.com/aviejobueno/audit-openspec-drift/tree/v1.0.0)
+[Choose a supported download](https://github.com/aviejobueno/audit-openspec-drift/blob/main/VERSIONS.md) · [Browse v1.0.0 source](https://github.com/aviejobueno/audit-openspec-drift/tree/v1.0.0)
 
 **v1.0.0 is the initial release.** Download or clone the `v1.0.0` tag. The commands below set `$Release` explicitly and the installer requires `-Release $Release`. It verifies the source version before copying files. For Git clones, HEAD must match that tag and the managed source files must be clean. A tag checkout uses detached HEAD state. This is expected. Use `main` for development work.
 
@@ -715,7 +717,7 @@ For example, 650 verified scenarios, 45 confirmed mismatches, 35 suspected misma
 
 ## Repository map
 
-The [GitHub download](https://github.com/aviejobueno/audit-openspec-drift) contains **18 files**. Eight travel to your application. The other ten help people install, understand and maintain the skill. Your private audit reports appear later, in the application.
+The [GitHub download](https://github.com/aviejobueno/audit-openspec-drift) contains **22 files**. Eight travel to your application. The other fourteen help people install, understand and maintain the skill. Your private audit reports appear later, in the application.
 
 <details>
 <summary>Show the full folder tree</summary>
@@ -723,6 +725,8 @@ The [GitHub download](https://github.com/aviejobueno/audit-openspec-drift) conta
 ```text
 audit-openspec-drift/
 ├── README.md
+├── VERSIONS.md
+├── releases.json
 ├── audit-openspec-drift-guide-en.md
 ├── audit-openspec-drift-guide-es.md
 ├── Install-Skill.ps1
@@ -741,8 +745,11 @@ audit-openspec-drift/
 │               ├── read-trx.ps1
 │               ├── plan.mjs
 │               └── reports.mjs
+├── scripts/
+│   └── update-versions.mjs
 ├── tests/
-│   └── audit.test.mjs
+│   ├── audit.test.mjs
+│   └── releases.test.mjs
 └── openspec/
     ├── config.yaml
     ├── specs/
@@ -756,11 +763,13 @@ audit-openspec-drift/
 </details>
 
 <details>
-<summary>At the top level · Six files for readers, installation and Git</summary>
+<summary>At the top level · Eight files for readers, installation and Git</summary>
 
 | File | What it does and when you need it |
 | --- | --- |
 | [README.md](README.md) | Introduces the audit and helps you choose a starting point. GitHub displays it on the project home page. |
+| [VERSIONS.md](VERSIONS.md) | Generated catalogue of the latest supported release, downloads and version-specific guides. |
+| [releases.json](releases.json) | Source registry of the latest release and each tag's supported or obsolete status. |
 | [audit-openspec-drift-guide-en.md](audit-openspec-drift-guide-en.md) | Walks an English-speaking team through installation, its first review and decisions about the results. |
 | [audit-openspec-drift-guide-es.md](audit-openspec-drift-guide-es.md) | Gives the same instructions in Spanish. Commands and report names stay identical so both groups can work together. |
 | [Install-Skill.ps1](Install-Skill.ps1) | Checks the application folder and copies the eight files below. Run this PowerShell script to preview, install or update the skill. |
@@ -788,9 +797,18 @@ The `.md` files are instructions people and Copilot can read. The `.mjs` files a
 </details>
 
 <details>
-<summary>Inside tests/ · One file for skill maintainers</summary>
+<summary>Inside scripts/ · Release catalogue maintenance</summary>
+
+[scripts/update-versions.mjs](scripts/update-versions.mjs) generates VERSIONS.md and the README release banner from releases.json. Use `node scripts/update-versions.mjs render` to generate them and `node scripts/update-versions.mjs check` to validate them. It verifies tags and their guides. It is not installed into the application.
+
+</details>
+
+<details>
+<summary>Inside tests/ · Two files for skill maintainers</summary>
 
 [tests/audit.test.mjs](tests/audit.test.mjs) uses the tool's own specification in temporary folders to check inventory, assertion evidence, repeated failures and recovery. The suite also checks documentation links, PowerShell syntax, UTF-8 batch submissions and Windows-style TRX paths. With PowerShell 7 and OpenSpec 2.3.0 on PATH, run `node --test tests/audit.test.mjs` from the download root. The installer leaves this test file in the source repository.
+
+[tests/releases.test.mjs](tests/releases.test.mjs) checks the catalogue, semantic version order and preservation of documentation without download links for obsolete versions. Run `node --test tests/releases.test.mjs` from the repository root.
 
 </details>
 

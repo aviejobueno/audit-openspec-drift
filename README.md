@@ -2,7 +2,13 @@
 
 **Find mismatches between the specs in `openspec/specs/` and the code that implements them.**
 
-**Initial skill release — v1.0.0. Compatible with OpenSpec 2.3.0. The first audit uses `baseline-01`.**
+<!-- release-status:start -->
+**Latest supported release on main — [v1.0.0](https://github.com/aviejobueno/audit-openspec-drift/tree/v1.0.0)** · [Download ZIP](https://github.com/aviejobueno/audit-openspec-drift/archive/refs/tags/v1.0.0.zip) · [All versions and their documentation](VERSIONS.md)
+
+Viewing a tagged snapshot? Check the [live version catalogue](https://github.com/aviejobueno/audit-openspec-drift/blob/main/VERSIONS.md) for the latest supported release and any obsolete versions.
+<!-- release-status:end -->
+
+**Compatible with OpenSpec 2.3.0. The first audit uses `baseline-01`.**
 
 This [GitHub Copilot skill](.github/skills/audit-openspec-drift/SKILL.md) takes each current OpenSpec requirement and scenario, follows the relevant code and runs approved local tests to check the required effects. For each discrepancy, the report shows what the spec says, what the product does, where to look in the code and what evidence supports the finding.
 
@@ -19,7 +25,9 @@ That is a confirmed case of drift in this illustration. If the only test checks 
 
 ## Release versioning
 
-[Download v1.0.0 ZIP](https://github.com/aviejobueno/audit-openspec-drift/archive/refs/tags/v1.0.0.zip) · [Browse v1.0.0 source](https://github.com/aviejobueno/audit-openspec-drift/tree/v1.0.0)
+Use the [version catalogue](VERSIONS.md) to choose a download. It preserves supported releases and their own documentation. Obsolete releases have no download link in the catalogue. The [live catalogue on main](https://github.com/aviejobueno/audit-openspec-drift/blob/main/VERSIONS.md) is authoritative when browsing an older tag.
+
+[Choose a supported download](https://github.com/aviejobueno/audit-openspec-drift/blob/main/VERSIONS.md) · [Browse v1.0.0 source](https://github.com/aviejobueno/audit-openspec-drift/tree/v1.0.0)
 
 **v1.0.0 is the initial release.** Install a specific release tag. The supported installation commands set `$Release = 'v1.0.0'`, clone that tag and pass `-Release $Release` to the installer. The installer checks the requested version against `metadata.version` in `SKILL.md` before copying files. A Git checkout must also match the release tag with clean managed source files. `main` contains development work and is not the installation target.
 
@@ -154,7 +162,7 @@ The controller reconstructs a run from `plan.json`, `batches\*.json` and the ref
 
 ## Repository map
 
-The [GitHub download](https://github.com/aviejobueno/audit-openspec-drift) contains **18 files**. Eight travel to your application. The other ten help people install, understand and maintain the skill. Your private audit reports appear later, in the application.
+The [GitHub download](https://github.com/aviejobueno/audit-openspec-drift) contains **22 files**. Eight travel to your application. The other fourteen help people install, understand and maintain the skill. Your private audit reports appear later, in the application.
 
 <details>
 <summary>Show the full folder tree</summary>
@@ -162,6 +170,8 @@ The [GitHub download](https://github.com/aviejobueno/audit-openspec-drift) conta
 ```text
 audit-openspec-drift/
 ├── README.md
+├── VERSIONS.md
+├── releases.json
 ├── audit-openspec-drift-guide-en.md
 ├── audit-openspec-drift-guide-es.md
 ├── Install-Skill.ps1
@@ -180,8 +190,11 @@ audit-openspec-drift/
 │               ├── read-trx.ps1
 │               ├── plan.mjs
 │               └── reports.mjs
+├── scripts/
+│   └── update-versions.mjs
 ├── tests/
-│   └── audit.test.mjs
+│   ├── audit.test.mjs
+│   └── releases.test.mjs
 └── openspec/
     ├── config.yaml
     ├── specs/
@@ -195,11 +208,13 @@ audit-openspec-drift/
 </details>
 
 <details>
-<summary>At the top level · Six files for readers, installation and Git</summary>
+<summary>At the top level · Eight files for readers, installation and Git</summary>
 
 | File | What it does and when you need it |
 | --- | --- |
 | [README.md](README.md) | Introduces the audit and helps you choose a starting point. GitHub displays it on the project home page. |
+| [VERSIONS.md](VERSIONS.md) | Generated catalogue of the latest supported release, downloads and version-specific guides. |
+| [releases.json](releases.json) | Source registry of the latest release and each tag's supported or obsolete status. |
 | [audit-openspec-drift-guide-en.md](audit-openspec-drift-guide-en.md) | Walks an English-speaking team through installation, its first review and decisions about the results. |
 | [audit-openspec-drift-guide-es.md](audit-openspec-drift-guide-es.md) | Gives the same instructions in Spanish. Commands and report names stay identical so both groups can work together. |
 | [Install-Skill.ps1](Install-Skill.ps1) | Checks the application folder and copies the eight files below. Run this PowerShell script to preview, install or update the skill. |
@@ -227,9 +242,18 @@ The `.md` files are instructions people and Copilot can read. The `.mjs` files a
 </details>
 
 <details>
-<summary>Inside tests/ · One file for skill maintainers</summary>
+<summary>Inside scripts/ · Release catalogue maintenance</summary>
+
+[scripts/update-versions.mjs](scripts/update-versions.mjs) generates VERSIONS.md and the README release banner from releases.json. Use `node scripts/update-versions.mjs render` to generate them and `node scripts/update-versions.mjs check` to validate them. It verifies tags and their guides. It is not installed into the application.
+
+</details>
+
+<details>
+<summary>Inside tests/ · Two files for skill maintainers</summary>
 
 [tests/audit.test.mjs](tests/audit.test.mjs) uses the tool's own specification in temporary folders to check inventory, assertion evidence, repeated failures and recovery. The suite also checks documentation links, PowerShell syntax, UTF-8 batch submissions and Windows-style TRX paths. With PowerShell 7 and OpenSpec 2.3.0 on PATH, run `node --test tests/audit.test.mjs` from the download root. The installer leaves this test file in the source repository.
+
+[tests/releases.test.mjs](tests/releases.test.mjs) checks the catalogue, semantic version order and preservation of documentation without download links for obsolete versions. Run `node --test tests/releases.test.mjs` from the repository root.
 
 </details>
 

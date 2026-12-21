@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "latest": "v1.0.0",
+  "versions": [
+    {
+      "tag": "v1.0.0",
+      "status": "supported",
+      "summary": "Initial release for historical OpenSpec drift audits with GitHub Copilot, Windows and OpenSpec 2.3.0.",
+      "replacement": null,
+      "reason": null
+    }
+  ]
+}
