@@ -330,7 +330,7 @@ test('TRX reader handles Windows paths and excludes setup failures from assertio
 <Message>System.InvalidOperationException: fixture missing</Message><StackTrace>at Setup() in ${target}:line 20</StackTrace>
 </ErrorInfo></Output></UnitTestResult>
 </Results><ResultSummary outcome="Failed" /></TestRun>`);
-  const proc = spawnSync('pwsh',['-NoProfile','-NonInteractive','-File',join(scripts,'read-trx.ps1')],{
+  const proc = spawnSync(process.platform === 'win32' ? 'python' : 'python3',[join(scripts,'read_trx.py')],{
     env:{...process.env,AUDIT_TRX:path,AUDIT_ASSERTION_FILE:target},encoding:'utf8',timeout:30000
   });
   assert.equal(proc.status,0,proc.error?.message || proc.stderr);

@@ -23,12 +23,12 @@ function projectFile(project, path) {
 }
 
 function readTrx(path, target) {
-  const script = fileURLToPath(new URL('./read-trx.ps1', import.meta.url));
-  const result = spawnSync('pwsh', ['-NoProfile', '-NonInteractive', '-File', script], {
+  const script = fileURLToPath(new URL('./read_trx.py', import.meta.url));
+  const result = spawnSync(process.platform === 'win32' ? 'python' : 'python3', [script], {
     windowsHide:true, timeout:30000, maxBuffer:16 * 1024 * 1024, encoding:'utf8',
     env:{...process.env, AUDIT_TRX:path, AUDIT_ASSERTION_FILE:target}
   });
-  if (result.status !== 0 || result.error) throw Error('Cannot read the completed TRX result with PowerShell 7.');
+  if (result.status !== 0 || result.error) throw Error('Cannot read the completed TRX result with Python 3.');
   return JSON.parse(result.stdout);
 }
 

@@ -1,0 +1,32 @@
+name: Validate multiplatform skill
+
+on:
+  push:
+    branches: [multiplatform-validation]
+  workflow_dispatch:
+
+env:
+  GIT_DEFAULT_HASH: sha256
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22.20.0'
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Test agent installation paths
+        run: node --test tests/multiplatform.test.mjs
+      - name: Test TRX reader
+        run: python tests/test_trx_reader.py
