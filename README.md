@@ -60,7 +60,7 @@ Open the application folder containing `openspec\`. Run these commands in its te
 $Project = (Get-Location).Path
 $Source = Join-Path $HOME 'src\audit-openspec-drift'
 $Installer = Join-Path $Source 'Install-Skill.ps1'
-git clone https://github.com/aviejobueno/audit-openspec-drift.git $Source
+git clone --branch main https://github.com/aviejobueno/audit-openspec-drift.git $Source
 git -C $Source remote get-url origin
 ```
 
@@ -98,7 +98,8 @@ For each mismatch, cite the scenario, code location, user impact and evidence.
 Separate confirmed drift from suspected drift and missing evidence.
 Use only approved local tests with synthetic data. Report P0 risks immediately.
 Save English reports after each batch and continue through the final review.
-Leave product code, specs and configuration unchanged. Tell me what remains unproven.
+Leave product code, tests, specs and configuration unchanged. Do not install
+dependencies, sync or archive. Tell me what remains unproven.
 ```
 
 The reports appear in `.audit-openspec-runs\baseline-01\` inside the application. Keep the session open. To start another independent review, choose a new ID.
@@ -122,11 +123,12 @@ This version supports .NET with VSTest, compatible Angular CLI workspaces using 
 Reopen the same application at the same revision. Send this in a fresh Copilot chat.
 
 ```text
-/audit-openspec-drift Resume baseline-01 from disk. Continue from the first
-unconfirmed batch through the final review. Return the report paths.
+/audit-openspec-drift Resume baseline-01 from disk. Load the plan, saved batches and execution evidence. Continue from the first
+unconfirmed batch through the final review. Keep reports in English and
+leave code, tests, configuration and specs unchanged. Return the report paths.
 ```
 
-The controller remembers saved batches in `plan.json` and `batches\*.json`. Keep those files private and backed up. See [progress and recovery](audit-openspec-drift-guide-en.md#6-check-progress) for status checks and rebuilding reports.
+The controller reconstructs a run from `plan.json`, `batches\*.json` and the referenced `evidence\*.json` execution records. Keep the complete run folder private and backed up. See [progress and recovery](audit-openspec-drift-guide-en.md#6-check-progress) for status checks and rebuilding reports.
 
 ## Repository map
 
@@ -205,7 +207,7 @@ The `.md` files are instructions people and Copilot can read. The `.mjs` files a
 <details>
 <summary>Inside tests/ · One file for skill maintainers</summary>
 
-[tests/audit.test.mjs](tests/audit.test.mjs) uses the tool's own specification in temporary folders to check inventory, assertion evidence, repeated failures and recovery. With OpenSpec 2.3.0 on PATH, run `node --test tests/audit.test.mjs` from the download root. The installer leaves this test file in the source repository.
+[tests/audit.test.mjs](tests/audit.test.mjs) uses the tool's own specification in temporary folders to check inventory, assertion evidence, repeated failures and recovery. The suite also checks documentation links, PowerShell syntax, UTF-8 batch submissions and Windows-style TRX paths. With PowerShell 7 and OpenSpec 2.3.0 on PATH, run `node --test tests/audit.test.mjs` from the download root. The installer leaves this test file in the source repository.
 
 </details>
 
@@ -297,13 +299,15 @@ From your application root, check the source repository and review local edits. 
 $Project = (Get-Location).Path
 $Source = Join-Path $HOME 'src\audit-openspec-drift'
 git -C $Source remote get-url origin
+git -C $Source branch --show-current
 git -C $Source status --short
 ```
 
-Once the source is trusted and local work is safe, update the download and preview the installation.
+Check that the source is on `main` with no local edits. Once the source is trusted and local work is safe, update the download and preview the installation.
 
 ```powershell
-git -C $Source pull --ff-only
+git -C $Source pull --ff-only origin main
+if ($LASTEXITCODE -ne 0) { throw 'Update failed. Check the source checkout.' }
 $Installer = Join-Path $Source 'Install-Skill.ps1'
 & $Installer -ProjectPath $Project -Update -WhatIf
 ```

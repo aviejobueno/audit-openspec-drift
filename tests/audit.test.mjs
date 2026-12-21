@@ -19,7 +19,7 @@ const requirements = count('### Requirement:');
 const scenarios = count('#### Scenario:');
 
 function project(t) {
-  const root = mkdtempSync(join(tmpdir(), 'audit-openspec-'));
+  const root = mkdtempSync(join(tmpdir(), 'audit openspec-'));
   t.after(() => rmSync(root, {recursive:true, force:true}));
   mkdirSync(join(root, 'openspec/changes/archive'), {recursive:true});
   const run = join(root, '.audit-openspec-runs/historical');
@@ -246,4 +246,95 @@ test('one repeated failure groups the parent and child without hiding uncovered 
   assert.match(report,/Spec lines without direct evidence · 11/);
   assert.match(report,/Captured result · fail · angular/);
   assert.match(report,/evidence\/second.json/);
+});
+
+test('PowerShell 7 submits UTF-8 batch arrays and resumes with a spaced project path', t => {
+  const {root, run, add, command} = project(t);
+  add('audit/spec.md', spec);
+  const task = command('audit', undefined, null, '--batch-size', '999');
+  const script = `
+$ErrorActionPreference = 'Stop'
+$OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+$job = $env:AUDIT_JOB | ConvertFrom-Json
+$data = [ordered]@{
+  runToken = $job.runToken
+  batchId = $job.batchId
+  review = 'Revisión del código · résumé'
+  reverseReview = 'No behavioral conclusion'
+  findings = @()
+  results = @($job.entries | ForEach-Object {
+    [ordered]@{id=$_.id;status='insufficient_evidence';risk='P2';expected='Check required';
+      observed='Not executed';evidence='No direct test';check='Not run';outcome='not_run';
+      action='Review the tests';codeRefs=@();checkRefs=@();proofs=@()}
+  })
+}
+$BatchJson = $data | ConvertTo-Json -Depth 20
+$BatchJson | node $env:AUDIT_CONTROLLER save --id historical
+if ($LASTEXITCODE -ne 0) { throw 'Batch save failed.' }
+`;
+  const proc = spawnSync('pwsh', ['-NoProfile', '-NonInteractive', '-Command', script], {
+    cwd:root, encoding:'utf8', timeout:90000,
+    env:{...process.env, AUDIT_JOB:JSON.stringify(task), AUDIT_CONTROLLER:join(scripts,'audit.mjs')}
+  });
+  assert.equal(proc.status, 0, proc.error?.message || proc.stderr);
+  assert.equal(JSON.parse(proc.stdout).batchId, 'final-review');
+  const saved = JSON.parse(readFileSync(join(run,'batches/B0001.json'),'utf8')).data;
+  assert.equal(saved.review,'Revisión del código · résumé');
+  assert.ok(saved.results.every(r => Array.isArray(r.proofs) && Array.isArray(r.codeRefs)));
+  assert.equal(command('resume').batchId,'final-review');
+  command('rebuild');
+});
+
+test('README and both guides contain valid local links and PowerShell commands', () => {
+  const docs = ['README.md','audit-openspec-drift-guide-en.md','audit-openspec-drift-guide-es.md'];
+  const contents = docs.map(path => readFileSync(path,'utf8'));
+  const blocks = text => [...text.matchAll(/```powershell\r?\n([\s\S]*?)\r?\n```/g)].map(m => m[1]);
+  assert.deepEqual(blocks(contents[1]),blocks(contents[2]));
+  for (const [i,text] of contents.entries()) {
+    for (const [,url] of text.matchAll(/\]\(([^)]+)\)/g)) {
+      if (url.startsWith('https://')) continue;
+      const [path,anchor] = url.split('#');
+      const file = path || docs[i];
+      // All local documentation links are UTF-8 source files or directories.
+      if (!anchor) { assert.ok(spawnSync('git',['ls-files','--',file],{encoding:'utf8'}).stdout.trim(),file); continue; }
+      const headings = [...readFileSync(file,'utf8').matchAll(/^#{1,6} (.+)$/gm)].map(m =>
+        m[1].toLowerCase().replace(/[^\p{L}\p{N}_ -]/gu,'').replaceAll(' ','-'));
+      assert.ok(headings.includes(anchor),url);
+    }
+  }
+  const all = blocks(contents.join('\n')).join('\n');
+  const proc = spawnSync('pwsh',['-NoProfile','-NonInteractive','-Command',`
+$tokens=$null; $errors=$null
+[void][System.Management.Automation.Language.Parser]::ParseInput($env:AUDIT_COMMANDS,[ref]$tokens,[ref]$errors)
+if($errors){throw $errors[0]}
+`],{env:{...process.env,AUDIT_COMMANDS:all},encoding:'utf8',timeout:30000});
+  assert.equal(proc.status,0,proc.error?.message || proc.stderr);
+});
+
+test('TRX reader handles Windows paths and excludes setup failures from assertion evidence', t => {
+  const root = mkdtempSync(join(tmpdir(),'trx reader '));
+  t.after(() => rmSync(root,{recursive:true,force:true}));
+  const path = join(root,'result.trx');
+  const target = 'C:\\Project with spaces\\BookingTests.cs';
+  writeFileSync(path,`<TestRun xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+<TestDefinitions><UnitTest id="one"><TestMethod className="App.BookingTests" name="Book" /></UnitTest>
+<UnitTest id="two"><TestMethod className="App.BookingTests" name="Setup" /></UnitTest></TestDefinitions>
+<Results>
+<UnitTestResult testId="one" testName="App.BookingTests.Book" outcome="Failed"><Output><ErrorInfo>
+<Message>Assert.True() Failure</Message><StackTrace>at Book() in ${target}:line 16</StackTrace>
+</ErrorInfo></Output></UnitTestResult>
+<UnitTestResult testId="two" testName="App.BookingTests.Setup" outcome="Failed"><Output><ErrorInfo>
+<Message>System.InvalidOperationException: fixture missing</Message><StackTrace>at Setup() in ${target}:line 20</StackTrace>
+</ErrorInfo></Output></UnitTestResult>
+</Results><ResultSummary outcome="Failed" /></TestRun>`);
+  const proc = spawnSync('pwsh',['-NoProfile','-NonInteractive','-File',join(scripts,'read-trx.ps1')],{
+    env:{...process.env,AUDIT_TRX:path,AUDIT_ASSERTION_FILE:target},encoding:'utf8',timeout:30000
+  });
+  assert.equal(proc.status,0,proc.error?.message || proc.stderr);
+  const rows = JSON.parse(proc.stdout);
+  assert.equal(rows[0].method,'Book');
+  assert.equal(rows[0].failureLine,16);
+  assert.equal(rows[1].method,'Setup');
+  assert.equal(rows[1].failureLine,0);
+  assert.ok(rows.every(row => !Object.hasOwn(row,'message') && !Object.hasOwn(row,'stack')));
 });

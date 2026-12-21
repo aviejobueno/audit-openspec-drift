@@ -109,7 +109,7 @@ Desde la raíz de la aplicación, ejecuta este bloque en **PowerShell**. `$Sourc
 ```powershell
 $Source = Join-Path $HOME 'src\audit-openspec-drift'
 $Installer = Join-Path $Source 'Install-Skill.ps1'
-git clone https://github.com/aviejobueno/audit-openspec-drift.git $Source
+git clone --branch main https://github.com/aviejobueno/audit-openspec-drift.git $Source
 git -C $Source remote get-url origin
 git -C $Source rev-parse HEAD
 ```
@@ -261,7 +261,8 @@ Usa los cambios activos y archivados para explicar las diferencias.
 Ejecuta solo pruebas locales autorizadas con datos ficticios. Avisa de los P0
 de inmediato. Guarda los resultados e informes en inglés después de cada lote.
 Continúa hasta completar la revisión final entre capacidades.
-Conserva el código, las specs y la configuración. No sincronices ni archives.
+Conserva el código, las pruebas, las specs y la configuración. No instales
+dependencias ni sincronices o archives cambios.
 Dime dónde están los informes, qué desajustes encontraste y qué falta comprobar.
 ```
 
@@ -779,7 +780,7 @@ Los archivos `.md` contienen instrucciones que pueden leer tanto las personas co
 <details>
 <summary>Dentro de tests/ · Una comprobación para quienes mantienen la skill</summary>
 
-[tests/audit.test.mjs](tests/audit.test.mjs) utiliza la especificación de la propia herramienta en carpetas temporales para comprobar el inventario, las aserciones, los fallos repetidos y la recuperación de una auditoría. Con OpenSpec 2.3.0 disponible, se ejecuta desde la raíz de la descarga con `node --test tests/audit.test.mjs`. No se instala en tu aplicación.
+[tests/audit.test.mjs](tests/audit.test.mjs) utiliza la especificación de la propia herramienta en carpetas temporales para comprobar el inventario, las aserciones, los fallos repetidos y la recuperación de una auditoría. También comprueba los enlaces, la sintaxis de PowerShell, el envío de lotes UTF-8 y las rutas de Windows en los informes TRX. Con PowerShell 7 y OpenSpec 2.3.0 disponibles, se ejecuta desde la raíz de la descarga con `node --test tests/audit.test.mjs`. No se instala en tu aplicación.
 
 </details>
 
@@ -817,6 +818,6 @@ En el terminal del agente, ejecuta `Get-Command openspec -All` y `openspec --ver
 
 Sustituye `baseline-01` por el identificador de la auditoría afectada. Si el plan, los lotes y las evidencias de ejecución citadas están intactos, define `$Controller` como en el paso 6 y ejecuta `node $Controller rebuild --id baseline-01` en PowerShell. Esto vuelve a generar los Markdown y `status.json` a partir de los resultados existentes. Sustituye las ediciones manuales y evita repetir la auditoría.
 
-Si falta `plan.json` o el JSON de algún lote guardado, o alguno está dañado, restaura una copia de confianza o inicia una ejecución nueva. El controlador necesita esos archivos para determinar qué resultados se guardaron.
+Si falta `plan.json`, el JSON de algún lote guardado o una evidencia de ejecución citada, o alguno está dañado, restaura una copia de confianza o inicia una ejecución nueva. El controlador necesita esos archivos para determinar qué resultados se guardaron.
 
 </details>

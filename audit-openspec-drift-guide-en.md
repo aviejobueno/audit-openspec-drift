@@ -109,7 +109,7 @@ In **PowerShell**, run the following from the application root. `$Source` is the
 ```powershell
 $Source = Join-Path $HOME 'src\audit-openspec-drift'
 $Installer = Join-Path $Source 'Install-Skill.ps1'
-git clone https://github.com/aviejobueno/audit-openspec-drift.git $Source
+git clone --branch main https://github.com/aviejobueno/audit-openspec-drift.git $Source
 git -C $Source remote get-url origin
 git -C $Source rev-parse HEAD
 ```
@@ -262,7 +262,8 @@ Use active and archived changes to explain differences.
 Run only approved local tests with synthetic data. Report P0 risks immediately.
 Save the findings and reports in English after each batch.
 Continue through the final review across capabilities.
-Leave product code, specs and configuration unchanged. Do not sync or archive.
+Leave product code, tests, specs and configuration unchanged. Do not install
+dependencies, sync or archive.
 Tell me where the reports are, what mismatches you found and what remains unproven.
 ```
 
@@ -778,7 +779,7 @@ The `.md` files are instructions people and Copilot can read. The `.mjs` files a
 <details>
 <summary>Inside tests/ · One file for skill maintainers</summary>
 
-[tests/audit.test.mjs](tests/audit.test.mjs) uses the tool's own specification in temporary folders to check inventory, assertion evidence, repeated failures and recovery. With OpenSpec 2.3.0 on PATH, run `node --test tests/audit.test.mjs` from the download root. The installer leaves this test file in the source repository.
+[tests/audit.test.mjs](tests/audit.test.mjs) uses the tool's own specification in temporary folders to check inventory, assertion evidence, repeated failures and recovery. The suite also checks documentation links, PowerShell syntax, UTF-8 batch submissions and Windows-style TRX paths. With PowerShell 7 and OpenSpec 2.3.0 on PATH, run `node --test tests/audit.test.mjs` from the download root. The installer leaves this test file in the source repository.
 
 </details>
 
@@ -816,6 +817,6 @@ In the agent's terminal, run `Get-Command openspec -All` and `openspec --version
 
 Replace `baseline-01` with the affected run ID. If the plan, saved batches and referenced execution records are intact, define `$Controller` as in step 6 and run `node $Controller rebuild --id baseline-01` in PowerShell. This recreates Markdown and `status.json` from existing results. It replaces manual edits and does not repeat the audit.
 
-If `plan.json` or a saved batch JSON file is missing or damaged, restore a trusted backup or start a fresh run. The controller needs those records to establish which results were saved.
+If `plan.json`, a saved batch JSON file or a referenced execution record is missing or damaged, restore a trusted backup or start a fresh run. The controller needs those records to establish which results were saved.
 
 </details>

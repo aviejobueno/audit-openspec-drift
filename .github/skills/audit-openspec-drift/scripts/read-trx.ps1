@@ -15,9 +15,10 @@ if (!$summary -or $summary.GetAttribute('outcome') -notin @('Completed', 'Passed
     throw 'The test run did not complete.'
 }
 $methods = @{}
+$assertionName = [IO.Path]::GetFileNameWithoutExtension($env:AUDIT_ASSERTION_FILE.Replace('\', '/'))
 foreach ($test in $xml.SelectNodes("//*[local-name()='UnitTest']")) {
     $method = $test.SelectSingleNode("./*[local-name()='TestMethod']")
-    if ($method -and $method.GetAttribute('className').Split('.')[-1] -ceq [IO.Path]::GetFileNameWithoutExtension($env:AUDIT_ASSERTION_FILE)) {
+    if ($method -and $method.GetAttribute('className').Split('.')[-1] -ceq $assertionName) {
         $methods[$test.GetAttribute('id')] = $method.GetAttribute('name')
     }
 }
