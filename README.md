@@ -68,6 +68,7 @@ The catalogue removes the withdrawn version's download link and recalculates the
 | --- | --- |
 | Understand what to ask before an audit | [For Product](audit-openspec-drift-guide-en.md#for-product) · [Para Producto](audit-openspec-drift-guide-es.md#para-producto) |
 | Install the skill and run it with my team | [First installation](audit-openspec-drift-guide-en.md#1-open-the-application) · [Primera instalación](audit-openspec-drift-guide-es.md#1-abre-la-aplicación) |
+| Update and audit with Copilot, Codex or Claude Code | [Step-by-step guide in English](audit-openspec-drift-guide-en.md#step-by-step-update-and-run-with-any-agent) · [Guía paso a paso en español](audit-openspec-drift-guide-es.md#paso-a-paso-actualizar-y-auditar-con-cualquier-agente) |
 | Prepare an installed skill for its first audit | [Update walkthrough in English](audit-openspec-drift-guide-en.md#prepare-the-installed-skill-for-its-first-historical-audit) · [Actualización paso a paso en español](audit-openspec-drift-guide-es.md#prepara-la-skill-instalada-para-su-primera-auditoría-histórica) |
 | Copy the full Copilot audit prompt | [Full prompt in English](audit-openspec-drift-guide-en.md#phase-3-run-the-audit-with-github-copilot) · [Prompt completo en español](audit-openspec-drift-guide-es.md#fase-3-ejecuta-la-auditoría-con-github-copilot) |
 | Understand a report I received | [Read the findings](audit-openspec-drift-guide-en.md#read-the-findings) · [Interpretar los resultados](audit-openspec-drift-guide-es.md#interpretar-los-resultados) |
