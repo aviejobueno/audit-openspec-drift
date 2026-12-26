@@ -41,6 +41,7 @@ A test that changes tracked files is inconclusive: restoring the files does not 
 | Understand the purpose and results | [Before starting](audit-openspec-drift-guide-en.md#understand-the-result-before-you-start) | [Antes de empezar](audit-openspec-drift-guide-es.md#entiende-el-resultado-antes-de-empezar) |
 | Install or update for any agent | [Installation](audit-openspec-drift-guide-en.md#3-install-or-update-the-skill) | [Instalación](audit-openspec-drift-guide-es.md#3-instala-o-actualiza-la-skill) |
 | Prepare the clean branch and commit | [Audit baseline](audit-openspec-drift-guide-en.md#4-establish-the-audit-scope-and-baseline) | [Referencia de auditoría](audit-openspec-drift-guide-es.md#4-fija-el-alcance-y-la-referencia-de-la-auditoría) |
+| Understand the complete audit workflow | [Workflow](audit-openspec-drift-guide-en.md#how-a-complete-audit-runs) | [Flujo completo](audit-openspec-drift-guide-es.md#cómo-se-desarrolla-una-auditoría-completa) |
 | Copy the full audit prompt | [Prompt and agents](audit-openspec-drift-guide-en.md#5-start-the-agent-and-request-the-audit) | [Prompt y agentes](audit-openspec-drift-guide-es.md#5-inicia-el-agente-y-solicita-la-auditoría) |
 | Resume an interrupted audit | [Recovery](audit-openspec-drift-guide-en.md#7-resume-an-interrupted-audit) | [Recuperación](audit-openspec-drift-guide-es.md#7-reanuda-una-auditoría-interrumpida) |
 | Check completion and read findings | [Reports](audit-openspec-drift-guide-en.md#8-confirm-completion-and-read-the-reports) | [Informes](audit-openspec-drift-guide-es.md#8-confirma-la-finalización-y-lee-los-informes) |
@@ -49,7 +50,7 @@ A test that changes tracked files is inconclusive: restoring the files does not 
 
 Use OpenSpec **2.3.0**, Git, Node.js **22.20.0 or later**, and an approved GitHub Copilot, Codex or Claude Code environment. Python 3 is needed for .NET VSTest TRX results. Test execution requires the project's installed dependencies and an approved local test target. Source access by the AI must comply with your organization's policies.
 
-Open PowerShell at the application root. The following installs a specific release outside the application. If `$Source` already exists, use a new path or inspect the existing checkout before proceeding.
+Open PowerShell 7 at the application root. The following installs a specific release outside the application. If `$Source` already exists, use a new path or inspect the existing checkout before proceeding.
 
 ```powershell
 $Project = (Get-Location).Path
@@ -140,6 +141,7 @@ Una prueba que cambia archivos versionados es inconcluyente: restaurarlos no con
 | Entender el objetivo y los resultados | [Antes de empezar](audit-openspec-drift-guide-es.md#entiende-el-resultado-antes-de-empezar) | [Before starting](audit-openspec-drift-guide-en.md#understand-the-result-before-you-start) |
 | Instalar o actualizar para cualquier agente | [Instalación](audit-openspec-drift-guide-es.md#3-instala-o-actualiza-la-skill) | [Installation](audit-openspec-drift-guide-en.md#3-install-or-update-the-skill) |
 | Preparar la rama limpia y el commit | [Referencia de auditoría](audit-openspec-drift-guide-es.md#4-fija-el-alcance-y-la-referencia-de-la-auditoría) | [Audit baseline](audit-openspec-drift-guide-en.md#4-establish-the-audit-scope-and-baseline) |
+| Entender el flujo completo de la auditoría | [Flujo completo](audit-openspec-drift-guide-es.md#cómo-se-desarrolla-una-auditoría-completa) | [Workflow](audit-openspec-drift-guide-en.md#how-a-complete-audit-runs) |
 | Copiar el prompt completo | [Prompt y agentes](audit-openspec-drift-guide-es.md#5-inicia-el-agente-y-solicita-la-auditoría) | [Prompt and agents](audit-openspec-drift-guide-en.md#5-start-the-agent-and-request-the-audit) |
 | Reanudar una auditoría interrumpida | [Recuperación](audit-openspec-drift-guide-es.md#7-reanuda-una-auditoría-interrumpida) | [Recovery](audit-openspec-drift-guide-en.md#7-resume-an-interrupted-audit) |
 | Comprobar el cierre y leer hallazgos | [Informes](audit-openspec-drift-guide-es.md#8-confirma-la-finalización-y-lee-los-informes) | [Reports](audit-openspec-drift-guide-en.md#8-confirm-completion-and-read-the-reports) |
@@ -148,7 +150,7 @@ Una prueba que cambia archivos versionados es inconcluyente: restaurarlos no con
 
 Usa OpenSpec **2.3.0**, Git, Node.js **22.20.0 o posterior** y un entorno autorizado de GitHub Copilot, Codex o Claude Code. Python 3 es necesario para los resultados TRX de .NET VSTest. Ejecutar pruebas requiere las dependencias instaladas del proyecto y una prueba local autorizada. El acceso de la IA al código debe cumplir las políticas de la organización.
 
-Abre PowerShell en la raíz de la aplicación. El ejemplo instala una versión concreta desde una descarga fuera de la aplicación. Si `$Source` ya existe, elige otra ruta o revisa la descarga existente antes de seguir.
+Abre PowerShell 7 en la raíz de la aplicación. El ejemplo instala una versión concreta desde una descarga fuera de la aplicación. Si `$Source` ya existe, elige otra ruta o revisa la descarga existente antes de seguir.
 
 ```powershell
 $Project = (Get-Location).Path
