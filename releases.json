@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "latest": "v1.1.2",
+  "latest": "v1.2.0",
   "versions": [
     {
       "tag": "v1.0.0",
@@ -34,6 +34,13 @@
       "tag": "v1.1.2",
       "status": "supported",
       "summary": "Complete historical audit guidance for Copilot, Codex and Claude Code.",
+      "replacement": null,
+      "reason": null
+    },
+    {
+      "tag": "v1.2.0",
+      "status": "supported",
+      "summary": "Add branch and commit checks with recovery of Git-tracked files during audits.",
       "replacement": null,
       "reason": null
     }

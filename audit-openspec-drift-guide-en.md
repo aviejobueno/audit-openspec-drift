@@ -2,7 +2,7 @@
 
 [Español](audit-openspec-drift-guide-es.md) · [Project overview](README.md) · [Version catalogue](VERSIONS.md)
 
-This guide explains how to prepare, run and understand a historical audit of an OpenSpec project. It is for product, engineering and quality teams. The installation examples use Windows PowerShell; a cross-platform alternative is included. This guide describes skill **v1.1.2** with OpenSpec **2.3.0**.
+This guide explains how to prepare, run and understand a historical audit of an OpenSpec project. It is for product, engineering and quality teams. The installation examples use Windows PowerShell; a cross-platform alternative is included. This guide describes skill **v1.2.0** with OpenSpec **2.3.0**.
 
 <!-- obsolete-notices:start -->
 > [!WARNING]
@@ -47,11 +47,11 @@ The path must be your application root, the folder check must return `True`, and
 
 ## 2. Download the chosen release
 
-A release tag fixes the skill version and its documentation. Check the [live catalogue](https://github.com/aviejobueno/audit-openspec-drift/blob/main/VERSIONS.md) before choosing a supported release; obsolete releases are retained for historical reference. This walkthrough uses **v1.1.2**. Keep the download outside the application.
+A release tag fixes the skill version and its documentation. Check the [live catalogue](https://github.com/aviejobueno/audit-openspec-drift/blob/main/VERSIONS.md) before choosing a supported release; obsolete releases are retained for historical reference. This walkthrough uses **v1.2.0**. Keep the download outside the application.
 
 ```powershell
-$Release = 'v1.1.2'
-$Source = Join-Path $env:TEMP 'audit-openspec-drift-v1.1.2'
+$Release = 'v1.2.0'
+$Source = Join-Path $env:TEMP 'audit-openspec-drift-v1.2.0'
 Test-Path -LiteralPath $Source
 ```
 
@@ -65,7 +65,7 @@ git -C $Source describe --tags --exact-match HEAD
 git -C $Source status --short
 ```
 
-Confirm the repository URL, the tag `v1.1.2` and a clean source checkout. Detached HEAD is expected when using a tag. ZIP archives can also be used: extract the exact release and set `$Source` to the extracted folder containing `Install-Skill.mjs`.
+Confirm the repository URL, the tag `v1.2.0` and a clean source checkout. Detached HEAD is expected when using a tag. ZIP archives can also be used: extract the exact release and set `$Source` to the extracted folder containing `Install-Skill.mjs`.
 
 ## 3. Install or update the skill
 
@@ -91,13 +91,13 @@ Test-Path -LiteralPath (Join-Path $Skill 'scripts/read_trx.py') -PathType Leaf
 git status --short
 ```
 
-The version must be `audit-openspec-drift v1.1.2` and the file check must return `True`. To install for another agent, repeat this step with a different `$Agent`; review each destination and any existing customizations. Commit the installation following your team's usual process if the skill is versioned in the project. Finish that work before establishing the audit baseline.
+The version must be `audit-openspec-drift v1.2.0` and the file check must return `True`. To install for another agent, repeat this step with a different `$Agent`; review each destination and any existing customizations. Commit the installation following your team's usual process if the skill is versioned in the project. Finish that work before establishing the audit baseline.
 
 On macOS or Linux, clone the same tag and run from its checkout, replacing the project path and agent with your own:
 
 ```sh
-node Install-Skill.mjs --project "/absolute/path/to/project" --release v1.1.2 --agent codex --update --dry-run
-node Install-Skill.mjs --project "/absolute/path/to/project" --release v1.1.2 --agent codex --update
+node Install-Skill.mjs --project "/absolute/path/to/project" --release v1.2.0 --agent codex --update --dry-run
+node Install-Skill.mjs --project "/absolute/path/to/project" --release v1.2.0 --agent codex --update
 ```
 
 The first command previews; run the second only after checking the destination. Use `copilot`, `codex` or `claude` for `--agent`. The following steps show PowerShell; use your shell's equivalent paths and commands on macOS/Linux.

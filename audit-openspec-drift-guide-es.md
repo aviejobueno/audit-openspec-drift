@@ -2,7 +2,7 @@
 
 [English](audit-openspec-drift-guide-en.md) · [Descripción del proyecto](README.md) · [Catálogo de versiones](VERSIONS.md)
 
-Esta guía explica cómo preparar, ejecutar e interpretar una auditoría histórica de un proyecto OpenSpec. Está dirigida a los equipos de Producto, Ingeniería y Calidad. Los ejemplos de instalación usan PowerShell en Windows; también se incluye una alternativa multiplataforma. Esta guía describe la Skill **v1.1.2** con OpenSpec **2.3.0**.
+Esta guía explica cómo preparar, ejecutar e interpretar una auditoría histórica de un proyecto OpenSpec. Está dirigida a los equipos de Producto, Ingeniería y Calidad. Los ejemplos de instalación usan PowerShell en Windows; también se incluye una alternativa multiplataforma. Esta guía describe la Skill **v1.2.0** con OpenSpec **2.3.0**.
 
 <!-- obsolete-notices:start -->
 > [!WARNING]
@@ -47,11 +47,11 @@ La ruta debe ser la raíz de la aplicación, la comprobación de carpeta debe de
 
 ## 2. Descarga la versión elegida
 
-Una etiqueta fija la versión de la Skill y su documentación. Consulta el [catálogo vigente](https://github.com/aviejobueno/audit-openspec-drift/blob/main/VERSIONS.md) y elige una versión admitida; las obsoletas se conservan para consulta histórica. Este recorrido utiliza **v1.1.2**. Mantén la descarga fuera de la aplicación.
+Una etiqueta fija la versión de la Skill y su documentación. Consulta el [catálogo vigente](https://github.com/aviejobueno/audit-openspec-drift/blob/main/VERSIONS.md) y elige una versión admitida; las obsoletas se conservan para consulta histórica. Este recorrido utiliza **v1.2.0**. Mantén la descarga fuera de la aplicación.
 
 ```powershell
-$Release = 'v1.1.2'
-$Source = Join-Path $env:TEMP 'audit-openspec-drift-v1.1.2'
+$Release = 'v1.2.0'
+$Source = Join-Path $env:TEMP 'audit-openspec-drift-v1.2.0'
 Test-Path -LiteralPath $Source
 ```
 
@@ -65,7 +65,7 @@ git -C $Source describe --tags --exact-match HEAD
 git -C $Source status --short
 ```
 
-Comprueba la URL del repositorio, la etiqueta `v1.1.2` y que no hay cambios locales en el origen. El estado detached HEAD es normal al usar una etiqueta. También puedes utilizar un archivo ZIP: extrae la versión exacta y asigna a `$Source` la carpeta extraída que contiene `Install-Skill.mjs`.
+Comprueba la URL del repositorio, la etiqueta `v1.2.0` y que no hay cambios locales en el origen. El estado detached HEAD es normal al usar una etiqueta. También puedes utilizar un archivo ZIP: extrae la versión exacta y asigna a `$Source` la carpeta extraída que contiene `Install-Skill.mjs`.
 
 ## 3. Instala o actualiza la Skill
 
@@ -91,13 +91,13 @@ Test-Path -LiteralPath (Join-Path $Skill 'scripts/read_trx.py') -PathType Leaf
 git status --short
 ```
 
-La versión debe ser `audit-openspec-drift v1.1.2` y la comprobación del archivo debe devolver `True`. Para instalar en otro agente, repite este paso cambiando `$Agent`; revisa cada destino y las personalizaciones existentes. Si la Skill se versiona en el proyecto, confirma la instalación siguiendo el procedimiento habitual del equipo. Termina ese trabajo antes de fijar la referencia de la auditoría.
+La versión debe ser `audit-openspec-drift v1.2.0` y la comprobación del archivo debe devolver `True`. Para instalar en otro agente, repite este paso cambiando `$Agent`; revisa cada destino y las personalizaciones existentes. Si la Skill se versiona en el proyecto, confirma la instalación siguiendo el procedimiento habitual del equipo. Termina ese trabajo antes de fijar la referencia de la auditoría.
 
 En macOS o Linux, clona la misma etiqueta y ejecuta desde la descarga, sustituyendo la ruta y el agente por los tuyos:
 
 ```sh
-node Install-Skill.mjs --project "/absolute/path/to/project" --release v1.1.2 --agent codex --update --dry-run
-node Install-Skill.mjs --project "/absolute/path/to/project" --release v1.1.2 --agent codex --update
+node Install-Skill.mjs --project "/absolute/path/to/project" --release v1.2.0 --agent codex --update --dry-run
+node Install-Skill.mjs --project "/absolute/path/to/project" --release v1.2.0 --agent codex --update
 ```
 
 El primer comando simula la operación; ejecuta el segundo solo después de comprobar el destino. Usa `copilot`, `codex` o `claude` para `--agent`. Los pasos siguientes muestran PowerShell; en macOS/Linux utiliza las rutas y comandos equivalentes de tu terminal.
