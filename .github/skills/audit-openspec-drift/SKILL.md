@@ -11,6 +11,12 @@ Skill release **v1.1.2**. Read the version from `metadata.version` in this file.
 
 Find where the implemented product diverges from the current requirements in `openspec/specs/`. Work at the project root with GitHub Copilot in agent mode, Codex or Claude Code. Establish the intended behavior, what the reviewed revision actually does and what remains unproven. Preserve product code, configuration, specifications, archives and history. Propose corrections separately.
 
+## Protect the Git baseline
+
+Start a historical audit only at the Git repository root on an attached branch with a commit and no tracked or staged changes. The controller records that branch, commit and a private copy of every supported Git-tracked file under the run directory. Before every batch and test, require the same branch and commit and the tracked baseline. The controller checks and restores tracked files after tests and before saving a batch; if it restores changes, repeat the affected work and do not treat its result as evidence. Stop if branch, commit, index, backup integrity or restoration cannot be verified. Never switch branches, reset, stage, commit, push or remove untracked files during an audit. Untracked and ignored files are outside this restoration guarantee.
+
+Only Git-tracked specifications are part of the committed audit. Record excluded untracked specification documents as a coverage limitation. The audit assumes nobody else changes the same local checkout while it runs: detected tracked changes will be restored and their previous contents kept in the audit recovery folder. The backup may contain confidential source, so protect the entire run directory. This is post-execution recovery, not write prevention or a sandbox: files can change temporarily, and external services and files outside the tracked baseline are not restored. Run only trusted, authorized tests in approved environments with synthetic data; do not use production or real Azure resources. If any protection is unavailable, stop rather than claim success.
+
 Write all generated artifacts in English, including summaries, findings, evidence descriptions and remediation steps. Preserve exact identifiers, paths, source titles and commands for traceability. Answer in the user's language in chat.
 
 ## Choose a workflow

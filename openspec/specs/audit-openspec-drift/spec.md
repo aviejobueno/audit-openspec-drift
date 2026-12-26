@@ -109,6 +109,31 @@ The controller SHALL persist confirmed results separately from generated Markdow
 - **WHEN** a developer requests report reconstruction with valid stored results
 - **THEN** the controller regenerates Markdown reports from the plan, accepted batches and referenced execution evidence without running tests again
 
+### Requirement: Git-tracked baseline protection
+The controller SHALL start only on a clean attached Git branch at a committed revision, record the branch and commit, and preserve the original bytes of every supported Git-tracked file. Untracked and ignored files are outside this protection.
+
+#### Scenario: Dirty start
+- **WHEN** a tracked file or Git index is modified before the audit starts
+- **THEN** the controller rejects the audit without changing the branch, commit or staged work
+
+#### Scenario: Branch or commit changes
+- **WHEN** the current branch or commit differs from the recorded baseline
+- **THEN** the controller stops without checking out or resetting the repository
+
+#### Scenario: Test modifies a tracked file
+- **WHEN** a test changes or deletes a tracked file while the branch and commit remain unchanged
+- **THEN** the controller preserves the changed content in the run recovery directory and restores the original tracked content
+- **AND** the test result is inconclusive and cannot be accepted as evidence
+
+#### Scenario: Interrupted execution
+- **WHEN** an execution is interrupted before tracked-file recovery completes
+- **THEN** resuming attempts to verify and restore the recorded tracked baseline before another batch runs
+- **AND** damaged backups or changes to the branch, commit or index stop automatic recovery
+
+#### Scenario: Unsupported tracked file
+- **WHEN** the tracked baseline contains a symbolic link, submodule or unsupported index flag
+- **THEN** the controller stops without claiming that the repository is protected
+
 ### Requirement: Change review
 The skill SHALL review only the selected change and its affected obligations when invoked by the archive lifecycle action.
 

@@ -118,6 +118,7 @@ const link = batch => '[Batch ' + batch.id + '](batches/' + batch.id + '.md)';
 const metadata = plan => 'Skill v' + plan.skillVersion + ' · OpenSpec ' + plan.version + ' · ' + plan.createdAt + ' · Run ' + plan.runToken;
 const revision = source => (source.head || 'no commit') + ' · Fingerprint ' + source.fingerprint.slice(0, 16);
 const context = plan => [metadata(plan), '', 'Code · ' + revision(plan.baseline.code),
+  ...(plan.gitProtection ? ['', 'Branch · ' + md(plan.gitProtection.branch)] : []),
   ...(plan.baseline.specs ? ['', 'Specs · ' + revision(plan.baseline.specs)] : [])];
 
 function entries(batch, doc) {
@@ -266,7 +267,8 @@ export function consolidate(plan, saved, receipts = new Map()) {
     totalRequirements: plan.requirements, reviewedRequirements, manualEntries, reviewedManual,
     totalEntries, tracedEntries, totalEffectLines, checkedEffectLines, behaviorCheckedEntries, testExecutions:receipts.size, confirmedDriftEntries, unresolvedEntries,
     partialCoverage: Boolean(nextBatch || warnings.length || unresolvedEntries || tracedEntries < totalEntries || checkedEffectLines < totalEffectLines),
-    id: plan.id, runToken: plan.runToken, nextBatch, savedBatches: saved.size, totalBatches: plan.batches.length,
+    id: plan.id, runToken: plan.runToken, branch:plan.gitProtection?.branch || null, commit:plan.gitProtection?.head || null,
+    nextBatch, savedBatches: saved.size, totalBatches: plan.batches.length,
     totalScenarios: plan.scenarios, reviewedScenarios, counts, warningCount: warnings.length,
     actionCount: actions.length, criticalCount: actions.filter(action => action[0] === 'P0').length
   };

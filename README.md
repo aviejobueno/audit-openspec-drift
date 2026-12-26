@@ -140,6 +140,8 @@ Check for version `2.3.0` and the expected list of product areas. Investigate mi
 
 ## Run an audit
 
+Start at the Git repository root on an attached branch and commit, with no tracked or staged changes. The controller snapshots supported tracked files, verifies the same branch and commit and restores tracked changes after tests or an interrupted batch. Untracked and ignored files are outside this protection. Stop if the branch, commit, Git index, backup or restoration cannot be verified. Do not edit the local checkout during an audit: detected tracked changes will be restored. The protected backups can contain confidential source; secure the run directory. This is post-execution recovery, not write prevention, and cannot undo changes outside tracked files or to external systems. Separate stores, tracked symbolic links, submodules and special Git index flags are not yet supported.
+
 The installer and TRX reader have passed basic checks on Windows, macOS and Linux. A historical audit has been exercised with Codex on a synthetic project; interactive end-to-end checks with Copilot and Claude Code remain pending.
 
 In the application's VS Code window, open **Copilot Chat** in **Agent** mode. Use a session that can access your local files and terminal. For a first run, send this message once.
@@ -190,7 +192,7 @@ The controller reconstructs a run from `plan.json`, `batches\*.json` and the ref
 
 The multiplatform release also includes [Install-Skill.mjs](Install-Skill.mjs), the installer for the three agents; [.github/workflows/multiplatform-validation.yml](.github/workflows/multiplatform-validation.yml), the per-system validation matrix; [tests/multiplatform.test.mjs](tests/multiplatform.test.mjs), the installation tests; and [tests/test_trx_reader.py](tests/test_trx_reader.py), the TRX reader tests. [scripts/read-trx.ps1](.github/skills/audit-openspec-drift/scripts/read-trx.ps1) remains in the repository as a historical reference and is no longer installed or used to read TRX.
 
-The [GitHub download](https://github.com/aviejobueno/audit-openspec-drift) contains **34 files**. Eight travel to your application. The other twenty-six help people install, understand and maintain the skill. Your private audit reports appear later, in the application.
+The [GitHub download](https://github.com/aviejobueno/audit-openspec-drift) contains the skill and its supporting files. Nine managed files travel to your application; the remaining files help people install, understand and maintain it. Your private audit reports appear later, in the application.
 
 <details>
 <summary>Show the full folder tree</summary>
@@ -218,6 +220,7 @@ audit-openspec-drift/
 │           │   └── multitenant.md
 │           └── scripts/
 │               ├── audit.mjs
+│               ├── baseline.mjs
 │               ├── behavior.mjs
 │               ├── read_trx.py
 │               ├── plan.mjs
@@ -254,14 +257,14 @@ audit-openspec-drift/
 | [releases.json](releases.json) | Source registry of the latest release and each tag's supported or obsolete status. |
 | [audit-openspec-drift-guide-en.md](audit-openspec-drift-guide-en.md) | Walks an English-speaking team through installation, its first review and decisions about the results. |
 | [audit-openspec-drift-guide-es.md](audit-openspec-drift-guide-es.md) | Gives the same instructions in Spanish. Commands and report names stay identical so both groups can work together. |
-| [Install-Skill.ps1](Install-Skill.ps1) | Checks the application folder and copies the eight files below. Run this PowerShell script to preview, install or update the skill. |
+| [Install-Skill.ps1](Install-Skill.ps1) | Checks the application folder and copies the nine files below. Run this PowerShell script to preview, install or update the skill. |
 | [.gitattributes](.gitattributes) | Tells Git how to handle line endings, including Windows line endings for the installer. This prevents a change of editor from making every line look different. |
 | [.gitignore](.gitignore) | Tells Git which local files to skip here, including audit output and build files. The controller creates a separate ignore rule in the application. |
 
 </details>
 
 <details>
-<summary>Inside .github/skills/audit-openspec-drift/ · The eight files installed in your application</summary>
+<summary>Inside .github/skills/audit-openspec-drift/ · The nine files installed in your application</summary>
 
 The `.md` files are instructions people and Copilot can read. The `.mjs` files are JavaScript programs run by Node.js. The agent uses them for you.
 
@@ -271,6 +274,7 @@ The `.md` files are instructions people and Copilot can read. The `.mjs` files a
 | [references/historical.md](.github/skills/audit-openspec-drift/references/historical.md) | Explains how Copilot should examine, save and resume batches so a long audit can survive an interrupted chat. |
 | [references/multitenant.md](.github/skills/audit-openspec-drift/references/multitenant.md) | Guides checks for applications shared by several organizations. It asks whether one organization could see or change another's data. |
 | [scripts/audit.mjs](.github/skills/audit-openspec-drift/scripts/audit.mjs) | Starts and resumes runs, saves accepted batches and answers progress requests. It prevents two processes from writing the same run at once. |
+| [scripts/baseline.mjs](.github/skills/audit-openspec-drift/scripts/baseline.mjs) | Records the branch, commit and tracked-file backups and verifies recovery. |
 | [scripts/behavior.mjs](.github/skills/audit-openspec-drift/scripts/behavior.mjs) | Runs approved tests, identifies cases and assertions and checks each verdict against the recorded results. |
 | [scripts/read_trx.py](.github/skills/audit-openspec-drift/scripts/read_trx.py) | Uses Python 3 to read .NET VSTest reports and extract individual outcomes and failure lines without copying the entire log. |
 | [scripts/plan.mjs](.github/skills/audit-openspec-drift/scripts/plan.mjs) | Finds specs, flags missing documents, groups scenarios and records the starting revision. This helps prevent mixing findings from different versions. |
@@ -416,6 +420,6 @@ $Installer = Join-Path $Source 'Install-Skill.ps1'
 & $Installer -ProjectPath $Project -Release $Release -Update -WhatIf
 ```
 
-If the preview is correct, run `& $Installer -ProjectPath $Project -Release $Release -Update`. This replaces the eight managed files with the selected release. Preserve custom copies separately. Use `baseline-01` for the first audit.
+If the preview is correct, run `& $Installer -ProjectPath $Project -Release $Release -Update`. This replaces the nine managed files with the selected release. Preserve custom copies separately. Use `baseline-01` for the first audit.
 
 </details>

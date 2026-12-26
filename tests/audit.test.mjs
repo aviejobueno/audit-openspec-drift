@@ -32,6 +32,12 @@ function project(t) {
     writeFileSync(path, text);
   }
   function command(action, input, failure, ...args) {
+    if (action === 'audit' && !existsSync(join(root,'.git'))) {
+      for (const args of [['init','-q'],['add','.'],['-c','user.name=Audit Test','-c','user.email=audit-test@example.invalid','commit','-qm','Baseline']]) {
+        const git=spawnSync('git',args,{cwd:root,encoding:'utf8'});
+        assert.equal(git.status,0,git.stderr);
+      }
+    }
     const proc = spawnSync(process.execPath, [join(scripts, 'audit.mjs'), action, ...args], {
       cwd:root, input:JSON.stringify(input), encoding:'utf8', timeout:90000
     });

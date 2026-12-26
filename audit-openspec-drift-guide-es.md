@@ -37,7 +37,7 @@ openspec --version
 python --version
 ```
 
-La ruta debe ser la raíz de la aplicación, la comprobación de carpeta debe devolver `True` y OpenSpec debe mostrar `2.3.0`. Si ya instalaste la Skill, revisa la carpeta correspondiente antes de sustituir sus ocho archivos gestionados. Guarda aparte cualquier personalización. `git status --short` muestra cambios sin confirmar, pero no identifica personalizaciones ya confirmadas en Git.
+La ruta debe ser la raíz de la aplicación, la comprobación de carpeta debe devolver `True` y OpenSpec debe mostrar `2.3.0`. Si ya instalaste la Skill, revisa la carpeta correspondiente antes de sustituir sus nueve archivos gestionados. Guarda aparte cualquier personalización. `git status --short` muestra cambios sin confirmar, pero no identifica personalizaciones ya confirmadas en Git.
 
 | Agente | Carpeta de la Skill en el proyecto | Invocación en el agente |
 | --- | --- | --- |
@@ -103,6 +103,10 @@ node Install-Skill.mjs --project "/absolute/path/to/project" --release v1.1.2 --
 El primer comando simula la operación; ejecuta el segundo solo después de comprobar el destino. Usa `copilot`, `codex` o `claude` para `--agent`. Los pasos siguientes muestran PowerShell; en macOS/Linux utiliza las rutas y comandos equivalentes de tu terminal.
 
 ## 4. Fija el alcance y la referencia de la auditoría
+
+Comienza en la raíz del repositorio Git, en una rama y un commit, sin cambios en archivos versionados ni en el área de preparación. El controlador registra rama y commit y guarda una copia de los archivos versionados admitidos dentro de la auditoría. Los comprueba antes de cada lote y prueba y los restaura después de una ejecución o un lote interrumpido si han cambiado. Si se restaura algo, hay que revisar de nuevo el trabajo afectado; su resultado no se acepta automáticamente. Los archivos no versionados e ignorados quedan fuera de la restauración; las especificaciones no versionadas se excluyen y se indican como una limitación de cobertura. No edites esta copia local durante la auditoría: los cambios versionados detectados durante un lote pueden restaurarse. Protege la carpeta de auditoría porque sus copias pueden contener código confidencial.
+
+Esta recuperación ocurre después del cambio; no impide la escritura ni puede deshacer cambios en archivos no versionados, bases de datos o servicios externos. El controlador se detiene sin cambiar de rama ni restablecer el índice Git si no puede verificar rama, commit, índice, integridad de las copias o restauración. No se admiten almacenes OpenSpec separados, enlaces simbólicos versionados, submódulos ni indicadores de índice no compatibles. Usa únicamente pruebas y recursos autorizados.
 
 Desde la raíz de la aplicación, compara el inventario de OpenSpec con los archivos Markdown existentes, incluidos documentos complementarios y subcarpetas:
 
@@ -291,7 +295,7 @@ Producto, Ingeniería y Calidad deciden cuál debe ser el comportamiento correct
 
 ## Archivos del repositorio
 
-El repositorio contiene la documentación de versiones, instaladores, Skill y pruebas de mantenimiento. Se copian ocho archivos gestionados en la carpeta de cada agente seleccionado.
+El repositorio contiene la documentación de versiones, instaladores, Skill y pruebas de mantenimiento. Se copian nueve archivos gestionados en la carpeta de cada agente seleccionado.
 
 | Ruta | Para qué sirve |
 | --- | --- |
@@ -302,14 +306,14 @@ El repositorio contiene la documentación de versiones, instaladores, Skill y pr
 | `.gitattributes`, `.gitignore` | Configuración de finales de línea y archivos ignorados de Git. |
 | `.github/skills/audit-openspec-drift/SKILL.md` | Punto de entrada de la Skill y reglas de revisión. |
 | `references/historical.md`, `references/multitenant.md` | Protocolo de lotes y recuperación y guía de revisión multitenant dentro de la Skill. |
-| `scripts/audit.mjs`, `scripts/plan.mjs` | Controlador de auditoría y planificación del inventario dentro de la Skill. |
+| `scripts/audit.mjs`, `scripts/baseline.mjs`, `scripts/plan.mjs` | Controlador de auditoría, protección de archivos versionados y planificación del inventario dentro de la Skill. |
 | `scripts/behavior.mjs`, `scripts/read_trx.py`, `scripts/reports.mjs` | Observaciones de pruebas, lectura TRX e informes dentro de la Skill. |
 | `scripts/read-trx.ps1` | Script antiguo del código fuente de la Skill; no se instala para la lectura TRX actual. |
 | `.github/workflows/multiplatform-validation.yml` | Comprobaciones básicas multiplataforma de instalación y TRX. |
 | `.github/workflows/publish-version.yml`, `.github/workflows/obsolete-version.yml` | Automatización de versiones y estado de soporte. |
 | `openspec/config.yaml`, `openspec/specs/audit-openspec-drift/spec.md`, `openspec/changes/archive/.gitkeep` | Configuración de OpenSpec del repositorio, su propia especificación y marcador del archivo. |
 | `scripts/publish-version.mjs`, `scripts/obsolete-version.mjs`, `scripts/update-versions.mjs` | Herramientas de mantenimiento de versiones y catálogo. |
-| `tests/audit.test.mjs`, `tests/multiplatform.test.mjs`, `tests/test_trx_reader.py` | Comprobaciones de auditoría, instalación y TRX. |
+| `tests/audit.test.mjs`, `tests/baseline.test.mjs`, `tests/multiplatform.test.mjs`, `tests/test_trx_reader.py` | Comprobaciones de auditoría, recuperación de archivos versionados, instalación y TRX. |
 | `tests/obsolete.test.mjs`, `tests/publish.test.mjs`, `tests/releases.test.mjs` | Comprobaciones de versiones y publicación. |
 
 Las rutas de `references/` y `scripts/` en las filas de la Skill son relativas a `.github/skills/audit-openspec-drift/`; la carpeta `scripts/` de la raíz contiene otras herramientas de mantenimiento.

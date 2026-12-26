@@ -41,7 +41,7 @@ function walk(dir, visit, skipIgnored = true, prefix = '') {
 function revision(root) {
   const hash = createHash('sha256');
   const head = git(root,'rev-parse','--verify','HEAD')?.trim() || null;
-  const changes = git(root,'status','--porcelain=v1','-z','--no-renames','--untracked-files=all','--','.');
+  const changes = git(root,'status','--porcelain=v1','-z','--no-renames','--untracked-files=no','--','.');
   function entry(name, path, regular) {
     hash.update(JSON.stringify(name));
     const stat = lstatSync(path);
@@ -66,9 +66,7 @@ function revision(root) {
       if (existsSync(path)) entry(name,path,lstatSync(path).isFile());
     }
   }
-  // Specs can live in directories ignored by Git.
-  const specs = join(root,'openspec');
-  if (existsSync(specs)) walk(specs,entry,false);
+  // This release protects Git-tracked files; untracked and ignored files are outside the baseline.
   return {head,fingerprint:hash.digest('hex')};
 }
 export function snapshot(project, specRoot) {
@@ -234,13 +232,17 @@ export function taskEntries(plan, batch) {
   });
 }
 
-function collectDocuments(specRoot, listed, warn) {
+function collectDocuments(specRoot, listed, warn, trackedSpecs) {
   const root = join(specRoot, 'openspec', 'specs');
   if (existsSync(root) && !lstatSync(root).isDirectory())
     throw Error('The specs root must be a regular directory. Check links and the selected store.');
   const docs = [];
   const found = new Set();
   if (existsSync(root)) walk(root, (name, path, regular) => {
+    if (!trackedSpecs.has('openspec/specs/' + name)) {
+      if (/\.(?:md|markdown)$/i.test(name)) warn('Untracked specification excluded from the committed audit · ' + name);
+      return;
+    }
     const canonical = name.endsWith('/spec.md');
     if (regular && !/\.(?:md|markdown)$/i.test(name)) return;
     const capability = canonical ? name.slice(0, -8) : name;
@@ -269,6 +271,7 @@ export function createPlan(id, batchSize, store) {
   const read = (...args) => JSON.parse(cli([...args, '--json', ...extra], args[0] === 'validate'));
   const project = realpathSync.native('.');
   const specRoot = realpathSync.native(read('context').root.path);
+  if (project !== specRoot) throw Error('External or separate OpenSpec stores are not supported by tracked-file restoration.');
   if (!store && project !== specRoot && existsSync(join(project, 'openspec', 'specs')))
     throw Error('OpenSpec resolved a different root. Select the intended project or specify --store.');
   const initial = snapshot(project, specRoot);
@@ -289,9 +292,11 @@ export function createPlan(id, batchSize, store) {
   const inventory = tryRead('list', '--specs');
   if (!Array.isArray(inventory?.specs) || inventory.warnings?.length)
     warn('Check the CLI spec inventory against files on disk.');
-  const listed = new Map((inventory?.specs || []).map(s => [s.id, s.requirementCount]));
-  if (listed.size !== (inventory?.specs?.length || 0)) warn('The inventory contains duplicate capabilities.');
-  const docs = collectDocuments(specRoot, listed, warn);
+  const allListed = new Map((inventory?.specs || []).map(s => [s.id, s.requirementCount]));
+  if (allListed.size !== (inventory?.specs?.length || 0)) warn('The inventory contains duplicate capabilities.');
+  const trackedSpecs=new Set((git(project,'ls-files','-z','--','openspec/specs') || '').split('\0').filter(Boolean));
+  const listed=new Map([...allListed].filter(([id]) => trackedSpecs.has('openspec/specs/' + id + '/spec.md')));
+  const docs = collectDocuments(specRoot, listed, warn, trackedSpecs);
   function changes(archived) {
     const list = tryRead('list', ...(archived ? ['--archived'] : []));
     if (!Array.isArray(list?.changes) || list.warnings?.length)

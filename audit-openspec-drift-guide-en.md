@@ -37,7 +37,7 @@ openspec --version
 python --version
 ```
 
-The path must be your application root, the folder check must return `True`, and OpenSpec must report `2.3.0`. If you already installed the skill, inspect the relevant folder before replacing its eight managed files. Save customizations separately. `git status --short` shows uncommitted changes but cannot identify customizations already committed to Git.
+The path must be your application root, the folder check must return `True`, and OpenSpec must report `2.3.0`. If you already installed the skill, inspect the relevant folder before replacing its nine managed files. Save customizations separately. `git status --short` shows uncommitted changes but cannot identify customizations already committed to Git.
 
 | Agent | Project skill folder | Invocation in the agent |
 | --- | --- | --- |
@@ -103,6 +103,10 @@ node Install-Skill.mjs --project "/absolute/path/to/project" --release v1.1.2 --
 The first command previews; run the second only after checking the destination. Use `copilot`, `codex` or `claude` for `--agent`. The following steps show PowerShell; use your shell's equivalent paths and commands on macOS/Linux.
 
 ## 4. Establish the audit scope and baseline
+
+Start at the Git repository root on an attached branch and commit with no tracked or staged changes. The controller records the branch and commit and backs up supported tracked files under the audit run. It checks them before each batch and test and restores tracked changes after an execution or interrupted batch. If anything was restored, the affected test or batch must be reviewed again; its result is not accepted automatically. Untracked and ignored files are outside the restoration scope; untracked specifications are excluded and reported as a coverage limitation. Do not edit this checkout during the audit: tracked changes detected during a batch can be restored. Secure the audit directory because backups can contain confidential source.
+
+This recovery happens after a change; it is not write prevention and cannot undo changes to untracked files, external databases or services. The controller stops rather than switching branches or resetting the Git index if branch, commit, index, backup integrity or restoration cannot be verified. Separate OpenSpec stores, tracked symbolic links, submodules and unsupported index flags are not supported. Use only approved tests and resources.
 
 From the application root, compare OpenSpec's inventory with the Markdown files physically present, including supplementary documents and subfolders:
 
@@ -278,7 +282,7 @@ Product, engineering and QA decide what the correct behavior should be and wheth
 
 ## Repository files
 
-The repository contains the release documents, installation tools, skill and maintenance tests. Eight managed files are copied to each selected project skill folder.
+The repository contains the release documents, installation tools, skill and maintenance tests. Nine managed files are copied to each selected project skill folder.
 
 | Path | Purpose |
 | --- | --- |
@@ -289,14 +293,14 @@ The repository contains the release documents, installation tools, skill and mai
 | `.gitattributes`, `.gitignore` | Git line-ending and ignore settings. |
 | `.github/skills/audit-openspec-drift/SKILL.md` | Skill entry point and review rules. |
 | `references/historical.md`, `references/multitenant.md` | Batch/recovery protocol and multitenancy review guidance within the skill. |
-| `scripts/audit.mjs`, `scripts/plan.mjs` | Audit controller and inventory planning within the skill. |
+| `scripts/audit.mjs`, `scripts/baseline.mjs`, `scripts/plan.mjs` | Audit controller, tracked-file protection and inventory planning within the skill. |
 | `scripts/behavior.mjs`, `scripts/read_trx.py`, `scripts/reports.mjs` | Test observations, TRX parsing and reports within the skill. |
 | `scripts/read-trx.ps1` | Legacy script in the skill source; it is not installed for current TRX reading. |
 | `.github/workflows/multiplatform-validation.yml` | Cross-platform installation and TRX smoke checks. |
 | `.github/workflows/publish-version.yml`, `.github/workflows/obsolete-version.yml` | Release and support-status automation. |
 | `openspec/config.yaml`, `openspec/specs/audit-openspec-drift/spec.md`, `openspec/changes/archive/.gitkeep` | This repository's OpenSpec configuration, own specification and archive placeholder. |
 | `scripts/publish-version.mjs`, `scripts/obsolete-version.mjs`, `scripts/update-versions.mjs` | Maintainer release and catalogue tools. |
-| `tests/audit.test.mjs`, `tests/multiplatform.test.mjs`, `tests/test_trx_reader.py` | Audit, installation and TRX checks. |
+| `tests/audit.test.mjs`, `tests/baseline.test.mjs`, `tests/multiplatform.test.mjs`, `tests/test_trx_reader.py` | Audit, tracked-file recovery, installation and TRX checks. |
 | `tests/obsolete.test.mjs`, `tests/publish.test.mjs`, `tests/releases.test.mjs` | Version and publication checks. |
 
 Paths under `references/` and `scripts/` in the skill rows are relative to `.github/skills/audit-openspec-drift/`; the root `scripts/` folder contains separate maintainer tools.

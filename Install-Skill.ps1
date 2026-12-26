@@ -33,6 +33,7 @@ $files = @(
     'references/historical.md'
     'references/multitenant.md'
     'scripts/audit.mjs'
+    'scripts/baseline.mjs'
     'scripts/behavior.mjs'
     'scripts/read_trx.py'
     'scripts/reports.mjs'
@@ -69,7 +70,7 @@ foreach ($relative in @('.github', '.github/skills', ".github/skills/$skill", ".
     Test-SkillDestination (Join-Path $root $relative)
 }
 if ((Test-Path -LiteralPath $destination) -and -not $Update) {
-    throw 'The target skill already exists. Review local edits and pass -Update to replace the eight managed files.'
+    throw 'The target skill already exists. Review local edits and pass -Update to replace the managed files.'
 }
 foreach ($file in $files) {
     if (-not (Test-Path -LiteralPath (Join-Path $source $file) -PathType Leaf)) {

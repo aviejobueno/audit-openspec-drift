@@ -9,6 +9,7 @@ import { hostname } from 'node:os';
 import { skillVersion, runsDirectory, checkBaseline, checkVersion, createPlan, taskEntries } from './plan.mjs';
 import { validate, consolidate, renderBatch } from './reports.mjs';
 import { observe, behaviorState, recordExecution, reconcileExecutions } from './behavior.mjs';
+import { captureBaseline, verifyBaseline } from './baseline.mjs';
 
 const [command,...args]=process.argv.slice(2);
 const options=new Map();
@@ -101,7 +102,10 @@ function operate(id,dir) {
     if (!['audit','run'].includes(command)) throw Error('No plan found. Start with audit.');
     if (readdirSync(batchDir).some(name => /\.(json|md)$/i.test(name)) || existsSync(join(dir,'status.json')) || existsSync(join(dir,'evidence')))
       throw Error('Missing plan for an existing run. Restore the original plan or use another --id.');
+    const protection=captureBaseline(realpathSync.native('.'),dir);
     const plan=createPlan(id,Number(options.get('--batch-size')||8),options.get('--store')||'');
+    plan.gitProtection=protection;
+    verifyBaseline(plan.project,dir,protection);
     publish(planPath,plan);
   }
   const p=recover(planPath);
@@ -148,14 +152,48 @@ function operate(id,dir) {
   if (command==='rebuild') return print(generate(true));
   if (p.skillVersion !== skillVersion)
     throw Error('The skill version differs from this run. Use the recorded release or start a new --id.');
+  if (!p.gitProtection) throw Error('This run has no tracked-file backup. Start a new run with this release.');
+  const pending=join(dir,'tracked-recovery.json');
+  if (existsSync(pending)) {
+    const record=recover(pending);
+    if (record.runToken!==p.runToken || !['observe','adapter'].includes(record.phase)) throw Error('Invalid recovery marker. Restore from a trusted backup.');
+    const changed=verifyBaseline(p.project,dir,p.gitProtection,true);
+    unlinkSync(pending);
+    if (changed.length) throw Error('Interrupted execution changed tracked files; they were restored. Review the recovery folder and resume the batch.');
+  }
+  const active=join(dir,'active-batch.json');
+  if (existsSync(active)) {
+    const record=recover(active);
+    if (record.runToken!==p.runToken || typeof record.batchId!=='string') throw Error('Invalid active batch marker.');
+    if (!data.has(record.batchId) && p.batches[data.size]?.id !== record.batchId) throw Error('Active batch marker does not match pending work.');
+    if (data.has(record.batchId)) {
+      verifyBaseline(p.project,dir,p.gitProtection);
+      unlinkSync(active);
+    } else if (['save','resume'].includes(command)) {
+      const changed=verifyBaseline(p.project,dir,p.gitProtection,true);
+      if (changed.length) throw Error('Tracked files changed during the batch and were restored. Review the recovery folder and repeat the batch.');
+    } else verifyBaseline(p.project,dir,p.gitProtection);
+  } else verifyBaseline(p.project,dir,p.gitProtection);
   checkVersion();
   checkBaseline(p);
   const next=()=>p.batches[data.size];
+  function guarded(phase, fn) {
+    verifyBaseline(p.project,dir,p.gitProtection);
+    checkBaseline(p);
+    publish(pending,{runToken:p.runToken,phase});
+    let result, failure, changed;
+    try { result=fn(); } catch(error) { failure=error; }
+    changed=verifyBaseline(p.project,dir,p.gitProtection,true);
+    unlinkSync(pending);
+    if (changed.length) throw Error('Tracked files changed during execution and were restored. The result is inconclusive: '+changed.join(', '));
+    if (failure) throw failure;
+    return result;
+  }
   if (command === 'observe') {
     if (!next() || next().id === 'final-review') throw Error('No pending implementation checks in this run.');
     directory(evidenceDir, true);
-    const receipt = observe(p, evidenceDir, Object.fromEntries(
-      ['runner','project','target'].map(key => [key,options.get('--' + key)])));
+    const receipt = guarded('observe',()=>observe(p, evidenceDir, Object.fromEntries(
+      ['runner','project','target'].map(key => [key,options.get('--' + key)]))));
     checkBaseline(p);
     publish(join(evidenceDir, receipt.id + '.json'), receipt);
     recordExecution(state, receipt);
@@ -172,6 +210,7 @@ function operate(id,dir) {
     checkBaseline(p);
     publish(join(batchDir,l.id+'.json'),d);
     data.set(l.id,d);
+    if (existsSync(active)) unlinkSync(active);
     return generate();
   }
   let status;
@@ -181,17 +220,20 @@ function operate(id,dir) {
     const limit=Number(options.get('--limit')||Infinity);
     for(let n=0;next() && n<limit;n++) {
       const job=task(p,next(),dir,state);
-      const r=spawnSync(process.execPath,[options.get('--adapter')],{
+      const r=guarded('adapter',()=>spawnSync(process.execPath,[options.get('--adapter')],{
         input:json(job),encoding:'utf8',timeout:3600000,windowsHide:true,maxBuffer:16*1024*1024,
         stdio:['pipe','pipe','inherit']
-      });
+      }));
       if (r.status!==0 || r.error) throw Error('Adapter stopped at '+job.batchId+'. Repeat the run command to resume.');
       status=save(r.stdout);
       process.stderr.write('Saved '+job.batchId+' · '+status.savedBatches+'/'+status.totalBatches+'\n');
     }
     return print({...status,reports:dir});
   }
-  if (next()) return print(task(p,next(),dir,state));
+  if (next()) {
+    if (!existsSync(active)) publish(active,{runToken:p.runToken,batchId:next().id});
+    return print(task(p,next(),dir,state));
+  }
   print({action:'complete',...status,reports:dir});
 }
 function main() {

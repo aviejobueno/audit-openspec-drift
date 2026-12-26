@@ -4,7 +4,7 @@ import { resolve, join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 const repository = dirname(fileURLToPath(import.meta.url));
-const files = ['SKILL.md','references/historical.md','references/multitenant.md','scripts/audit.mjs','scripts/behavior.mjs','scripts/plan.mjs','scripts/read_trx.py','scripts/reports.mjs'];
+const files = ['SKILL.md','references/historical.md','references/multitenant.md','scripts/audit.mjs','scripts/baseline.mjs','scripts/behavior.mjs','scripts/plan.mjs','scripts/read_trx.py','scripts/reports.mjs'];
 const paths = {copilot:'.github',codex:'.agents',claude:'.claude'};
 try {
  const args=process.argv.slice(2), options={};

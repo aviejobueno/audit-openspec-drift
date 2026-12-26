@@ -4,6 +4,12 @@ The current skill release is **v1.1.2**. Start the first audit with `baseline-01
 
 Review batches using GitHub Copilot in agent mode, Codex or Claude Code from the application root on Windows, macOS or Linux. The Node.js controller requires OpenSpec 2.3.0 on PATH. It creates the plan, validates results, saves progress and returns the next task. You perform the review. Do not start another model or install tools.
 
+Start only from the Git repository root on an attached branch and committed revision, with no tracked or staged changes and no Git-tracked audit artifacts. The controller saves tracked-file backups and the branch and commit in the run directory. It rejects separate OpenSpec stores, submodules, tracked symbolic links and special Git index flags it cannot safely restore. Untracked and ignored files are deliberately outside the backup and restoration scope. Do not change the local checkout during an audit: tracked changes detected during a batch can be restored automatically and their prior contents retained under `recovery/`. Protect this sensitive directory and ensure sufficient storage.
+
+The controller checks the branch, commit, index and tracked files before batches and executions. It checks and restores tracked files after an execution, even if the runner fails, and before saving an active batch. A test or batch that changed tracked files is inconclusive and must be repeated after review. If the process was interrupted during execution, resume attempts recovery first; verify the recovery notice and repeat the batch. If the branch, commit, index, backup or restoration cannot be verified, it stops without automatically switching branches or resetting the index. The `status` and `rebuild` commands do not execute or resume review work.
+
+Restoration occurs after a change; it is not write prevention. It cannot undo writes outside the tracked files, database or service changes, network operations, or a change that is made and reverted between checks. Run only authorized local tests with synthetic data and no production services. A clean final result is valid only after all batches and the final baseline check succeed.
+
 Use English for all report text and JSON field names and values. Preserve source identifiers, original titles, paths and commands exactly. Keep chat responses in the user's language.
 
 ## Trace the actual implementation

@@ -2,7 +2,7 @@ name: Validate multiplatform skill
 
 on:
   push:
-    branches: [multiplatform-validation]
+    branches: [main, multiplatform-validation, git-baseline-validation]
   workflow_dispatch:
 
 env:
@@ -28,6 +28,10 @@ jobs:
           python-version: '3.12'
       - name: Test agent installation paths
         run: node --test tests/multiplatform.test.mjs
+      - name: Install OpenSpec 2.3.0
+        run: npm install --global @fission-ai/openspec@2.3.0
+      - name: Test tracked-file restoration
+        run: node --test tests/baseline.test.mjs
       - name: Test legacy PowerShell installer
         if: runner.os == 'Windows'
         run: node --test --test-name-pattern="installer requires" tests/audit.test.mjs
