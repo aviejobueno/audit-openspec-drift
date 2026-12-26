@@ -61,7 +61,11 @@ test('preparation preserves old documentation and publishes main and its new tag
   assert.equal(publish(checkout).commit,state.commit);
   assert.equal(git(remote,'rev-parse','main'),state.commit);
   assert.equal(git(remote,'rev-parse',next+'^{commit}'),state.commit);
-  const spanish=git(remote,'show',next+':README-es.md');
+  const document=git(remote,'show',next+':README.md');
+  const english=document.split('## English\n')[1].split('## Español\n')[0];
+  const spanish=document.split('## Español\n')[1];
+  assert.ok(english.includes("$Release = '"+next+"'"));
+  assert.ok(english.includes('Latest supported release on main'));
   assert.ok(spanish.includes("$Release = '"+next+"'"));
   assert.ok(spanish.includes('Última versión admitida en main'));
   assert.ok(spanish.includes(`/archive/refs/tags/${next}.zip`));

@@ -87,10 +87,11 @@ test('status preparation is local and publication preserves every tag and both t
   const page=git(remote,'show','main:VERSIONS.md');
   assert.ok(!page.includes('/archive/refs/tags/'+older+'.zip'));
   assert.ok(page.includes('/blob/'+older+'/audit-openspec-drift-guide-en.md'));
-  for (const [file,label] of [['README.md','Currently supported releases:'],['README-es.md','Versiones admitidas actualmente:']]) {
-    const text=git(remote,'show','main:'+file);
+  const readme=git(remote,'show','main:README.md');
+  for (const [heading,label,word] of [['English','Currently supported releases:','is obsolete'],['Español','Versiones admitidas actualmente:','está obsoleta']]) {
+    const text=readme.split(`## ${heading}\n`)[1].split('\n## ')[0];
     assert.ok(text.includes(`${label} **${newer}**.`));
-    assert.ok(text.includes(`**${older} ${file.endsWith('-es.md') ? 'está obsoleta' : 'is obsolete'}.**`));
+    assert.ok(text.includes(`**${older} ${word}.**`));
     assert.ok(!text.includes('/archive/refs/tags/'+older+'.zip'));
   }
 });
@@ -99,15 +100,15 @@ test('retiring the latest warns about this checkout and keeps the catalogue vali
   const {checkout,newer,older}=fixture(t);
   prepareObsolete(checkout,{version:newer,replacement:older,reason:'Private latest rollback test'});
   assert.equal(maintain(checkout,'check'),older);
-  for (const [file,word] of [['README.md','is obsolete'],['README-es.md','está obsoleta'],['audit-openspec-drift-guide-en.md','is obsolete'],['audit-openspec-drift-guide-es.md','está obsoleta']]) {
+  for (const [file,word,block] of [['README.md','is obsolete','obsolete-notices'],['README.md','está obsoleta','obsolete-notices-es'],['audit-openspec-drift-guide-en.md','is obsolete','obsolete-notices'],['audit-openspec-drift-guide-es.md','está obsoleta','obsolete-notices']]) {
     const document = readFileSync(join(checkout,file),'utf8');
-    const section = document.split('<!-- obsolete-notices:start -->')[1].split('<!-- obsolete-notices:end -->')[0];
+    const section = document.split(`<!-- ${block}:start -->`)[1].split(`<!-- ${block}:end -->`)[0];
     assert.ok(section.includes(newer) && section.includes(older) && section.includes(word));
   }
   const banner=readFileSync(join(checkout,'README.md'),'utf8');
   assert.ok(banner.includes('**'+newer+'**, which is obsolete'));
   assert.ok(!banner.includes('/archive/refs/tags/'+newer+'.zip'));
-  const spanish=readFileSync(join(checkout,'README-es.md'),'utf8');
+  const spanish=banner.split('## Español\n')[1];
   assert.ok(spanish.includes(`**${newer}**, que está obsoleta`));
   assert.ok(spanish.includes(`Versiones admitidas actualmente: **${older}**.`));
 });

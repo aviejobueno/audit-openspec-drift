@@ -49,8 +49,7 @@ export function prepare(root,{version,summary}) {
   const entry = resolve(root,'.github/skills/audit-openspec-drift/SKILL.md');
   const old = readFileSync(entry,'utf8').match(/^  version: "([0-9.]+)"\s*$/m)?.[1];
   if (!old || !catalogue.versions.some(v => v.tag === 'v'+old)) throw Error('The source skill version must be in the catalogue.');
-  const currentFiles = [...files, ...(existsSync(resolve(root,'README-es.md')) ? ['README-es.md'] : [])];
-  const original = currentFiles.map(file => [file,readFileSync(resolve(root,file),'utf8')]);
+  const original = files.map(file => [file,readFileSync(resolve(root,file),'utf8')]);
   if (!original.every(([,text]) => text.includes(old))) throw Error('Current release documentation is incomplete.');
   const base = output(root,'rev-parse','HEAD');
   if (output(root,'rev-parse','origin/main') !== base)
@@ -58,7 +57,8 @@ export function prepare(root,{version,summary}) {
   // Update only the current release's sources. Catalogue history and existing tags stay intact.
   const expression = new RegExp('(?<![0-9])' + old.replaceAll('.','\\.') + '(?![0-9])','g');
   for (const [file,text] of original) {
-    const safeText = text.replace(/<!-- obsolete-notices:start -->[\s\S]*?<!-- obsolete-notices:end -->/g, '<!-- obsolete-notices:start -->\n<!-- obsolete-notices:end -->');
+    const safeText = text.replace(/<!-- (obsolete-notices(?:-es)?):start -->[\s\S]*?<!-- \1:end -->/g,
+      (_, block) => `<!-- ${block}:start -->\n<!-- ${block}:end -->`);
     const updated = safeText.replace(expression,version.slice(1))
       .replace('Initial skill release —','Skill release —')
       .replace('Versión inicial de la skill —','Versión de la skill —')
@@ -74,7 +74,7 @@ export function prepare(root,{version,summary}) {
   catalogue.versions.push({tag:version,status:'supported',summary:summary.trim(),replacement:null,reason:null});
   writeFileSync(resolve(root,'releases.json'),JSON.stringify(catalogue,null,2)+'\n');
   maintain(root,'render');
-  const changed = [...currentFiles,'releases.json','VERSIONS.md'];
+  const changed = [...files,'releases.json','VERSIONS.md'];
   git(root,['add','--',...changed]);
   git(root,['diff','--cached','--check']);
   git(root,[...bot,'commit','-m',`Release ${version}`]);

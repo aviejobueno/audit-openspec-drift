@@ -1,6 +1,6 @@
 # OpenSpec Drift Audit: a practical guide
 
-[Español](audit-openspec-drift-guide-es.md) · [Project overview](README.md) · [Version catalogue](VERSIONS.md)
+[Español](audit-openspec-drift-guide-es.md) · [Project overview](README.md#english) · [Version catalogue](VERSIONS.md)
 
 This guide explains how to prepare, run and understand a historical audit of an OpenSpec project. It is for product, engineering and quality teams. The installation examples use Windows PowerShell; a cross-platform alternative is included. This guide describes skill **v1.2.0** with OpenSpec **2.3.0**.
 
@@ -320,7 +320,7 @@ The repository contains the release documents, installation tools, skill and mai
 
 | Path | Purpose |
 | --- | --- |
-| `README.md`, `README-es.md`, `audit-openspec-drift-guide-en.md`, `audit-openspec-drift-guide-es.md` | Overview and user guides. |
+| `README.md`, `audit-openspec-drift-guide-en.md`, `audit-openspec-drift-guide-es.md` | Bilingual overview (English and Spanish) and separate user guides. |
 | `VERSIONS.md`, `releases.json`, `RELEASING.md` | Release catalogue, its source data and maintenance procedure. |
 | `Install-Skill.mjs` | Cross-platform installer for all three agents. |
 | `Install-Skill.ps1` | PowerShell installer for the Copilot project folder. |
