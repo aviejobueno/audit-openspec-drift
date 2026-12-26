@@ -147,6 +147,7 @@ test('references, rejected results, interruption, recovery, baseline and scope',
   assert.equal(command('resume').batchId, 'final-review');
   const done = command('save', submit(last));
   assert.equal(done.action, 'complete');
+  assert.equal(command('status').baselineCheckPending, false);
   assert.equal(done.confirmedDriftEntries, 0);
   assert.equal(done.behaviorCheckedEntries, 0);
   assert.equal(done.partialCoverage, true);
@@ -385,6 +386,7 @@ test('installer requires the selected release and a clean matching tag', t => {
   const archive = install(selectedRelease);
   assert.equal(archive.status,0,archive.stderr);
   assert.ok(archive.stdout.includes('Installed audit-openspec-drift ' + selectedRelease));
+  assert.ok(existsSync(join(app,'.github/skills/audit-openspec-drift/scripts/baseline.mjs')));
   assert.ok(existsSync(join(app,'.github/skills/audit-openspec-drift/scripts/read_trx.py')));
   git('init','-q');
   git('add','.');

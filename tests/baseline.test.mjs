@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync, existsSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -32,6 +32,10 @@ test('requires a clean attached branch but ignores untracked files',t=>{
   let r=f.run('audit','--id','dirty'); assert.equal(r.status,1); assert.match(r.stderr,/clean branch/);
   f.git('restore','src/app.js');
   const task=f.start(); assert.equal(task.action,'review');
+  const status=f.run('status','--id','example'); assert.equal(status.status,0,status.stderr);
+  assert.equal(JSON.parse(status.stdout).branch,f.git('symbolic-ref','--short','HEAD'));
+  assert.equal(JSON.parse(status.stdout).commit,f.git('rev-parse','HEAD'));
+  assert.equal(JSON.parse(status.stdout).baselineCheckPending,true);
   assert.equal(readFileSync(join(f.root,'untracked.txt'),'utf8'),'keep');
 });
 
@@ -87,6 +91,11 @@ test('observe restores changed and deleted tracked files even when the runner fa
   assert.equal(readFileSync(join(f.root,'untracked-created.txt'),'utf8'),'keep');
   assert.equal(f.git('status','--porcelain','--untracked-files=no'),'');
   assert.equal(existsSync(join(f.dir,'tracked-recovery.json')),false);
+  const recovery=join(f.dir,'recovery',readdirSync(join(f.dir,'recovery'))[0]);
+  const manifest=JSON.parse(readFileSync(join(recovery,'manifest.json'),'utf8'));
+  const changed=manifest.find(item=>item.path==='src/app.js');
+  assert.equal(readFileSync(join(recovery,changed.backup),'utf8'),'changed');
+  assert.equal(manifest.find(item=>item.path==='openspec/specs/access/spec.md').backup,null);
 });
 
 test('a successful test that changes tracked source is restored and its receipt is rejected',t=>{

@@ -17,7 +17,7 @@ Viewing a tagged snapshot? Check the [live version catalogue](https://github.com
 
 **Compatible with OpenSpec 2.3.0. The first audit uses `baseline-01`.**
 
-This [agent skill](.github/skills/audit-openspec-drift/SKILL.md) takes each current OpenSpec requirement and scenario, follows the relevant code and runs approved local tests to check the required effects. For each discrepancy, the report shows what the spec says, what the product does, where to look in the code and what evidence supports the finding.
+This [agent skill](.github/skills/audit-openspec-drift/SKILL.md) takes each current Git-tracked OpenSpec requirement and scenario, follows the relevant code and runs approved local tests to check the required effects. For each discrepancy, the report shows what the spec says, what the product does, where to look in the code and what evidence supports the finding.
 
 **A cancellation that leaves the slot blocked**
 

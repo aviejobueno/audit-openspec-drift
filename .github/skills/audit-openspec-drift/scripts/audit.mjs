@@ -148,7 +148,8 @@ function operate(id,dir) {
     atomicWrite(join(dir,'status.json'),json(status));
     return status;
   }
-  if (readOnly) return print({...consolidate(p,data,state.receipts).status,reports:dir});
+  if (readOnly) return print({...consolidate(p,data,state.receipts).status,
+    baselineCheckPending:existsSync(join(dir,'active-batch.json')) || existsSync(join(dir,'tracked-recovery.json')),reports:dir});
   if (command==='rebuild') return print(generate(true));
   if (p.skillVersion !== skillVersion)
     throw Error('The skill version differs from this run. Use the recorded release or start a new --id.');
@@ -210,8 +211,12 @@ function operate(id,dir) {
     checkBaseline(p);
     publish(join(batchDir,l.id+'.json'),d);
     data.set(l.id,d);
+    const saved=generate();
+    // Keep the active marker until the post-save baseline check succeeds.
+    verifyBaseline(p.project,dir,p.gitProtection);
+    checkBaseline(p);
     if (existsSync(active)) unlinkSync(active);
-    return generate();
+    return saved;
   }
   let status;
   if (command==='save') status=save(readFileSync(0,'utf8'));
@@ -219,6 +224,7 @@ function operate(id,dir) {
   if (command==='run') {
     const limit=Number(options.get('--limit')||Infinity);
     for(let n=0;next() && n<limit;n++) {
+      if (!existsSync(active)) publish(active,{runToken:p.runToken,batchId:next().id});
       const job=task(p,next(),dir,state);
       const r=guarded('adapter',()=>spawnSync(process.execPath,[options.get('--adapter')],{
         input:json(job),encoding:'utf8',timeout:3600000,windowsHide:true,maxBuffer:16*1024*1024,

@@ -15,7 +15,7 @@ Esta guía explica cómo preparar, ejecutar e interpretar una auditoría histór
 
 En el desarrollo dirigido por especificaciones, una especificación describe un comportamiento acordado para el producto. Una **deriva** aparece cuando el comportamiento implementado difiere de ese acuerdo. Por ejemplo, una regla puede decir que cancelar una reserva libera una franja horaria, mientras la aplicación sigue impidiendo que otra persona la reserve.
 
-Una **auditoría histórica** examina las especificaciones actuales de `openspec/specs/` y compara cada requisito y escenario con la implementación y las pruebas disponibles, incluidas las áreas que no han cambiado recientemente. Puede identificar comportamientos no documentados, reglas poco claras y falta de evidencia. Por sí sola no determina cuándo se introdujo una discrepancia y no repara automáticamente el producto ni reescribe sus especificaciones.
+Una **auditoría histórica** examina las especificaciones de `openspec/specs/` versionadas en Git y compara cada requisito y escenario con la implementación y las pruebas disponibles, incluidas las áreas que no han cambiado recientemente. Puede identificar comportamientos no documentados, reglas poco claras y falta de evidencia. Por sí sola no determina cuándo se introdujo una discrepancia y no repara automáticamente el producto ni reescribe sus especificaciones.
 
 El agente realiza la revisión; un controlador local organiza el trabajo en lotes y guarda informes. Producto ayuda a aclarar el comportamiento esperado y a decidir si un hallazgo requiere corregir el código, cambiar una especificación o añadir una prueba. Ingeniería y Calidad revisan la evidencia. Una auditoría terminada puede dejar comportamientos sin verificar.
 
@@ -249,6 +249,7 @@ node $Controller status --id baseline-01
 | `checkedEffectLines` / `totalEffectLines` | Líneas de efectos con evidencia directa frente a las identificadas. |
 | `unresolvedEntries` | Entradas sin resultado concluyente. |
 | `partialCoverage` | Si la cobertura sigue siendo parcial. |
+| `baselineCheckPending` | Hay un lote o una ejecución interrumpida con una comprobación de referencia pendiente. |
 
 ## 7. Reanuda una auditoría interrumpida
 
@@ -276,7 +277,7 @@ $Status.counts
 Test-Path -LiteralPath (Join-Path $Run 'batches/final-review.md') -PathType Leaf
 ```
 
-Comprueba que coinciden los lotes guardados y totales, `nextBatch` está vacío, los documentos, requisitos y escenarios revisados coinciden con sus totales y la última comprobación devuelve `True`. Después revisa los informes:
+Comprueba que `baselineCheckPending` es `False`, coinciden los lotes guardados y totales, `nextBatch` está vacío, los documentos, requisitos y escenarios revisados coinciden con sus totales y la última comprobación devuelve `True`. Después revisa los informes:
 
 | Archivo o carpeta | Para qué sirve |
 | --- | --- |

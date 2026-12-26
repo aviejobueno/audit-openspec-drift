@@ -15,7 +15,7 @@ This guide explains how to prepare, run and understand a historical audit of an 
 
 In specification-driven development, a specification describes an agreed product behavior. A **drift** occurs when the implemented behavior differs from that agreement. For example, a rule may say that cancelling a reservation frees a slot, while the application still prevents another customer from booking it.
 
-A **historical audit** examines the current specifications under `openspec/specs/` and compares each requirement and scenario with the implementation and available tests, including areas that have not changed recently. It can identify undocumented behavior, unclear rules and missing evidence. It does not by itself establish when a discrepancy was introduced, and it does not automatically repair the product or rewrite its specifications.
+A **historical audit** examines the Git-tracked specifications under `openspec/specs/` and compares each requirement and scenario with the implementation and available tests, including areas that have not changed recently. It can identify undocumented behavior, unclear rules and missing evidence. It does not by itself establish when a discrepancy was introduced, and it does not automatically repair the product or rewrite its specifications.
 
 The agent reviews the work; a local controller organizes it into batches and saves reports. Product owners help clarify the intended behavior and decide whether a finding requires a code fix, a specification change or a new test. Engineering and QA inspect the supporting evidence. A completed audit can still leave behavior unverified.
 
@@ -237,6 +237,7 @@ node $Controller status --id baseline-01
 | `checkedEffectLines` / `totalEffectLines` | Effect lines with direct evidence compared with identified effect lines. |
 | `unresolvedEntries` | Entries without a conclusive result. |
 | `partialCoverage` | Whether coverage remains partial. |
+| `baselineCheckPending` | A batch or interrupted execution still has a pending baseline check. |
 
 ## 7. Resume an interrupted audit
 
@@ -263,7 +264,7 @@ $Status.counts
 Test-Path -LiteralPath (Join-Path $Run 'batches/final-review.md') -PathType Leaf
 ```
 
-Check that saved and total batches match, `nextBatch` is empty, the document, requirement and scenario totals match their reviewed counts, and the final check returns `True`. Then inspect the reports:
+Check that `baselineCheckPending` is `False`, saved and total batches match, `nextBatch` is empty, the document, requirement and scenario totals match their reviewed counts, and the final check returns `True`. Then inspect the reports:
 
 | File or folder | Purpose |
 | --- | --- |

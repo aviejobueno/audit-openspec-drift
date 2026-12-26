@@ -23,6 +23,7 @@ test('installer selects each agent path, checks release and protects existing in
     const result=run(agent); assert.equal(result.status,0,result.stderr);
     assert.ok(existsSync(join(project,folder,'skills/audit-openspec-drift/SKILL.md')));
     assert.ok(existsSync(join(project,folder,'skills/audit-openspec-drift/scripts/read_trx.py')));
+    assert.ok(existsSync(join(project,folder,'skills/audit-openspec-drift/scripts/baseline.mjs')));
     assert.notEqual(run(agent).status,0);
     assert.equal(run(agent,'v'+version,'--update').status,0);
   }
