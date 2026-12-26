@@ -66,16 +66,16 @@ The catalogue removes the withdrawn version's download link and recalculates the
 
 | I want to… | Start here |
 | --- | --- |
-| Understand what to ask before an audit | [For Product](audit-openspec-drift-guide-en.md#for-product) · [Para Producto](audit-openspec-drift-guide-es.md#para-producto) |
-| Install the skill and run it with my team | [First installation](audit-openspec-drift-guide-en.md#1-open-the-application) · [Primera instalación](audit-openspec-drift-guide-es.md#1-abre-la-aplicación) |
-| Update and audit with Copilot, Codex or Claude Code | [Step-by-step guide in English](audit-openspec-drift-guide-en.md#step-by-step-update-and-run-with-any-agent) · [Guía paso a paso en español](audit-openspec-drift-guide-es.md#paso-a-paso-actualizar-y-auditar-con-cualquier-agente) |
-| Prepare an installed skill for its first audit | [Update walkthrough in English](audit-openspec-drift-guide-en.md#prepare-the-installed-skill-for-its-first-historical-audit) · [Actualización paso a paso en español](audit-openspec-drift-guide-es.md#prepara-la-skill-instalada-para-su-primera-auditoría-histórica) |
-| Copy the full Copilot audit prompt | [Full prompt in English](audit-openspec-drift-guide-en.md#phase-3-run-the-audit-with-github-copilot) · [Prompt completo en español](audit-openspec-drift-guide-es.md#fase-3-ejecuta-la-auditoría-con-github-copilot) |
-| Understand a report I received | [Read the findings](audit-openspec-drift-guide-en.md#read-the-findings) · [Interpretar los resultados](audit-openspec-drift-guide-es.md#interpretar-los-resultados) |
-| Continue after an interruption | [Resume an audit](audit-openspec-drift-guide-en.md#resume-an-audit) · [Reanudar una auditoría](audit-openspec-drift-guide-es.md#reanudar-una-auditoría) |
+| Understand what to ask before an audit | [For Product](audit-openspec-drift-guide-en.md#understand-the-result-before-you-start) · [Para Producto](audit-openspec-drift-guide-es.md#entiende-el-resultado-antes-de-empezar) |
+| Install the skill and run it with my team | [First installation](audit-openspec-drift-guide-en.md#1-prepare-the-project-and-tools) · [Primera instalación](audit-openspec-drift-guide-es.md#1-prepara-el-proyecto-y-las-herramientas) |
+| Update and audit with Copilot, Codex or Claude Code | [Step-by-step guide in English](audit-openspec-drift-guide-en.md#1-prepare-the-project-and-tools) · [Guía paso a paso en español](audit-openspec-drift-guide-es.md#1-prepara-el-proyecto-y-las-herramientas) |
+| Prepare an installed skill for its first audit | [Update walkthrough in English](audit-openspec-drift-guide-en.md#3-install-or-update-the-skill) · [Actualización paso a paso en español](audit-openspec-drift-guide-es.md#3-instala-o-actualiza-la-skill) |
+| Copy the full Copilot audit prompt | [Full prompt in English](audit-openspec-drift-guide-en.md#5-start-the-agent-and-request-the-audit) · [Prompt completo en español](audit-openspec-drift-guide-es.md#5-inicia-el-agente-y-solicita-la-auditoría) |
+| Understand a report I received | [Read the findings](audit-openspec-drift-guide-en.md#8-confirm-completion-and-read-the-reports) · [Interpretar los resultados](audit-openspec-drift-guide-es.md#8-confirma-la-finalización-y-lee-los-informes) |
+| Continue after an interruption | [Resume an audit](audit-openspec-drift-guide-en.md#7-resume-an-interrupted-audit) · [Reanudar una auditoría](audit-openspec-drift-guide-es.md#7-reanuda-una-auditoría-interrumpida) |
 | Publish a new tagged version | [Publishing versions](RELEASING.md) · [Run the workflow](https://github.com/aviejobueno/audit-openspec-drift/actions/workflows/publish-version.yml) |
 | Declare a version obsolete | [Support-status procedure](RELEASING.md#declare-a-version-obsolete) · [Run the workflow](https://github.com/aviejobueno/audit-openspec-drift/actions/workflows/obsolete-version.yml) |
-| Find out what each file does | [Repository map](#repository-map) · [Mapa del repositorio](audit-openspec-drift-guide-es.md#mapa-del-repositorio) |
+| Find out what each file does | [Repository map](#repository-map) · [Mapa del repositorio](audit-openspec-drift-guide-es.md#archivos-del-repositorio) |
 
 ## What is drift?
 
@@ -96,9 +96,9 @@ An audit leaves the product, its specs and its configuration unchanged. **A comp
 
 ## Install the skill
 
-For Windows, macOS and Linux, follow the multiplatform steps in the [English guide](audit-openspec-drift-guide-en.md#multiplatform-installation-and-agent-setup) or [Spanish guide](audit-openspec-drift-guide-es.md#instalación-multiplataforma-y-preparación-de-agentes). They cover GitHub Copilot, Codex and Claude Code. The Windows/Copilot walkthrough below is also available. Python 3 is required for .NET TRX observations.
+For Windows, macOS and Linux, follow the multiplatform steps in the [English guide](audit-openspec-drift-guide-en.md#3-install-or-update-the-skill) or [Spanish guide](audit-openspec-drift-guide-es.md#3-instala-o-actualiza-la-skill). They cover GitHub Copilot, Codex and Claude Code. The Windows/Copilot walkthrough below is also available. Python 3 is required for .NET TRX observations.
 
-The [full walkthrough](audit-openspec-drift-guide-en.md#1-open-the-application) explains each command and what you should see. The short version below assumes an existing OpenSpec 2.3.0 application, Windows, PowerShell 7, Git, Node.js 22.20.0 or later and GitHub Copilot in VS Code.
+The [full walkthrough](audit-openspec-drift-guide-en.md#1-prepare-the-project-and-tools) explains each command and what you should see. The short version below assumes an existing OpenSpec 2.3.0 application, Windows, PowerShell 7, Git, Node.js 22.20.0 or later and GitHub Copilot in VS Code.
 
 > [!IMPORTANT]
 > Use only an approved Copilot environment. Local report storage does not guarantee local model processing. Keep reports and test evidence within your organization's approved workspace.
@@ -168,7 +168,7 @@ The controller scans Markdown recursively under `openspec/specs/` and compares w
 
 **Verified** requires direct passing evidence for every required effect and all child scenarios. **Confirmed drift** requires a relevant assertion to fail twice in separate executions after ruling out test and setup errors. Missing tests, indirect checks and inconsistent outcomes stay open. The report separates entries with code references (`tracedEntries`) from those backed by executed checks (`behaviorCheckedEntries`). Both a pass and a reproduced failure count as checked.
 
-This version supports .NET with VSTest, compatible Angular CLI workspaces using Vitest, and direct Vitest runs. Copilot still needs to judge whether each assertion exercises the required behavior. See the [walkthrough and runner requirements](audit-openspec-drift-guide-en.md#5-start-the-audit-in-copilot-chat).
+This version supports .NET with VSTest, compatible Angular CLI workspaces using Vitest, and direct Vitest runs. Copilot still needs to judge whether each assertion exercises the required behavior. See the [walkthrough and runner requirements](audit-openspec-drift-guide-en.md#5-start-the-agent-and-request-the-audit).
 
 1. Open `coverage.md` in the run folder. Find the requirement and scenario from `openspec/specs/<capability>/spec.md`.
 2. Follow the batch link to compare **Expected** and **Observed**. Use **Implementation** and **Check locations** to find the code and the check. Read **Evidence** and **Check** for the observed result.
@@ -184,7 +184,7 @@ unconfirmed batch through the final review. Keep reports in English and
 leave code, tests, configuration and specs unchanged. Return the report paths.
 ```
 
-The controller reconstructs a run from `plan.json`, `batches\*.json` and the referenced `evidence\*.json` execution records. Keep the complete run folder private and backed up. See [progress and recovery](audit-openspec-drift-guide-en.md#6-check-progress) for status checks and rebuilding reports.
+The controller reconstructs a run from `plan.json`, `batches\*.json` and the referenced `evidence\*.json` execution records. Keep the complete run folder private and backed up. See [progress and recovery](audit-openspec-drift-guide-en.md#6-monitor-progress) for status and recovery guidance.
 
 ## Repository map
 
@@ -384,9 +384,9 @@ The action should appear under `lifecycle.before` without a `lifecycleError`. It
 
 ## Update the skill
 
-Follow the 18-step update and audit walkthrough in [English](audit-openspec-drift-guide-en.md#prepare-the-installed-skill-for-its-first-historical-audit) or [Spanish](audit-openspec-drift-guide-es.md#prepara-la-skill-instalada-para-su-primera-auditoría-histórica). It covers selecting a release, installing its files and starting the first historical audit.
+Follow the update and audit walkthrough in [English](audit-openspec-drift-guide-en.md#3-install-or-update-the-skill) or [Spanish](audit-openspec-drift-guide-es.md#3-instala-o-actualiza-la-skill). It covers selecting a release, installing its files and starting the first historical audit.
 
-Already updated? Copy the complete GitHub Copilot prompt in [English](audit-openspec-drift-guide-en.md#phase-3-run-the-audit-with-github-copilot) or [Spanish](audit-openspec-drift-guide-es.md#fase-3-ejecuta-la-auditoría-con-github-copilot).
+Already updated? Copy the complete GitHub Copilot prompt in [English](audit-openspec-drift-guide-en.md#5-start-the-agent-and-request-the-audit) or [Spanish](audit-openspec-drift-guide-es.md#5-inicia-el-agente-y-solicita-la-auditoría).
 
 <details>
 <summary>Refresh the installed files from a selected release</summary>
