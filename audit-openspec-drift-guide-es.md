@@ -7,6 +7,7 @@ Esta guía explica cómo preparar, ejecutar e interpretar una auditoría histór
 <!-- obsolete-notices:start -->
 > [!WARNING]
 > Versiones obsoletas. Consulta el [catálogo vigente](https://github.com/aviejobueno/audit-openspec-drift/blob/main/VERSIONS.md).
+> - **v1.1.2 está obsoleta.** Versión recomendada: **v1.2.0**. Motivo registrado: Superseded by v1.2.0 with branch, commit and tracked-file recovery checks.
 > - **v1.0.1 está obsoleta.** Versión recomendada: **v1.1.0**. Motivo registrado: Superseded by v1.1.0 with cross-platform installation and Python TRX processing.
 > - **v1.0.0 está obsoleta.** Versión recomendada: **v1.1.0**. Motivo registrado: Superseded by v1.0.1, which fixes Windows path resolution when comparing the project root with the OpenSpec root.
 <!-- obsolete-notices:end -->
