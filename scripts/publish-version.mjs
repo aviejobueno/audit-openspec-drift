@@ -49,7 +49,8 @@ export function prepare(root,{version,summary}) {
   const entry = resolve(root,'.github/skills/audit-openspec-drift/SKILL.md');
   const old = readFileSync(entry,'utf8').match(/^  version: "([0-9.]+)"\s*$/m)?.[1];
   if (!old || !catalogue.versions.some(v => v.tag === 'v'+old)) throw Error('The source skill version must be in the catalogue.');
-  const original = files.map(file => [file,readFileSync(resolve(root,file),'utf8')]);
+  const currentFiles = [...files, ...(existsSync(resolve(root,'README-es.md')) ? ['README-es.md'] : [])];
+  const original = currentFiles.map(file => [file,readFileSync(resolve(root,file),'utf8')]);
   if (!original.every(([,text]) => text.includes(old))) throw Error('Current release documentation is incomplete.');
   const base = output(root,'rev-parse','HEAD');
   if (output(root,'rev-parse','origin/main') !== base)
@@ -73,7 +74,7 @@ export function prepare(root,{version,summary}) {
   catalogue.versions.push({tag:version,status:'supported',summary:summary.trim(),replacement:null,reason:null});
   writeFileSync(resolve(root,'releases.json'),JSON.stringify(catalogue,null,2)+'\n');
   maintain(root,'render');
-  const changed = [...files,'releases.json','VERSIONS.md'];
+  const changed = [...currentFiles,'releases.json','VERSIONS.md'];
   git(root,['add','--',...changed]);
   git(root,['diff','--cached','--check']);
   git(root,[...bot,'commit','-m',`Release ${version}`]);

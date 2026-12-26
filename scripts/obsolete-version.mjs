@@ -6,7 +6,7 @@ import { validateCatalogue, maintain } from './update-versions.mjs';
 import { releaseGit as git, gitOutput as output, requireCleanMain } from './publish-version.mjs';
 
 const pattern = /^v(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/;
-const managed = ['README.md','VERSIONS.md','releases.json',
+const managed = ['README.md','README-es.md','VERSIONS.md','releases.json',
   'audit-openspec-drift-guide-en.md','audit-openspec-drift-guide-es.md'];
 const bot = ['-c','user.name=github-actions[bot]','-c','user.email=41898282+github-actions[bot]@users.noreply.github.com'];
 const statePath = root => resolve(root,output(root,'rev-parse','--git-path','audit-obsolete-state.json'));
@@ -47,7 +47,7 @@ export function prepareObsolete(root,options) {
   writeFileSync(resolve(root,'releases.json'),JSON.stringify(data,null,2)+'\n');
   maintain(root,'render');
   maintain(root,'check');
-  git(root,['add','--',...managed]);
+  git(root,['add','--',...managed.filter(file => existsSync(resolve(root,file)))]);
   git(root,['diff','--cached','--check']);
   git(root,[...bot,'commit','-m',`Declare ${options.version} obsolete`]);
   const state = {schemaVersion:1,version:options.version,replacement:options.replacement,

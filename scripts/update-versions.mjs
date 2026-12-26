@@ -1,5 +1,5 @@
 // Repository distribution tooling. It is not installed into the target application.
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -66,26 +66,30 @@ export function renderCatalogue(data) {
     `The check command verifies that each tag exists and contains README.md, both guides and the skill metadata with the matching version. It writes no files into your application.\n`;
 }
 
-export function renderBanner(data,checkoutTag = null) {
+export function renderBanner(data,checkoutTag = null, spanish = false) {
   validateCatalogue(data);
   const checkout = data.versions.find(v => v.tag === checkoutTag);
   const warning = checkout?.status === 'obsolete'
-    ? `> [!WARNING]\n> This checkout and its installation examples describe **${checkout.tag}**, which is obsolete. Use the supported replacement **${checkout.replacement}** and its versioned documentation from the [current catalogue](VERSIONS.md).\n\n` : '';
+    ? (spanish
+      ? `> [!WARNING]\n> Esta copia y sus ejemplos de instalación describen **${checkout.tag}**, que está obsoleta. Usa la sustituta admitida **${checkout.replacement}** y su documentación de versión desde el [catálogo vigente](VERSIONS.md).\n\n`
+      : `> [!WARNING]\n> This checkout and its installation examples describe **${checkout.tag}**, which is obsolete. Use the supported replacement **${checkout.replacement}** and its versioned documentation from the [current catalogue](VERSIONS.md).\n\n`) : '';
   return `<!-- release-status:start -->\n` + warning +
-    `**Latest supported release on main — [${data.latest}](${base}/tree/${data.latest})** · ` +
-    `[Download ZIP](${base}/archive/refs/tags/${data.latest}.zip) · [All versions and their documentation](VERSIONS.md)\n\n` +
-    `Viewing a tagged snapshot? Check the [live version catalogue](${base}/blob/main/VERSIONS.md) for the latest supported release and any obsolete versions.\n` +
+    `**${spanish ? "Última versión admitida en main" : "Latest supported release on main"} — [${data.latest}](${base}/tree/${data.latest})** · ` +
+    `[${spanish ? "Descargar ZIP" : "Download ZIP"}](${base}/archive/refs/tags/${data.latest}.zip) · [${spanish ? "Todas las versiones y su documentación" : "All versions and their documentation"}](VERSIONS.md)\n\n` +
+    (spanish ? `¿Estás leyendo una etiqueta? Consulta el [catálogo vigente](${base}/blob/main/VERSIONS.md) para conocer la última versión admitida y las obsoletas.\n` : `Viewing a tagged snapshot? Check the [live version catalogue](${base}/blob/main/VERSIONS.md) for the latest supported release and any obsolete versions.\n`) +
     `<!-- release-status:end -->`;
 }
 
 export function renderObsoleteNotices(data, spanish = false) {
   validateCatalogue(data);
+  const supported = data.versions.filter(v => v.status === 'supported').map(v => `**${v.tag}**`).join(', ');
+  const supportNotice = spanish ? `Versiones admitidas actualmente: ${supported}.` : `Currently supported releases: ${supported}.`;
   const obsolete = [...data.versions].filter(v => v.status === 'obsolete').sort((a,b) => compare(a.tag,b.tag));
   const lines = obsolete.map(v => spanish
     ? `- **${v.tag} está obsoleta.** Versión recomendada: **${v.replacement}**. Motivo registrado: ${v.reason}`
     : `- **${v.tag} is obsolete.** Recommended release: **${v.replacement}**. Recorded reason: ${v.reason}`);
   const title = spanish ? '> [!WARNING]\n> Versiones obsoletas. Consulta el [catálogo vigente](https://github.com/aviejobueno/audit-openspec-drift/blob/main/VERSIONS.md).' : '> [!WARNING]\n> Obsolete releases. Check the [live version catalogue](https://github.com/aviejobueno/audit-openspec-drift/blob/main/VERSIONS.md).';
-  return '<!-- obsolete-notices:start -->\n' + (lines.length ? title + '\n' + lines.map(line => '> ' + line).join('\n') + '\n' : '') + '<!-- obsolete-notices:end -->';
+  return '<!-- obsolete-notices:start -->\n' + supportNotice + '\n\n' + (lines.length ? title + '\n' + lines.map(line => '> ' + line).join('\n') + '\n' : '') + '<!-- obsolete-notices:end -->';
 }
 
 export function maintain(root, command) {
@@ -114,9 +118,14 @@ export function maintain(root, command) {
     .match(/^  version: "([0-9.]+)"\s*$/m)?.[1];
   const notice = /<!-- obsolete-notices:start -->[\s\S]*?<!-- obsolete-notices:end -->/g;
   const documents = ['README.md','audit-openspec-drift-guide-en.md','audit-openspec-drift-guide-es.md'];
+  if (existsSync(resolve(root,'README-es.md'))) documents.push('README-es.md');
   const expected = new Map([['VERSIONS.md',renderCatalogue(data)]]);
   for (const file of documents) {
-    const source = file === 'README.md' ? readme.replace(marker,() => renderBanner(data,'v'+sourceVersion)) : readFileSync(resolve(root,file),'utf8');
+    let source = readFileSync(resolve(root,file),'utf8');
+    if (file === 'README.md' || file === 'README-es.md') {
+      if ([...source.matchAll(marker)].length !== 1) throw Error(file + ' needs one release status marker.');
+      source = source.replace(marker,() => renderBanner(data,'v'+sourceVersion,file === 'README-es.md'));
+    }
     if ([...source.matchAll(notice)].length !== 1) throw Error(file + ' needs one obsolete notices marker.');
     expected.set(file,source.replace(notice,() => renderObsoleteNotices(data,file.endsWith('-es.md'))));
   }

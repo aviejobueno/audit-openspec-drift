@@ -61,6 +61,10 @@ test('preparation preserves old documentation and publishes main and its new tag
   assert.equal(publish(checkout).commit,state.commit);
   assert.equal(git(remote,'rev-parse','main'),state.commit);
   assert.equal(git(remote,'rev-parse',next+'^{commit}'),state.commit);
+  const spanish=git(remote,'show',next+':README-es.md');
+  assert.ok(spanish.includes("$Release = '"+next+"'"));
+  assert.ok(spanish.includes('Última versión admitida en main'));
+  assert.ok(spanish.includes(`/archive/refs/tags/${next}.zip`));
   assert.equal(git(remote,'show',current.latest+':audit-openspec-drift-guide-es.md'),previous);
 });
 

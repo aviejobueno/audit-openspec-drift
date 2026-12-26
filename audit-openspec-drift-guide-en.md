@@ -5,11 +5,15 @@
 This guide explains how to prepare, run and understand a historical audit of an OpenSpec project. It is for product, engineering and quality teams. The installation examples use Windows PowerShell; a cross-platform alternative is included. This guide describes skill **v1.2.0** with OpenSpec **2.3.0**.
 
 <!-- obsolete-notices:start -->
+Currently supported releases: **v1.2.0**.
+
 > [!WARNING]
 > Obsolete releases. Check the [live version catalogue](https://github.com/aviejobueno/audit-openspec-drift/blob/main/VERSIONS.md).
 > - **v1.1.2 is obsolete.** Recommended release: **v1.2.0**. Recorded reason: Superseded by v1.2.0 with branch, commit and tracked-file recovery checks.
-> - **v1.0.1 is obsolete.** Recommended release: **v1.1.0**. Recorded reason: Superseded by v1.1.0 with cross-platform installation and Python TRX processing.
-> - **v1.0.0 is obsolete.** Recommended release: **v1.1.0**. Recorded reason: Superseded by v1.0.1, which fixes Windows path resolution when comparing the project root with the OpenSpec root.
+> - **v1.1.1 is obsolete.** Recommended release: **v1.2.0**. Recorded reason: Only v1.2.0 is supported; upgrade for branch, commit and tracked-file recovery checks.
+> - **v1.1.0 is obsolete.** Recommended release: **v1.2.0**. Recorded reason: Only v1.2.0 is supported; upgrade for branch, commit and tracked-file recovery checks.
+> - **v1.0.1 is obsolete.** Recommended release: **v1.2.0**. Recorded reason: Superseded by v1.1.0 with cross-platform installation and Python TRX processing.
+> - **v1.0.0 is obsolete.** Recommended release: **v1.2.0**. Recorded reason: Superseded by v1.0.1, which fixes Windows path resolution when comparing the project root with the OpenSpec root.
 <!-- obsolete-notices:end -->
 
 ## Understand the result before you start
@@ -105,7 +109,7 @@ The first command previews; run the second only after checking the destination. 
 
 ## 4. Establish the audit scope and baseline
 
-Start at the Git repository root on an attached branch and commit with no tracked or staged changes. The controller records the branch and commit and backs up supported tracked files under the audit run. It checks them before each batch and test and restores tracked changes after an execution or interrupted batch. If anything was restored, the affected test or batch must be reviewed again; its result is not accepted automatically. Untracked and ignored files are outside the restoration scope; untracked specifications are excluded and reported as a coverage limitation. Do not edit this checkout during the audit: tracked changes detected during a batch can be restored. Secure the audit directory because backups can contain confidential source.
+Start at the Git repository root on an attached branch and commit with no tracked or staged changes. Only Git-tracked specifications are audited; excluded untracked specifications are reported as a coverage limitation. The controller records the branch and commit and backs up supported tracked files under the audit run.
 
 This recovery happens after a change; it is not write prevention and cannot undo changes to untracked files, external databases or services. The controller stops rather than switching branches or resetting the Git index if branch, commit, index, backup integrity or restoration cannot be verified. Separate OpenSpec stores, tracked symbolic links, submodules and unsupported index flags are not supported. Use only approved tests and resources.
 
@@ -117,14 +121,34 @@ openspec list --specs --json
 Get-ChildItem -LiteralPath './openspec/specs' -Recurse -File -Force |
     Where-Object Extension -In '.md', '.markdown' | Select-Object -ExpandProperty FullName
 openspec validate --all --strict --json
+git branch --show-current
 git rev-parse HEAD
-git status --short
+git status --porcelain=v1 --untracked-files=no
 Test-Path -LiteralPath './.audit-openspec-runs/baseline-01'
 ```
 
 Investigate missing documents and validation warnings. Structural validation alone does not establish that the code follows a requirement. Record the project revision and local changes, and keep the baseline stable during the run.
 
 `baseline-01` is an example run ID. For a new audit the last command must return `False`. If it returns `True`, choose another unused ID and replace it consistently in the prompt, commands and paths. Do not have multiple agents work concurrently on the same run. Use separate IDs for independent audits; a stopped run can be resumed from its saved state on the same baseline.
+
+### What happens to tracked files in v1.2.0
+
+The reference is the local branch and commit, not the latest remote commit. Another developer updating `origin/main` does not interrupt this audit while your local branch and commit stay unchanged.
+
+| Situation | Controller behavior |
+| --- | --- |
+| Tracked or staged changes before starting | Refuses to start; the developer resolves them first. |
+| A test changes or deletes a tracked file | Preserves changed contents under `recovery/`, restores the original and marks that execution inconclusive. |
+| A runner fails after changing tracked files | Attempts restoration before returning the failure. |
+| An active batch changes tracked files | Restores them before accepting a submission; asks for a fresh review of the affected batch. |
+| Branch, commit or index changes | Stops without an automatic checkout or reset. |
+| Interrupted execution | Uses its recovery marker on resume; repeats affected work after recovery. |
+| Missing, damaged or unverifiable backup | Stops; it cannot safely promise restoration. |
+| New untracked files or ignored build outputs | Leaves them alone; they are outside the agreed protection. |
+
+The run folder contains `tracked-baseline/` backups, recovery markers and, when needed, a `recovery/` folder with the detected contents before restoration. These are local audit artifacts and may contain confidential source. Keep the entire folder ignored and untracked; do not share it publicly. The controller does not stage, commit or push reports.
+
+Complete any skill installation commit before this check. Reserve the local checkout for the audit: its automatic restoration cannot distinguish a test's edit from your own simultaneous edit. Only use trusted tests; recovery of tracked files cannot undo external side effects or guarantee detection of changes made and reverted between checks.
 
 ## 5. Start the agent and request the audit
 
@@ -137,6 +161,11 @@ Start a fresh session in the project root so the agent can discover the installe
 After selecting the skill, send the following request; in Codex include the skill mention in the same message. Replace `baseline-01` if you chose a different ID. Adapt the product context if your application differs.
 
 ```text
+First require a clean attached Git branch and commit. Record them and refuse
+to continue on a different local branch or commit. Keep Git-tracked files at
+the saved baseline, use controller-managed recovery and review any restoration
+notice before repeating affected work. Never stage, commit, push or reset.
+
 Run the first complete historical audit with ID baseline-01 using OpenSpec
 2.3.0. If that ID already exists, stop and tell me.
 
@@ -263,9 +292,12 @@ if ($LASTEXITCODE -ne 0) { throw 'Cannot read audit status.' }
 $Status
 $Status.counts
 Test-Path -LiteralPath (Join-Path $Run 'batches/final-review.md') -PathType Leaf
+git branch --show-current
+git rev-parse HEAD
+git status --porcelain=v1 --untracked-files=no
 ```
 
-Check that `baselineCheckPending` is `False`, saved and total batches match, `nextBatch` is empty, the document, requirement and scenario totals match their reviewed counts, and the final check returns `True`. Then inspect the reports:
+Check that `baselineCheckPending` is `False`, saved and total batches match, `nextBatch` is empty, the document, requirement and scenario totals match their reviewed counts, and the final-review file check returns `True`. The branch and commit must match those recorded in step 4, and the Git status command must produce no output. Reading `status` reports saved progress; it does not restore files or replace these final Git checks. If a check fails, keep the reports and investigate before declaring completion. Then inspect the reports:
 
 | File or folder | Purpose |
 | --- | --- |
@@ -288,7 +320,7 @@ The repository contains the release documents, installation tools, skill and mai
 
 | Path | Purpose |
 | --- | --- |
-| `README.md`, `audit-openspec-drift-guide-en.md`, `audit-openspec-drift-guide-es.md` | Overview and user guides. |
+| `README.md`, `README-es.md`, `audit-openspec-drift-guide-en.md`, `audit-openspec-drift-guide-es.md` | Overview and user guides. |
 | `VERSIONS.md`, `releases.json`, `RELEASING.md` | Release catalogue, its source data and maintenance procedure. |
 | `Install-Skill.mjs` | Cross-platform installer for all three agents. |
 | `Install-Skill.ps1` | PowerShell installer for the Copilot project folder. |

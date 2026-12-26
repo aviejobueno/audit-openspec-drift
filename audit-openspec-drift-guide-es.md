@@ -1,15 +1,19 @@
 # OpenSpec Drift Audit: guía práctica
 
-[English](audit-openspec-drift-guide-en.md) · [Descripción del proyecto](README.md) · [Catálogo de versiones](VERSIONS.md)
+[English](audit-openspec-drift-guide-en.md) · [Descripción del proyecto](README-es.md) · [Catálogo de versiones](VERSIONS.md)
 
 Esta guía explica cómo preparar, ejecutar e interpretar una auditoría histórica de un proyecto OpenSpec. Está dirigida a los equipos de Producto, Ingeniería y Calidad. Los ejemplos de instalación usan PowerShell en Windows; también se incluye una alternativa multiplataforma. Esta guía describe la Skill **v1.2.0** con OpenSpec **2.3.0**.
 
 <!-- obsolete-notices:start -->
+Versiones admitidas actualmente: **v1.2.0**.
+
 > [!WARNING]
 > Versiones obsoletas. Consulta el [catálogo vigente](https://github.com/aviejobueno/audit-openspec-drift/blob/main/VERSIONS.md).
 > - **v1.1.2 está obsoleta.** Versión recomendada: **v1.2.0**. Motivo registrado: Superseded by v1.2.0 with branch, commit and tracked-file recovery checks.
-> - **v1.0.1 está obsoleta.** Versión recomendada: **v1.1.0**. Motivo registrado: Superseded by v1.1.0 with cross-platform installation and Python TRX processing.
-> - **v1.0.0 está obsoleta.** Versión recomendada: **v1.1.0**. Motivo registrado: Superseded by v1.0.1, which fixes Windows path resolution when comparing the project root with the OpenSpec root.
+> - **v1.1.1 está obsoleta.** Versión recomendada: **v1.2.0**. Motivo registrado: Only v1.2.0 is supported; upgrade for branch, commit and tracked-file recovery checks.
+> - **v1.1.0 está obsoleta.** Versión recomendada: **v1.2.0**. Motivo registrado: Only v1.2.0 is supported; upgrade for branch, commit and tracked-file recovery checks.
+> - **v1.0.1 está obsoleta.** Versión recomendada: **v1.2.0**. Motivo registrado: Superseded by v1.1.0 with cross-platform installation and Python TRX processing.
+> - **v1.0.0 está obsoleta.** Versión recomendada: **v1.2.0**. Motivo registrado: Superseded by v1.0.1, which fixes Windows path resolution when comparing the project root with the OpenSpec root.
 <!-- obsolete-notices:end -->
 
 ## Entiende el resultado antes de empezar
@@ -105,7 +109,7 @@ El primer comando simula la operación; ejecuta el segundo solo después de comp
 
 ## 4. Fija el alcance y la referencia de la auditoría
 
-Comienza en la raíz del repositorio Git, en una rama y un commit, sin cambios en archivos versionados ni en el área de preparación. El controlador registra rama y commit y guarda una copia de los archivos versionados admitidos dentro de la auditoría. Los comprueba antes de cada lote y prueba y los restaura después de una ejecución o un lote interrumpido si han cambiado. Si se restaura algo, hay que revisar de nuevo el trabajo afectado; su resultado no se acepta automáticamente. Los archivos no versionados e ignorados quedan fuera de la restauración; las especificaciones no versionadas se excluyen y se indican como una limitación de cobertura. No edites esta copia local durante la auditoría: los cambios versionados detectados durante un lote pueden restaurarse. Protege la carpeta de auditoría porque sus copias pueden contener código confidencial.
+Comienza en la raíz del repositorio Git, en una rama y un commit, sin cambios en archivos versionados ni en el área de preparación. Solo se auditan las especificaciones versionadas en Git; las no versionadas excluidas se indican como una limitación de cobertura. El controlador registra rama y commit y guarda una copia de los archivos versionados admitidos dentro de la auditoría.
 
 Esta recuperación ocurre después del cambio; no impide la escritura ni puede deshacer cambios en archivos no versionados, bases de datos o servicios externos. El controlador se detiene sin cambiar de rama ni restablecer el índice Git si no puede verificar rama, commit, índice, integridad de las copias o restauración. No se admiten almacenes OpenSpec separados, enlaces simbólicos versionados, submódulos ni indicadores de índice no compatibles. Usa únicamente pruebas y recursos autorizados.
 
@@ -117,14 +121,34 @@ openspec list --specs --json
 Get-ChildItem -LiteralPath './openspec/specs' -Recurse -File -Force |
     Where-Object Extension -In '.md', '.markdown' | Select-Object -ExpandProperty FullName
 openspec validate --all --strict --json
+git branch --show-current
 git rev-parse HEAD
-git status --short
+git status --porcelain=v1 --untracked-files=no
 Test-Path -LiteralPath './.audit-openspec-runs/baseline-01'
 ```
 
 Investiga los documentos que falten y los avisos de validación. Validar la estructura por sí solo no demuestra que el código cumpla un requisito. Anota la revisión del proyecto y los cambios locales; mantén estable esa referencia durante la ejecución.
 
 `baseline-01` es un ejemplo de identificador. Para una auditoría nueva, el último comando debe devolver `False`. Si devuelve `True`, elige otro identificador libre y sustitúyelo de forma coherente en el prompt, los comandos y las rutas. No permitas que varios agentes trabajen simultáneamente sobre la misma ejecución. Usa identificadores diferentes para auditorías independientes; una ejecución interrumpida puede reanudarse a partir del estado guardado sobre la misma referencia.
+
+### Qué ocurre con los archivos versionados en v1.2.0
+
+La referencia es la rama y el commit locales, no el último commit remoto. Que otro desarrollador actualice `origin/main` no interrumpe la auditoría mientras tu rama y commit locales no cambien.
+
+| Situación | Comportamiento del controlador |
+| --- | --- |
+| Cambios versionados o preparados antes de empezar | Rechaza el inicio; el desarrollador debe resolverlos primero. |
+| Una prueba modifica o elimina un archivo versionado | Conserva los contenidos cambiados en `recovery/`, restaura el original y considera esa ejecución inconcluyente. |
+| El ejecutor falla después de cambiar archivos versionados | Intenta restaurarlos antes de devolver el fallo. |
+| Un lote activo cambia archivos versionados | Los restaura antes de aceptar el resultado y pide revisar de nuevo el lote afectado. |
+| Cambia la rama, el commit o el índice | Se detiene sin cambiar automáticamente de rama ni hacer un reset. |
+| Se interrumpe una ejecución | Usa el marcador de recuperación al reanudar y repite el trabajo afectado después de recuperarse. |
+| La copia falta, está dañada o no se puede verificar | Se detiene: no puede prometer una restauración segura. |
+| Aparecen archivos no versionados o salidas ignoradas | Los deja como están; quedan fuera de la protección acordada. |
+
+La carpeta de ejecución contiene copias en `tracked-baseline/`, marcadores de recuperación y, si hace falta, una carpeta `recovery/` con los contenidos detectados antes de restaurar. Son artefactos locales de auditoría y pueden contener código confidencial. Mantén toda la carpeta ignorada y fuera del seguimiento de Git; no la compartas públicamente. El controlador no prepara, confirma ni sube informes a Git.
+
+Termina cualquier commit de instalación de la Skill antes de esta comprobación. Reserva la copia local para la auditoría: la restauración automática no puede distinguir una edición de la prueba de una edición tuya simultánea. Usa solo pruebas de confianza; recuperar archivos versionados no revierte efectos externos ni garantiza detectar cambios hechos y revertidos entre comprobaciones.
 
 ## 5. Inicia el agente y solicita la auditoría
 
@@ -137,6 +161,12 @@ Abre una sesión nueva en la raíz del proyecto para que el agente detecte la Sk
 Después de seleccionar la Skill, envía la siguiente solicitud; en Codex incluye la mención de la Skill en el mismo mensaje. Cambia `baseline-01` si has elegido otro identificador. Adapta el contexto del producto si tu aplicación es diferente.
 
 ```text
+Primero exige una rama Git asociada a un commit y limpia. Regístralos y no
+continúes en otra rama o commit local. Mantén los archivos versionados en la
+referencia guardada, usa la recuperación del controlador y revisa sus avisos
+antes de repetir el trabajo afectado. No prepares, confirmes ni subas cambios
+a Git ni hagas reset.
+
 Ejecuta la primera auditoría histórica completa con ID baseline-01 usando
 OpenSpec 2.3.0. Si ese identificador ya existe, detente y avísame.
 
@@ -276,9 +306,12 @@ if ($LASTEXITCODE -ne 0) { throw 'Cannot read audit status.' }
 $Status
 $Status.counts
 Test-Path -LiteralPath (Join-Path $Run 'batches/final-review.md') -PathType Leaf
+git branch --show-current
+git rev-parse HEAD
+git status --porcelain=v1 --untracked-files=no
 ```
 
-Comprueba que `baselineCheckPending` es `False`, coinciden los lotes guardados y totales, `nextBatch` está vacío, los documentos, requisitos y escenarios revisados coinciden con sus totales y la última comprobación devuelve `True`. Después revisa los informes:
+Comprueba que `baselineCheckPending` es `False`, coinciden los lotes guardados y totales, `nextBatch` está vacío, los documentos, requisitos y escenarios revisados coinciden con sus totales y la comprobación del archivo de revisión final devuelve `True`. La rama y el commit deben coincidir con los anotados en el paso 4 y el comando de estado de Git no debe mostrar nada. Consultar `status` informa del progreso guardado; no restaura archivos ni sustituye estas comprobaciones finales de Git. Si alguna falla, conserva los informes e investiga antes de dar la auditoría por terminada. Después revisa los informes:
 
 | Archivo o carpeta | Para qué sirve |
 | --- | --- |
@@ -301,7 +334,7 @@ El repositorio contiene la documentación de versiones, instaladores, Skill y pr
 
 | Ruta | Para qué sirve |
 | --- | --- |
-| `README.md`, `audit-openspec-drift-guide-en.md`, `audit-openspec-drift-guide-es.md` | Presentación y guías de usuario. |
+| `README.md`, `README-es.md`, `audit-openspec-drift-guide-en.md`, `audit-openspec-drift-guide-es.md` | Presentación y guías de usuario. |
 | `VERSIONS.md`, `releases.json`, `RELEASING.md` | Catálogo de versiones, sus datos de origen y procedimiento de mantenimiento. |
 | `Install-Skill.mjs` | Instalador multiplataforma para los tres agentes. |
 | `Install-Skill.ps1` | Instalador PowerShell para la carpeta de proyecto de Copilot. |

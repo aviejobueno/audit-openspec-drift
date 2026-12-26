@@ -295,11 +295,12 @@ if ($LASTEXITCODE -ne 0) { throw 'Batch save failed.' }
   command('rebuild');
 });
 
-test('README and both guides contain valid local links and PowerShell commands', () => {
-  const docs = ['README.md','audit-openspec-drift-guide-en.md','audit-openspec-drift-guide-es.md'];
+test('both READMEs and guides contain valid local links and PowerShell commands', () => {
+  const docs = ['README.md','audit-openspec-drift-guide-en.md','audit-openspec-drift-guide-es.md','README-es.md'];
   const contents = docs.map(path => readFileSync(path,'utf8'));
   const blocks = text => [...text.matchAll(/```powershell\r?\n([\s\S]*?)\r?\n```/g)].map(m => m[1]);
   assert.deepEqual(blocks(contents[1]),blocks(contents[2]));
+  assert.deepEqual(blocks(contents[0]),blocks(contents[3]));
   for (const [i,text] of contents.entries()) {
     for (const [,url] of text.matchAll(/\]\(([^)]+)\)/g)) {
       if (url.startsWith('https://')) continue;
