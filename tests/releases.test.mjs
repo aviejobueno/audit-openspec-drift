@@ -25,7 +25,8 @@ test('a previous supported tag remains downloadable with its own documentation',
   assert.match(rendered,/archive\/refs\/tags\/v1\.0\.0.zip/);
   assert.match(rendered,/blob\/v1\.0\.0\/audit-openspec-drift-guide-es.md/);
   assert.match(rendered,/blob\/v9\.0\.0\/audit-openspec-drift-guide-en.md/);
-  assert.match(renderBanner(data),/All versions and their documentation/);
+  assert.ok(renderBanner(data).includes('**v9.0.0**'));
+  assert.doesNotMatch(renderBanner(data),/\/archive\/refs\/tags\//);
 });
 
 test('obsolete versions lose download links but retain version-specific documentation', () => {

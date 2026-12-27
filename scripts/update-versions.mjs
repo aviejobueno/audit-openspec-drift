@@ -61,7 +61,7 @@ export function renderCatalogue(data) {
     `## How versions are maintained\n\n` +
     `The source of truth is [releases.json](releases.json). Tags identify immutable source snapshots. Support status is maintained separately on main, without changing tags or their documentation.\n\n` +
     `Use **GitHub Actions → Publish version → Run workflow** on main. Enter the exact next version and an English summary. Leave dry_run enabled to preview, or disable it to publish. The workflow prepares and validates one commit containing the updated skill version, README, both guides and catalogue, creates its annotated tag and atomically publishes both refs.\n\n` +
-    `See [Publishing versions](RELEASING.md) for the steps, permissions, failure handling and local maintainer commands. The MAJOR.MINOR.PATCH policy remains in the [README](README.md#release-versioning). Existing tags and their documentation are never rewritten.\n\n` +
+    `See [Publishing versions](RELEASING.md) for the steps, permissions, failure handling and local maintainer commands. The MAJOR.MINOR.PATCH policy is explained in the [publication procedure](RELEASING.md#run-the-workflow). Existing tags and their documentation are never rewritten.\n\n` +
     `To declare a version obsolete, use **GitHub Actions → Declare version obsolete → Run workflow** on main. Select the version, a supported replacement and a reason. Use dry_run for a preview. The workflow updates support status, removes the catalogue download link, recalculates latest and preserves all tags and their guides. See [the obsolescence procedure](RELEASING.md#declare-a-version-obsolete).\n\n` +
     `The check command verifies that each tag exists and contains README.md, both guides and the skill metadata with the matching version. It writes no files into your application.\n`;
 }
@@ -71,17 +71,18 @@ export function renderBanner(data,checkoutTag = null, spanish = false, block = '
   const checkout = data.versions.find(v => v.tag === checkoutTag);
   const warning = checkout?.status === 'obsolete'
     ? (spanish
-      ? `> [!WARNING]\n> Esta copia y sus ejemplos de instalación describen **${checkout.tag}**, que está obsoleta. Usa la sustituta admitida **${checkout.replacement}** y su documentación de versión desde el [catálogo vigente](VERSIONS.md).\n\n`
-      : `> [!WARNING]\n> This checkout and its installation examples describe **${checkout.tag}**, which is obsolete. Use the supported replacement **${checkout.replacement}** and its versioned documentation from the [current catalogue](VERSIONS.md).\n\n`) : '';
+      ? `> [!WARNING]\n> Esta copia describe **${checkout.tag}**, que está obsoleta. Usa **${checkout.replacement}** y su documentación desde el [catálogo vigente](VERSIONS.md).\n\n`
+      : `> [!WARNING]\n> This checkout describes **${checkout.tag}**, which is obsolete. Use **${checkout.replacement}** and its documentation from the [current catalogue](VERSIONS.md).\n\n`) : '';
   return `<!-- ${block}:start -->\n` + warning +
-    `**${spanish ? "Última versión admitida en main" : "Latest supported release on main"} — [${data.latest}](${base}/tree/${data.latest})** · ` +
-    `[${spanish ? "Descargar ZIP" : "Download ZIP"}](${base}/archive/refs/tags/${data.latest}.zip) · [${spanish ? "Todas las versiones y su documentación" : "All versions and their documentation"}](VERSIONS.md)\n\n` +
-    (spanish ? `¿Estás leyendo una etiqueta? Consulta el [catálogo vigente](${base}/blob/main/VERSIONS.md) para conocer la última versión admitida y las obsoletas.\n` : `Viewing a tagged snapshot? Check the [live version catalogue](${base}/blob/main/VERSIONS.md) for the latest supported release and any obsolete versions.\n`) +
+    `${spanish ? "Versión recomendada" : "Recommended release"}: **${data.latest}**.\n` +
     `<!-- ${block}:end -->`;
 }
 
-export function renderObsoleteNotices(data, spanish = false, block = 'obsolete-notices') {
+export function renderObsoleteNotices(data, spanish = false, block = 'obsolete-notices', compact = false) {
   validateCatalogue(data);
+  if (compact) return `<!-- ${block}:start -->\n` +
+    `[${spanish ? 'Historial, soporte y documentación por versión' : 'Version history, support status and retained documentation'}](${base}/blob/main/VERSIONS.md).\n` +
+    `<!-- ${block}:end -->`;
   const supported = data.versions.filter(v => v.status === 'supported').map(v => `**${v.tag}**`).join(', ');
   const supportNotice = spanish ? `Versiones admitidas actualmente: ${supported}.` : `Currently supported releases: ${supported}.`;
   const obsolete = [...data.versions].filter(v => v.status === 'obsolete').sort((a,b) => compare(a.tag,b.tag));
@@ -125,9 +126,9 @@ export function maintain(root, command) {
     if (file === 'README.md') {
       source = replaceBlock(source, 'release-status', renderBanner(data,'v'+sourceVersion), file);
       source = replaceBlock(source, 'release-status-es', renderBanner(data,'v'+sourceVersion,true,'release-status-es'), file);
-      source = replaceBlock(source, 'obsolete-notices-es', renderObsoleteNotices(data,true,'obsolete-notices-es'), file);
+      source = replaceBlock(source, 'obsolete-notices-es', renderObsoleteNotices(data,true,'obsolete-notices-es',true), file);
     }
-    expected.set(file,replaceBlock(source, 'obsolete-notices', renderObsoleteNotices(data,file.endsWith('-es.md')), file));
+    expected.set(file,replaceBlock(source, 'obsolete-notices', renderObsoleteNotices(data,file.endsWith('-es.md'),'obsolete-notices',file === 'README.md'), file));
   }
   for (const [file,body] of expected) {
     if (command === 'render') writeFileSync(resolve(root,file),body);

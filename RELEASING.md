@@ -62,7 +62,7 @@ Use [GitHub Actions → Declare version obsolete](https://github.com/aviejobueno
 4. Provide **reason**, a one-line English explanation that will appear in the public catalogue.
 5. Keep **dry_run** enabled to prepare and test the change without publishing. Inspect the **obsolete-preview** artifact.
 6. Run again with the same inputs and disable **dry_run** to publish. The workflow revalidates the current main revision, prepares a support-status commit, tests it and pushes that commit without pushing tags.
-7. Check VERSIONS.md, the bilingual README and both guides. The obsolete entry should retain its documentation links and lose its catalogue download link. The supported-release list and obsolescence notices update automatically in both languages; the recorded reasons are preserved in their original English.
+7. Check VERSIONS.md, the bilingual README and both guides. The obsolete entry should retain its documentation links and lose its catalogue download link. The README keeps a compact recommended-version notice and a link to the live catalogue. The guides retain the detailed support and obsolescence notices. Both update automatically in English and Spanish; recorded reasons remain in their original English.
 
 The workflow requires a supported replacement. If the selected version was latest, it selects the highest version still supported for the latest banner. It updates existing obsolete notices that recommended the withdrawn version to recommend the chosen replacement, preserving their recorded reasons.
 

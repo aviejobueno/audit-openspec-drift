@@ -64,11 +64,11 @@ test('preparation preserves old documentation and publishes main and its new tag
   const document=git(remote,'show',next+':README.md');
   const english=document.split('## English\n')[1].split('## Español\n')[0];
   const spanish=document.split('## Español\n')[1];
-  assert.ok(english.includes("$Release = '"+next+"'"));
-  assert.ok(english.includes('Latest supported release on main'));
-  assert.ok(spanish.includes("$Release = '"+next+"'"));
-  assert.ok(spanish.includes('Última versión admitida en main'));
-  assert.ok(spanish.includes(`/archive/refs/tags/${next}.zip`));
+  for (const [section,guide] of [[english,'audit-openspec-drift-guide-en.md'],[spanish,'audit-openspec-drift-guide-es.md']]) {
+    assert.ok(section.includes(`**${next}**`));
+    assert.ok(section.includes(`](${guide}#1-`),'Installation must lead to the relevant guide.');
+    assert.doesNotMatch(section,/```|Install-Skill\.|\/archive\/refs\/tags\//);
+  }
   assert.equal(git(remote,'show',current.latest+':audit-openspec-drift-guide-es.md'),previous);
 });
 

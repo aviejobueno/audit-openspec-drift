@@ -33,7 +33,7 @@ The source of truth is [releases.json](releases.json). Tags identify immutable s
 
 Use **GitHub Actions → Publish version → Run workflow** on main. Enter the exact next version and an English summary. Leave dry_run enabled to preview, or disable it to publish. The workflow prepares and validates one commit containing the updated skill version, README, both guides and catalogue, creates its annotated tag and atomically publishes both refs.
 
-See [Publishing versions](RELEASING.md) for the steps, permissions, failure handling and local maintainer commands. The MAJOR.MINOR.PATCH policy remains in the [README](README.md#release-versioning). Existing tags and their documentation are never rewritten.
+See [Publishing versions](RELEASING.md) for the steps, permissions, failure handling and local maintainer commands. The MAJOR.MINOR.PATCH policy is explained in the [publication procedure](RELEASING.md#run-the-workflow). Existing tags and their documentation are never rewritten.
 
 To declare a version obsolete, use **GitHub Actions → Declare version obsolete → Run workflow** on main. Select the version, a supported replacement and a reason. Use dry_run for a preview. The workflow updates support status, removes the catalogue download link, recalculates latest and preserves all tags and their guides. See [the obsolescence procedure](RELEASING.md#declare-a-version-obsolete).
 
