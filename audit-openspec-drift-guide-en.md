@@ -4,7 +4,7 @@
 
 This guide explains how to prepare, run and understand a historical audit of an OpenSpec project. It is for product, engineering and quality teams. The installation examples use PowerShell 7 on Windows; a cross-platform alternative is included. This guide describes skill **v1.2.0** with OpenSpec **2.3.0**.
 
-[Prepare the project](#1-prepare-the-project-and-tools) · [Full agent prompt](#5-start-the-agent-and-request-the-audit) · [Audit workflow](#how-a-complete-audit-runs) · [Check the result](#8-confirm-completion-and-read-the-reports)
+[Prepare the project](#1-prepare-the-project-and-tools) · [Full agent prompt](#5-start-the-agent-and-request-the-audit) · [Audit workflow](#how-a-complete-audit-runs) · [Check completion](#8-confirm-completion-and-read-the-reports) · [Read the output](#9-read-and-interpret-the-audit-output)
 
 <!-- obsolete-notices:start -->
 Currently supported releases: **v1.2.0**.
@@ -354,27 +354,156 @@ git rev-parse HEAD
 git status --porcelain=v1 --untracked-files=no
 ```
 
-Check that `baselineCheckPending` is `False`, saved and total batches match, `nextBatch` is empty, the document, requirement and scenario totals match their reviewed counts, and the final-review file check returns `True`. The branch and commit must match those recorded in step 4, and the Git status command must produce no output. Reading `status` reports saved progress; it does not restore files or replace these final Git checks. If a check fails, keep the reports and investigate before declaring completion. Then inspect the reports:
+Check that `baselineCheckPending` is `False`, saved and total batches match, `nextBatch` is empty, the document, requirement and scenario totals match their reviewed counts, and the final-review file check returns `True`. The branch and commit must match those recorded in step 4, and the Git status command must produce no output. Reading `status` reports saved progress; it does not restore files or replace these final Git checks. If a check fails, keep the reports and investigate before declaring completion. Read the reports using the Product-oriented walkthrough in [step 9](#9-read-and-interpret-the-audit-output).
 
-| File or folder | Purpose |
+## 9. Read and interpret the audit output
+
+This section is a reading guide for Product, Engineering and QA. You do not need to understand the controller's JSON format to follow it. The aim is to answer four questions: **what was reviewed, what differs from the agreed behavior, how strong the evidence is, and what decision comes next**.
+
+### 9.1. Find the reports and identify the audited revision
+
+Open `.audit-openspec-runs/<run-id>/` in the application checkout. Replace `<run-id>` with the ID you requested, such as `baseline-01`. The paths, generated headings and review text are in English; specification titles and identifiers retain their original wording for traceability. Read the `.md` files with a Markdown preview to follow their tables and links.
+
+The main reading paths are:
+
+```text
+.audit-openspec-runs/<run-id>/
+  summary.md
+  coverage.md
+  remediation.md
+  plan.md
+  batches/
+    B0001.md
+    ...
+    final-review.md
+  evidence/
+    <execution-id>.json
+```
+
+This illustrates the layout, not the result of an actual project audit. Batch filenames depend on the plan. `evidence/` appears when tests are captured, and `final-review.md` appears when the final review is saved. The folder also contains technical state and backups, explained in 9.8.
+
+Reports are produced during the run, rather than only at the end. An accepted batch updates the aggregate Markdown reports; a captured execution also refreshes them. An early report can therefore contain pending work and incomplete totals. Read the progress state before drawing a conclusion.
+
+Check the audit ID, branch, code commit, skill release and OpenSpec version. The report's creation date identifies the plan's start; it is not the time of every later report refresh. Execution records have their own start times. The conclusions concern the reviewed revision and test environment, not automatically the version currently deployed to users.
+
+### 9.2. Start with `summary.md` to understand the overall result
+
+Use this as the overview for a Product review. Read it in this order:
+
+1. **Progress at the top.** `In progress` means batches remain. `Batches complete` means all planned batches, including the final review, are saved. `Batches complete with partial coverage` means the workflow finished but evidence or scope limitations remain. Completion is not a declaration that the product is defect-free.
+2. **Scope and coverage.** Check the capabilities (product areas or features), documents, requirements, scenarios and manual entries. A scenario describes a particular case; a full requirement may impose additional obligations beyond its scenarios. Manual entries identify source issues that need human interpretation.
+3. **Evidence.** Compare entries with code references, entries backed by direct test results, captured test runs and effect lines with evidence. A reference to a method and a successful execution are different kinds of information. Neither proves more than the specific behavior it actually covers.
+4. **Priorities.** The summary shows action counts and up to five priority actions. Follow their batch links for detail and use `remediation.md` for the complete action list.
+5. **Scope and issues, then final review.** Read inventory warnings and limitations even when no drift is confirmed. Once the final batch is saved, the summary also includes the final review text and a link to its report.
+
+The status table in the summary counts **scenarios**, not every requirement and manual entry. Use the separate totals and `coverage.md` when checking the whole review. A statement that there are no automatic inventory warnings means exactly that; it does not prove that the reviewer found every possible omission.
+
+### 9.3. Use `coverage.md` to see what happened to each obligation
+
+This is the traceability table. Find the capability or behavior you care about and follow its entry to the detailed batch. Requirements and scenarios have separate rows; additional document issues may have manual rows.
+
+| Column | How to read it |
 | --- | --- |
-| `plan.md` | Inventory, batches and warnings. |
-| `summary.md` | Scope, progress and overall outcome. |
-| `coverage.md` | Requirement and scenario classifications and references. |
-| `remediation.md` | Actions proposed for review by the team. |
-| `batches/` | Individual reviewed batches and final reconciliation. |
-| `evidence/` | Normalized execution receipts with case outcomes and candidate assertions; temporary raw reports and runner output are not retained here. |
-| `plan.json` | Saved scope, IDs, release and tracked-file backup manifest; the controller reads this on resume. |
-| `batches/*.json` | Accepted batch submissions from which the Markdown can be reconstructed. |
-| `status.json` | Generated progress snapshot; use the `status` command for current pending-marker information. |
-| `tracked-baseline/`, `recovery/` | Original tracked-file copies and, when needed, changed contents retained before restoration. |
-| `active-batch.json`, `tracked-recovery.json`, `run.lock.json` | Control markers for pending work, interrupted execution and concurrent commands; they may be absent when idle or complete. Do not edit them. |
+| `ID` | Identifier for this review entry within the run; use it when discussing a finding. |
+| `Spec` | Specification path and source line, when available. |
+| `Requirement` | The agreed rule associated with the entry. |
+| `Scenario or issue` | The particular case, the full requirement, or a source issue needing review. |
+| `Type` | `scenario`, `requirement` or `document`; `(manual)` flags a need to check applicability. |
+| `Status` | The review conclusion, or `Pending` before a result is saved. |
+| `Implementation` | Referenced code locations. `None cited` is not proof that no implementation exists. |
+| `Check` | Referenced test or assertion locations. A location alone does not establish that it ran. |
+| `Batch` | Link to the saved batch report; an unsaved batch is shown by its ID. |
 
-**Verified** means the required effect has suitable direct evidence. **Confirmed drift** needs a reproducible behavior failure. **Suspected drift**, **Insufficient evidence** and **Decision required** mean further work or a product decision is needed. The team should review each finding's specification, code, test and actual evidence; an entry count is not necessarily a count of distinct defects. A finished run can have `partialCoverage: true` and does not prove every behavior. Keep the run folder under the organization's approved storage and retention rules.
+Interpret the conclusions as follows:
 
-`counts` covers scenarios only; requirements and manual entries have separate totals. An effect-line count is not a count of unique behaviors or code lines executed. Inventory warnings and unresolved entries can keep `partialCoverage` true after every batch is saved. The final review documents those limits; it does not automatically clear them.
+| Status | Meaning for Product | Next step |
+| --- | --- | --- |
+| `Verified` | Direct passing evidence supports the required effects within the reviewed scope. A full requirement also needs its applicable child scenarios verified. | Review important evidence and retain the conclusion with its scope; do not extend it to untested variants. |
+| `Confirmed drift` | A relevant assertion failed reproducibly and the review attributes the discrepancy to product behavior. | Review the expected rule and evidence, then agree on a correction. |
+| `Suspected drift` | The code review suggests a discrepancy, but it lacks a conclusive reproducible check. | Ask for the specific verification that would confirm or reject it. |
+| `Insufficient evidence` | Available code references, tests, execution results or environment cannot support a conclusion. | Decide how to obtain the missing evidence. This is not a confirmed defect. |
+| `Decision required` | The intended behavior is unclear or rules conflict. | Ask the responsible product owner to clarify the agreement. |
+| `Pending` | This entry has not yet been saved as reviewed. | Continue the audit; do not interpret it as a pass or a finding. |
 
-## 9. Agree on corrections
+An incomplete source or a manual document entry cannot receive a conclusive behavior verdict merely because it was read. It can remain unresolved after the review is complete. A finding about behavior with no specification may instead appear in a batch's additional findings and in the action list, rather than as an existing scenario row.
+
+### 9.4. Open the batch report to understand the evidence
+
+From `coverage.md` or an action link, open `batches/B0001.md` or the corresponding batch. Start with **Review scope and limitations** and **Reverse review**. These explain what the reviewer examined, what was unavailable, and whether visible behavior lacks an agreed specification. Then find the entry ID. An assertion is a specific expectation checked inside a test, such as expecting a cancelled time slot to become available again.
+
+For each entry, the report presents:
+
+| Report item | The question it helps answer |
+| --- | --- |
+| Status and risk | What conclusion was reached, and how important might it be? |
+| `Requirement` and `Spec` | Which agreement is being assessed and where is it written? |
+| `Implementation` and `Check locations` | Which implementation and tests support the review? Engineering can inspect these paths, lines and symbols. |
+| `Expected` | What should happen according to the agreed rule? |
+| `Observed` | What did the review or check actually establish? Read the status to distinguish static observations from executed behavior. |
+| `Evidence` and `Check` | What supports that account, what check was used, and was its outcome `pass`, `fail`, `not run` or `inconclusive`? |
+| `Next action` | What is the smallest useful follow-up or decision? It is a proposal, not an applied change. |
+| `Spec lines without direct evidence` | Which detected effect lines still lack direct proof? A reproduced failure can confirm a discrepancy while leaving other effects untested. |
+
+Where there is conclusive evidence, **Observed effect at spec line…** adds the starting conditions (`Given`), action (`When`), required effect, actual effect, the defect the assertion would catch, and the captured result. `Execution` links to the normalized JSON receipt. A confirmed failure also links to `Repeated failure`, the second execution of the same failing assertion.
+
+The receipt records the runner, target, time and case outcomes, with candidate assertion locations and file fingerprints used to detect changes. It is not a video, full terminal transcript or retained raw TRX/JSON runner report. A passed case does not measure assertion-line coverage or automatically establish that the check exercises the intended business effect. Engineering must review that relationship. A setup failure or unavailable environment must not be interpreted as product drift.
+
+**Illustrative business example — not an actual audit result:** a rule says that cancelling a reservation releases its time slot. The expected behavior is that another booking can then use that slot; the observed behavior is that the second booking is rejected. This can be `Confirmed drift` only with the required reproducible assertion evidence and an explanation excluding a test or environment defect. If no suitable test exists, the observation must remain provisional, for example `Suspected drift` or `Insufficient evidence`. The proposed action belongs in a separate correction task; the audit does not implement that correction in the reservation code or its specification.
+
+### 9.5. Read `remediation.md` as a decision and action list
+
+This report is ordered by P0–P3 risk. Each row has a risk, entry or finding ID, capability, reason, proposed action and link to its batch report. Actions include obtaining evidence and clarifying a rule, as well as investigating confirmed defects. The table is not automatically a list of implementation bugs.
+
+| Risk | Plain-language interpretation |
+| --- | --- |
+| P0 | Possible exposure between customer organizations (tenants), or other critical impact; escalate immediately. |
+| P1 | High impact requiring prompt assessment and prioritization. |
+| P2 | Medium impact to assess in the team's normal prioritization. |
+| P3 | Lower impact that still needs a proportionate decision. |
+
+Risk describes potential impact, while status describes the conclusion and its evidence. A high-impact suspicion is still a suspicion, and an unresolved item is not harmless merely because it is unproven. The reviewer estimates risk; Product and Engineering should assess affected users, business consequences and urgency. Verified entries use `-` for risk and do not generate correction rows solely for being verified.
+
+The controller can group a requirement and its scenario when they cite the same reproduced failure within that requirement. This reduces repetition but is not universal deduplication of root causes. Additional findings can also create action rows. Do not equate the number of rows with the number of distinct defects, or assume the report assigns owners, due dates or creates tickets. Agree those separately in step 10.
+
+### 9.6. Use `plan.md` and `final-review.md` to check completeness
+
+Open `plan.md` if you need to understand how the work was divided. Its table shows each batch, source document, entry count and whether it is `Saved`, `Next` or `Pending`. It also lists active and archived changes as context. Those lists do not replace the current specifications or demonstrate that a proposal has been implemented. Inventory warnings are recorded in the saved plan data and exposed in the summary's **Scope and issues** section.
+
+The `final-review` batch has zero ordinary entries because its task is to reconcile the whole audit. Zero is expected; it does not mean there was no final work. Open `batches/final-review.md` and read its review, reverse review and additional findings. Look for an explicit comparison of the source inventory with reviewed entries, cross-capability contradictions, duplicated findings, undocumented behavior and remaining gaps. Saving this report does not automatically resolve those gaps or prove the quality of the review text.
+
+The existence of a final report is one completion check, not the only one. Use the branch, commit, progress and clean tracked-file checks in step 8 before accepting the audit as finished.
+
+### 9.7. Interpret counts without overstating the result
+
+Keep these distinctions in mind when presenting results to stakeholders:
+
+- **Reviewed versus verified.** An entry can be fully reviewed and classified as unresolved. Matching reviewed totals establish review progress, not successful behavior.
+- **Scenarios versus all entries.** The summary's status counts cover scenarios. `confirmedDriftEntries` can also include full requirements. One failed rule may therefore affect both a requirement row and a scenario row without representing two distinct defects.
+- **References versus executions.** `tracedEntries` counts entries with implementation references; `behaviorCheckedEntries` counts entries with direct proofs. `testExecutions` counts captured executions, not unique test cases or distinct product behaviors.
+- **Effect lines versus behavior coverage.** `checkedEffectLines` and `totalEffectLines` concern detected specification lines per entry. One line can contain several obligations, and related entries can refer to related effects. These numbers are not code coverage or a reliable percentage of product compliance.
+- **Complete versus complete with limitations.** `partialCoverage: true` can remain because of warnings, unresolved entries, missing references or missing direct effect evidence even after every batch is saved. The final review explains the limitations; it does not clear the flag by declaring success.
+
+If no confirmed drift is reported, say “no drift was confirmed within the reviewed evidence and scope,” rather than “the product fully complies.” If later executions conflict, current reports can withdraw earlier conclusions. Keep the report together with its scope and evidence instead of presenting a detached count as a permanent certification.
+
+### 9.8. Separate reading material from recovery data and agree the handover
+
+Product can begin with the Markdown reports and ask Engineering to inspect supporting evidence. The following files serve the controller or recovery process:
+
+| File or directory | Purpose and handling |
+| --- | --- |
+| `plan.json` | Saved scope, IDs, release and tracked-file backup manifest. Preserve it for resuming the same audit. |
+| `batches/*.json` | Accepted submissions used to reconstruct Markdown. Do not rewrite them to change conclusions. |
+| `evidence/*.json` | Captured execution receipts supporting conclusive results. Do not manufacture or reuse them across runs. |
+| `status.json` | Generated progress snapshot. Use the controller's `status` command for current pending-marker information such as `baselineCheckPending`. |
+| `tracked-baseline/` | Copies of the supported Git-tracked files, potentially including confidential source. These are recovery data, not a Product report. |
+| `recovery/` | Changed contents retained before restoration, when recovery was needed. Their presence does not indicate a product defect by itself. |
+| `active-batch.json`, `tracked-recovery.json`, `run.lock.json` | Markers for pending work, interrupted execution and concurrent commands. They may be absent when idle or complete; do not remove them to force progress. |
+
+The controller can regenerate derived Markdown from saved records with `rebuild`; it does not rerun tests or reassess behavior when doing so. Request regeneration through Engineering rather than manually editing generated reports. Keep Product decisions and correction work in the team's separate approved workflow.
+
+Before the review meeting, make sure the team can identify the audited revision, tell confirmed discrepancies from suspicions and missing evidence, trace important actions to a batch, and name the decisions that remain. Then use step 10 to agree follow-up work. The run folder remains ignored and untracked; it may contain source backups, so share reports and evidence only through approved channels. Copying a Markdown file alone can break its relative links, and sharing the whole folder can expose much more than the reports.
+
+## 10. Agree on corrections
 
 Product, engineering and QA decide what the correct behavior should be and whether to fix code, clarify a test or make an approved OpenSpec change. Prioritize credible cross-tenant exposure and other high-impact risks promptly. The audit proposes actions; making and reviewing corrections is a separate workflow.
 

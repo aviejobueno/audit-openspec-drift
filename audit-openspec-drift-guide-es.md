@@ -4,7 +4,7 @@
 
 Esta guía explica cómo preparar, ejecutar e interpretar una auditoría histórica de un proyecto OpenSpec. Está dirigida a los equipos de Producto, Ingeniería y Calidad. Los ejemplos de instalación usan PowerShell 7 en Windows; también se incluye una alternativa multiplataforma. Esta guía describe la Skill **v1.2.0** con OpenSpec **2.3.0**.
 
-[Prepara el proyecto](#1-prepara-el-proyecto-y-las-herramientas) · [Prompt completo](#5-inicia-el-agente-y-solicita-la-auditoría) · [Flujo de la auditoría](#cómo-se-desarrolla-una-auditoría-completa) · [Comprueba el resultado](#8-confirma-la-finalización-y-lee-los-informes)
+[Prepara el proyecto](#1-prepara-el-proyecto-y-las-herramientas) · [Prompt completo](#5-inicia-el-agente-y-solicita-la-auditoría) · [Flujo de la auditoría](#cómo-se-desarrolla-una-auditoría-completa) · [Comprueba el cierre](#8-confirma-la-finalización-y-lee-los-informes) · [Interpreta la salida](#9-lee-e-interpreta-la-salida-de-la-auditoría)
 
 <!-- obsolete-notices:start -->
 Versiones admitidas actualmente: **v1.2.0**.
@@ -368,27 +368,156 @@ git rev-parse HEAD
 git status --porcelain=v1 --untracked-files=no
 ```
 
-Comprueba que `baselineCheckPending` es `False`, coinciden los lotes guardados y totales, `nextBatch` está vacío, los documentos, requisitos y escenarios revisados coinciden con sus totales y la comprobación del archivo de revisión final devuelve `True`. La rama y el commit deben coincidir con los anotados en el paso 4 y el comando de estado de Git no debe mostrar nada. Consultar `status` informa del progreso guardado; no restaura archivos ni sustituye estas comprobaciones finales de Git. Si alguna falla, conserva los informes e investiga antes de dar la auditoría por terminada. Después revisa los informes:
+Comprueba que `baselineCheckPending` es `False`, coinciden los lotes guardados y totales, `nextBatch` está vacío, los documentos, requisitos y escenarios revisados coinciden con sus totales y la comprobación del archivo de revisión final devuelve `True`. La rama y el commit deben coincidir con los anotados en el paso 4 y el comando de estado de Git no debe mostrar nada. Consultar `status` informa del progreso guardado; no restaura archivos ni sustituye estas comprobaciones finales de Git. Si alguna falla, conserva los informes e investiga antes de dar la auditoría por terminada. Lee los informes siguiendo el recorrido para Producto del [paso 9](#9-lee-e-interpreta-la-salida-de-la-auditoría).
 
-| Archivo o carpeta | Para qué sirve |
+## 9. Lee e interpreta la salida de la auditoría
+
+Este apartado es una guía de lectura para Producto, Ingeniería y Calidad. No necesitas comprender el formato JSON del controlador para seguirlo. El objetivo es responder a cuatro preguntas: **qué se ha revisado, qué difiere del comportamiento acordado, qué solidez tiene la evidencia y qué decisión corresponde tomar**.
+
+### 9.1. Localiza los informes e identifica la revisión auditada
+
+Abre `.audit-openspec-runs/<run-id>/` en la copia local de la aplicación. Sustituye `<run-id>` por el identificador que solicitaste, como `baseline-01`. Las rutas, los encabezados generados y el texto de la revisión están en inglés; los títulos e identificadores de las especificaciones conservan su redacción original para mantener la trazabilidad. Lee los archivos `.md` con una vista previa de Markdown para seguir sus tablas y enlaces.
+
+Las principales rutas de lectura son:
+
+```text
+.audit-openspec-runs/<run-id>/
+  summary.md
+  coverage.md
+  remediation.md
+  plan.md
+  batches/
+    B0001.md
+    ...
+    final-review.md
+  evidence/
+    <execution-id>.json
+```
+
+Esto ilustra la estructura, no el resultado de una auditoría real de un proyecto. Los nombres de los lotes dependen del plan. `evidence/` aparece cuando se capturan pruebas y `final-review.md` aparece cuando se guarda la revisión final. La carpeta también contiene estado técnico y copias de seguridad, explicados en 9.8.
+
+Los informes se generan durante la ejecución, no solo al terminar. Un lote aceptado actualiza los informes Markdown generales; una ejecución capturada también los actualiza. Por eso, un informe temprano puede contener trabajo pendiente y totales incompletos. Lee el estado de progreso antes de sacar conclusiones.
+
+Comprueba el identificador de auditoría, la rama, el commit del código, la versión de la Skill y la versión de OpenSpec. La fecha de creación del informe identifica el inicio del plan; no es la hora de cada actualización posterior. Los registros de ejecución tienen sus propias horas de inicio. Las conclusiones corresponden a la revisión y al entorno de pruebas analizados, no automáticamente a la versión que usan los usuarios en producción.
+
+### 9.2. Empieza por `summary.md` para entender el resultado general
+
+Úsalo como visión general para una revisión de Producto. Léelo en este orden:
+
+1. **Progreso al principio.** `In progress` significa que quedan lotes. `Batches complete` indica que se han guardado todos los lotes previstos, incluida la revisión final. `Batches complete with partial coverage` significa que terminó el flujo, pero quedan limitaciones de evidencia o alcance. Terminar no equivale a declarar que el producto carece de defectos.
+2. **Alcance y cobertura.** Comprueba capacidades (áreas o funcionalidades del producto), documentos, requisitos, escenarios y entradas manuales. Un escenario describe un caso concreto; un requisito completo puede imponer obligaciones adicionales a las de sus escenarios. Las entradas manuales señalan problemas de las fuentes que necesitan interpretación humana.
+3. **Evidencia.** Compara las entradas con referencias al código, las respaldadas por resultados directos de pruebas, las ejecuciones capturadas y las líneas de efectos con evidencia. Una referencia a un método y una ejecución satisfactoria son datos diferentes. Ninguno demuestra más que el comportamiento concreto que realmente cubre.
+4. **Prioridades.** El resumen muestra el número de acciones y hasta cinco acciones prioritarias. Sigue sus enlaces de lote para conocer los detalles y consulta `remediation.md` para ver la lista completa.
+5. **Scope and issues y revisión final.** Lee los avisos de inventario y las limitaciones aunque no haya derivas confirmadas. Cuando se guarda el último lote, el resumen también incluye el texto de la revisión final y un enlace a su informe.
+
+La tabla de estados del resumen cuenta **escenarios**, no todos los requisitos y entradas manuales. Usa los totales independientes y `coverage.md` para comprobar la revisión completa. Que no haya avisos automáticos de inventario significa exactamente eso; no demuestra que la persona o el agente revisor haya detectado todas las omisiones posibles.
+
+### 9.3. Usa `coverage.md` para ver qué ocurrió con cada obligación
+
+Esta es la tabla de trazabilidad. Busca la capacidad o el comportamiento que te interesa y sigue su entrada hasta el lote detallado. Los requisitos y escenarios tienen filas independientes; los problemas adicionales de los documentos pueden tener filas manuales.
+
+| Columna | Cómo interpretarla |
 | --- | --- |
-| `plan.md` | Inventario, lotes y avisos. |
-| `summary.md` | Alcance, progreso y resultado general. |
-| `coverage.md` | Clasificaciones y referencias de requisitos y escenarios. |
-| `remediation.md` | Acciones propuestas para que las revise el equipo. |
-| `batches/` | Lotes revisados y reconciliación final. |
-| `evidence/` | Registros normalizados con resultados de casos y aserciones candidatas; aquí no se conservan los informes brutos temporales ni la salida del ejecutor. |
-| `plan.json` | Alcance, identificadores, versión y manifiesto de copias de archivos versionados; el controlador lo lee al reanudar. |
-| `batches/*.json` | Envíos de lotes aceptados que permiten reconstruir los Markdown. |
-| `status.json` | Resumen generado del progreso; usa el comando `status` para consultar los marcadores pendientes actuales. |
-| `tracked-baseline/`, `recovery/` | Copias originales versionadas y, cuando haga falta, contenidos cambiados conservados antes de restaurar. |
-| `active-batch.json`, `tracked-recovery.json`, `run.lock.json` | Marcadores de trabajo pendiente, ejecución interrumpida y comandos simultáneos; pueden no existir cuando no hay actividad o la auditoría terminó. No los edites. |
+| `ID` | Identificador de esta entrada de revisión dentro de la auditoría; úsalo para hablar de un hallazgo. |
+| `Spec` | Ruta de la especificación y línea de origen, cuando exista. |
+| `Requirement` | Regla acordada asociada a la entrada. |
+| `Scenario or issue` | Caso concreto, requisito completo o problema de la fuente que necesita revisión. |
+| `Type` | `scenario`, `requirement` o `document`; `(manual)` señala que hay que comprobar su aplicabilidad. |
+| `Status` | Conclusión de la revisión, o `Pending` antes de guardar un resultado. |
+| `Implementation` | Ubicaciones del código citadas. `None cited` no demuestra que no exista implementación. |
+| `Check` | Ubicaciones de pruebas o aserciones citadas. Una ubicación por sí sola no demuestra que se haya ejecutado. |
+| `Batch` | Enlace al informe del lote guardado; un lote sin guardar se muestra con su identificador. |
 
-**Verified** indica que el efecto exigido tiene evidencia directa adecuada. **Confirmed drift** necesita un fallo reproducible de comportamiento. **Suspected drift**, **Insufficient evidence** y **Decision required** indican que hace falta más trabajo o una decisión de Producto. El equipo debe revisar la especificación, el código, la prueba y la evidencia real de cada hallazgo; el número de entradas no equivale necesariamente al número de defectos distintos. Una ejecución terminada puede tener `partialCoverage: true` y no demostrar todos los comportamientos. Mantén la carpeta de ejecución conforme a las normas de almacenamiento y conservación de la organización.
+Interpreta las conclusiones de este modo:
 
-`counts` solo cuenta escenarios; los requisitos y las entradas manuales tienen totales independientes. Las líneas de efectos no equivalen a comportamientos únicos ni a líneas de código ejecutadas. Los avisos de inventario y las entradas sin resolver pueden mantener `partialCoverage` en `true` después de guardar todos los lotes. La revisión final documenta esos límites; no los elimina automáticamente.
+| Estado | Significado para Producto | Siguiente paso |
+| --- | --- | --- |
+| `Verified` | La evidencia directa satisfactoria respalda los efectos exigidos dentro del alcance revisado. Un requisito completo también necesita sus escenarios hijos aplicables verificados. | Revisa la evidencia importante y conserva la conclusión con su alcance; no la extiendas a variantes sin probar. |
+| `Confirmed drift` | Una aserción relevante falló de forma reproducible y la revisión atribuye la discrepancia al comportamiento del producto. | Revisa la regla esperada y la evidencia; después acordad una corrección. |
+| `Suspected drift` | La revisión del código sugiere una discrepancia, pero falta una comprobación reproducible concluyente. | Pide la verificación concreta que permitiría confirmarla o descartarla. |
+| `Insufficient evidence` | Las referencias al código, pruebas, resultados de ejecución o entorno disponibles no permiten una conclusión. | Decide cómo obtener la evidencia que falta. No es un defecto confirmado. |
+| `Decision required` | El comportamiento esperado no está claro o las reglas se contradicen. | Pide al responsable de Producto que aclare el acuerdo. |
+| `Pending` | Esta entrada todavía no se ha guardado como revisada. | Continúa la auditoría; no la interpretes como un resultado satisfactorio ni como un hallazgo. |
 
-## 9. Acordad las correcciones
+Una fuente incompleta o una entrada documental manual no pueden recibir una conclusión de comportamiento definitiva solo porque se hayan leído. Pueden seguir sin resolver al terminar la revisión. Un hallazgo sobre un comportamiento sin especificación puede aparecer en los hallazgos adicionales del lote y en la lista de acciones, en lugar de ocupar una fila de escenario existente.
+
+### 9.4. Abre el informe del lote para comprender la evidencia
+
+Desde `coverage.md` o el enlace de una acción, abre `batches/B0001.md` o el lote correspondiente. Empieza por **Review scope and limitations** y **Reverse review**. Explican qué examinó el revisor, qué no estaba disponible y si hay comportamiento visible sin una especificación acordada. Después localiza el identificador de la entrada. Una aserción es una expectativa concreta que se comprueba dentro de una prueba, como esperar que una franja cancelada vuelva a estar disponible.
+
+El informe presenta lo siguiente para cada entrada:
+
+| Elemento del informe | Pregunta que ayuda a responder |
+| --- | --- |
+| Estado y riesgo | ¿Qué conclusión se alcanzó y qué importancia podría tener? |
+| `Requirement` y `Spec` | ¿Qué acuerdo se evalúa y dónde está escrito? |
+| `Implementation` y `Check locations` | ¿Qué implementación y pruebas respaldan la revisión? Ingeniería puede examinar esas rutas, líneas e identificadores. |
+| `Expected` | ¿Qué debería ocurrir según la regla acordada? |
+| `Observed` | ¿Qué estableció realmente la revisión o la comprobación? Lee el estado para distinguir las observaciones estáticas del comportamiento ejecutado. |
+| `Evidence` y `Check` | ¿Qué respalda esa explicación, qué comprobación se utilizó y su resultado fue `pass`, `fail`, `not run` o `inconclusive`? |
+| `Next action` | ¿Cuál es el seguimiento o la decisión mínima útil? Es una propuesta, no un cambio aplicado. |
+| `Spec lines without direct evidence` | ¿Qué líneas de efectos detectadas siguen sin prueba directa? Un fallo reproducido puede confirmar una discrepancia y dejar otros efectos sin probar. |
+
+Cuando hay evidencia concluyente, **Observed effect at spec line…** añade las condiciones iniciales (`Given`), la acción (`When`), el efecto exigido, el efecto real, el defecto que detectaría la aserción y el resultado capturado. `Execution` enlaza al registro JSON normalizado. Un fallo confirmado enlaza también a `Repeated failure`, la segunda ejecución de la misma aserción fallida.
+
+El registro recoge el ejecutor, el destino, la hora y los resultados de los casos, con ubicaciones de aserciones candidatas y huellas digitales de archivos para detectar cambios. No es un vídeo, una transcripción completa del terminal ni el informe bruto TRX/JSON del ejecutor. Un caso satisfactorio no mide qué líneas de aserción se ejecutaron ni demuestra automáticamente que la comprobación ejercite el efecto de negocio esperado. Ingeniería debe revisar esa relación. Un fallo de preparación o un entorno no disponible no deben interpretarse como una deriva del producto.
+
+**Ejemplo de negocio ilustrativo, no un resultado real de auditoría:** una regla dice que cancelar una reserva libera su franja horaria. Se espera que otra reserva pueda usarla; lo observado es que la segunda reserva se rechaza. Esto solo puede ser `Confirmed drift` con la evidencia de aserción reproducible exigida y una explicación que descarte un defecto de la prueba o del entorno. Si no hay una prueba adecuada, la observación debe seguir siendo provisional, por ejemplo `Suspected drift` o `Insufficient evidence`. La acción propuesta corresponde a otra tarea de corrección; la auditoría no aplica esa corrección al código de reservas ni a su especificación.
+
+### 9.5. Lee `remediation.md` como una lista de decisiones y acciones
+
+Este informe se ordena por riesgo P0–P3. Cada fila tiene riesgo, identificador de entrada o hallazgo, capacidad, motivo, acción propuesta y enlace a su lote. Las acciones incluyen obtener evidencia y aclarar reglas, además de investigar defectos confirmados. La tabla no es automáticamente una lista de errores de implementación.
+
+| Riesgo | Interpretación en lenguaje sencillo |
+| --- | --- |
+| P0 | Posible exposición entre organizaciones cliente (tenants) u otro impacto crítico; hay que escalarlo inmediatamente. |
+| P1 | Impacto alto que requiere valoración y priorización prontas. |
+| P2 | Impacto medio que debe valorarse en la priorización habitual del equipo. |
+| P3 | Impacto menor que sigue necesitando una decisión proporcionada. |
+
+El riesgo describe el impacto potencial; el estado describe la conclusión y su evidencia. Una sospecha de gran impacto sigue siendo una sospecha, y un asunto sin resolver no es inocuo solo porque no esté demostrado. El revisor estima el riesgo; Producto e Ingeniería deben valorar usuarios afectados, consecuencias de negocio y urgencia. Las entradas verificadas usan `-` como riesgo y no generan filas de corrección por el mero hecho de estar verificadas.
+
+El controlador puede agrupar un requisito y su escenario cuando citan el mismo fallo reproducido dentro de ese requisito. Esto reduce repeticiones, pero no elimina universalmente todas las causas raíz duplicadas. Los hallazgos adicionales también pueden crear filas de acciones. No equipares el número de filas con el número de defectos distintos ni supongas que el informe asigna responsables, fechas límite o crea tickets. Acordadlo por separado en el paso 10.
+
+### 9.6. Usa `plan.md` y `final-review.md` para comprobar la integridad de la revisión
+
+Abre `plan.md` si necesitas entender cómo se dividió el trabajo. Su tabla muestra cada lote, documento de origen, número de entradas y si está `Saved`, `Next` o `Pending`. También enumera los cambios activos y archivados como contexto. Esas listas no sustituyen las especificaciones vigentes ni demuestran que se haya implementado una propuesta. Los avisos de inventario se registran en los datos del plan guardado y se muestran en **Scope and issues** del resumen.
+
+El lote `final-review` tiene cero entradas ordinarias porque su tarea es reconciliar toda la auditoría. Ese cero es normal; no significa que no haya trabajo final. Abre `batches/final-review.md` y lee su revisión, revisión inversa y hallazgos adicionales. Busca una comparación explícita entre el inventario de fuentes y las entradas revisadas, contradicciones entre capacidades, hallazgos duplicados, comportamientos sin documentar y lagunas pendientes. Guardar este informe no resuelve automáticamente esas lagunas ni demuestra la calidad del texto de revisión.
+
+La existencia de un informe final es una comprobación de cierre, no la única. Usa las comprobaciones de rama, commit, progreso y estado limpio de archivos versionados del paso 8 antes de aceptar la auditoría como terminada.
+
+### 9.7. Interpreta los recuentos sin exagerar el resultado
+
+Ten presentes estas diferencias al presentar resultados a las personas interesadas:
+
+- **Revisado frente a verificado.** Una entrada puede haberse revisado por completo y clasificarse como no resuelta. Que coincidan los totales revisados demuestra progreso de revisión, no comportamiento satisfactorio.
+- **Escenarios frente a todas las entradas.** Los recuentos de estados del resumen incluyen escenarios. `confirmedDriftEntries` también puede incluir requisitos completos. Una regla fallida puede afectar tanto a una fila de requisito como a una de escenario sin representar dos defectos distintos.
+- **Referencias frente a ejecuciones.** `tracedEntries` cuenta entradas con referencias a la implementación; `behaviorCheckedEntries`, entradas con pruebas directas. `testExecutions` cuenta ejecuciones capturadas, no casos de prueba únicos ni comportamientos distintos del producto.
+- **Líneas de efectos frente a cobertura de comportamiento.** `checkedEffectLines` y `totalEffectLines` se refieren a líneas detectadas de especificación por entrada. Una línea puede contener varias obligaciones y las entradas relacionadas pueden referirse a efectos relacionados. Esos números no son cobertura de código ni un porcentaje fiable de cumplimiento del producto.
+- **Completo frente a completo con limitaciones.** `partialCoverage: true` puede mantenerse por avisos, entradas sin resolver, referencias ausentes o falta de evidencia directa de efectos, aunque se hayan guardado todos los lotes. La revisión final explica las limitaciones; no elimina el indicador por declarar éxito.
+
+Si no se informa de ninguna deriva confirmada, di «no se confirmó ninguna deriva dentro de la evidencia y el alcance revisados», en lugar de «el producto cumple por completo». Si ejecuciones posteriores se contradicen, los informes actuales pueden retirar conclusiones anteriores. Conserva el informe junto a su alcance y evidencia, en lugar de presentar un recuento aislado como una certificación permanente.
+
+### 9.8. Separa los documentos de lectura de los datos de recuperación y acuerda la entrega
+
+Producto puede empezar por los Markdown y pedir a Ingeniería que examine la evidencia de respaldo. Estos archivos sirven al controlador o al proceso de recuperación:
+
+| Archivo o carpeta | Finalidad y tratamiento |
+| --- | --- |
+| `plan.json` | Alcance, identificadores, versión y manifiesto de copias de archivos versionados. Consérvalo para reanudar la misma auditoría. |
+| `batches/*.json` | Envíos aceptados que permiten reconstruir los Markdown. No los reescribas para cambiar conclusiones. |
+| `evidence/*.json` | Registros de ejecución capturados que respaldan resultados concluyentes. No los fabriques ni reutilices entre auditorías. |
+| `status.json` | Resumen generado del progreso. Usa el comando `status` del controlador para consultar los marcadores pendientes actuales, como `baselineCheckPending`. |
+| `tracked-baseline/` | Copias de los archivos versionados admitidos, que pueden incluir código confidencial. Son datos de recuperación, no un informe de Producto. |
+| `recovery/` | Contenidos cambiados conservados antes de restaurar, cuando hizo falta recuperarse. Su presencia no indica por sí sola un defecto del producto. |
+| `active-batch.json`, `tracked-recovery.json`, `run.lock.json` | Marcadores de trabajo pendiente, ejecución interrumpida y comandos simultáneos. Pueden no existir cuando no hay actividad o la auditoría terminó; no los elimines para forzar el avance. |
+
+El controlador puede regenerar los Markdown derivados a partir de los registros guardados con `rebuild`; al hacerlo no repite pruebas ni reevalúa el comportamiento. Pide la regeneración a través de Ingeniería en lugar de editar manualmente los informes generados. Mantén las decisiones de Producto y las correcciones en el flujo de trabajo aprobado e independiente del equipo.
+
+Antes de la reunión de revisión, aseguraos de poder identificar la revisión auditada, distinguir discrepancias confirmadas de sospechas y falta de evidencia, seguir las acciones importantes hasta su lote y enumerar las decisiones pendientes. Después usad el paso 10 para acordar el seguimiento. La carpeta sigue ignorada y fuera del seguimiento de Git; puede contener copias del código, así que compartid informes y evidencias solo por canales autorizados. Copiar un Markdown aislado puede romper sus enlaces relativos y compartir toda la carpeta puede exponer mucho más que los informes.
+
+## 10. Acordad las correcciones
 
 Producto, Ingeniería y Calidad deciden cuál debe ser el comportamiento correcto y si hace falta corregir código, precisar una prueba o realizar un cambio de OpenSpec aprobado. Priorizad sin demora una posible exposición entre tenants y otros riesgos de gran impacto. La auditoría propone acciones; realizar y revisar las correcciones es un trabajo independiente.
 
