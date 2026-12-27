@@ -113,6 +113,11 @@ function md(value) {
   return String(value).replace(/[\r\n\t]+/g, ' ').replace(/&/g, '&amp;')
     .replace(/[<>|`\\*_[\]#!]/g, c => '&#' + c.charCodeAt(0) + ';');
 }
+// Keep editorial paragraphs in narrative sections without accepting embedded Markdown.
+function prose(value) {
+  return String(value).replace(/\r\n?/g, '\n').trim().split(/\n[ \t]*\n(?:[ \t]*\n)*/)
+    .map(part => md(part.trim())).join('\n\n');
+}
 const row = (...cells) => '| ' + cells.join(' | ') + ' |';
 const link = batch => '[Batch ' + batch.id + '](batches/' + batch.id + '.md)';
 const metadata = plan => 'Skill v' + plan.skillVersion + ' · OpenSpec ' + plan.version + ' · ' + plan.createdAt + ' · Run ' + plan.runToken;
@@ -142,7 +147,7 @@ function measuredEffects(entry, result) {
 export function renderBatch(plan, batch, doc, receipts = new Map()) {
   const lines = ['# ' + batch.id + ' · ' + md(batch.capability), '', ...context(plan), '',
     '[Summary](../summary.md) · [Coverage](../coverage.md)', '', '## Review scope and limitations', '',
-    md(doc.review), '', '## Reverse review', '', md(doc.reverseReview)];
+    prose(doc.review), '', '## Reverse review', '', prose(doc.reverseReview)];
   if (batch.path) lines.push('', 'Document · ' + md(batch.path));
   for (const [entry, result] of entries(batch, doc)) {
     lines.push('', '## ' + entry.id + ' · ' + md(entry.scenario), '',
@@ -174,8 +179,10 @@ export function renderBatch(plan, batch, doc, receipts = new Map()) {
   }
   lines.push('', '## Additional findings', '');
   if (!doc.findings.length) lines.push('No additional findings reported.');
-  for (const finding of doc.findings)
-    lines.push('- **' + finding.risk + '** · ' + md(finding.description) + ' · ' + md(finding.evidence) + ' · ' + md(finding.action));
+  for (const [index, finding] of doc.findings.entries())
+    lines.push('### ' + batch.id + '-F' + (index + 1) + ' · ' + finding.risk, '',
+      'Description · ' + prose(finding.description), '', 'Evidence · ' + prose(finding.evidence), '',
+      'Next action · ' + prose(finding.action), '');
   return lines.join('\n') + '\n';
 }
 
@@ -187,6 +194,7 @@ export function consolidate(plan, saved, receipts = new Map()) {
     '| Batch | Source | Entries | Status |', '|---|---|---:|---|'];
   const coverage = ['# Coverage', '', metadata(plan), '',
     'Each requirement and scenario has a separate row. Manual entries identify gaps in the source inventory.', '',
+    'Reviewed means a conclusion was recorded; verified means the required effects have direct passing evidence. Use the batch report to understand each conclusion.', '',
     '| ID | Spec | Requirement | Scenario or issue | Type | Status | Implementation | Check | Batch |',
     '|---|---|---|---|---|---|---|---|---|'];
   const actions = [], failures = new Map();
@@ -252,6 +260,7 @@ export function consolidate(plan, saved, receipts = new Map()) {
   actions.sort((a, b) => a[0].localeCompare(b[0]) || a[1].localeCompare(b[1]));
   const remediation = ['# Recommended actions', '', metadata(plan), '',
     'The reviewer estimates risk. Each proposed action still requires a decision or implementation.', '',
+    'Actions can address confirmed defects, missing evidence or unclear rules. Risk describes potential impact, not certainty that a defect exists.', '',
     'A requirement and scenario with the same failing assertions share one row. Follow each report for context.', '',
     '| Risk | ID | Capability | Reason | Action | Report |', '|---|---|---|---|---|---|',
     ...actions.map(action => row(...action))];
@@ -275,6 +284,7 @@ export function consolidate(plan, saved, receipts = new Map()) {
   const title = nextBatch ? 'In progress' : status.partialCoverage ? 'Batches complete with partial coverage' : 'Batches complete';
   const summary = ['# Historical audit · ' + md(plan.id), '',
     '**' + title + '** · ' + saved.size + ' of ' + plan.batches.length + ' batches, including the final review.',
+    '', 'This audit compares agreed product behavior with the reviewed implementation and test evidence. Completing the review does not prove that every behavior works; read the evidence gaps and proposed actions below.',
     '', ...context(plan), '', '[Plan](plan.md) · [Coverage](coverage.md) · [Actions](remediation.md)',
     '', '## Scenario coverage', '',
     'Capabilities · ' + plan.capabilities + ' | Requirements · ' + plan.requirements +
@@ -299,7 +309,7 @@ export function consolidate(plan, saved, receipts = new Map()) {
   if (nextBatch) summary.push('', 'Next batch · ' + nextBatch);
   else {
     const final = saved.get('final-review');
-    summary.push('', '## [Final review](batches/final-review.md)', '', md(final.review), '', md(final.reverseReview));
+    summary.push('', '## [Final review](batches/final-review.md)', '', prose(final.review), '', prose(final.reverseReview));
   }
   return {status, reports: {'summary.md': summary, 'plan.md': schedule, 'coverage.md': coverage, 'remediation.md': remediation}};
 }

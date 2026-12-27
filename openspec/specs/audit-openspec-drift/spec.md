@@ -151,20 +151,38 @@ The skill SHALL use English for managed filenames, generated directory names, CL
 - **AND** the run includes `plan.json`, `status.json`, `plan.md`, `summary.md`, `coverage.md`, `remediation.md` and a `batches/` directory
 - **AND** after completion the final review is available at `batches/final-review.md`
 
+### Requirement: Report writing quality
+The skill SHALL write clear, concise and coherent English reports for Product and technical readers. It SHALL explain expected and observed behavior, supported significance, evidence, uncertainty and an actionable follow-up without sacrificing precise technical references. The reviewer SHALL check this writing standard before each batch submission and the final review; schema validation alone SHALL NOT be described as a readability or semantic-quality assessment.
+
+#### Scenario: Write a finding for both audiences
+- **WHEN** the reviewer reports a discrepancy or an evidence gap
+- **THEN** the account explains the product behavior, what was established, its supported or uncertain consequence and the next decision or action
+- **AND** technical references support the explanation rather than replacing it with paths, identifiers or unexplained jargon
+
+#### Scenario: Review writing before saving
+- **WHEN** the reviewer prepares a batch or final submission
+- **THEN** the reviewer checks clarity, completeness and consistency between the rule, observation, evidence, status, risk and action before saving
+- **AND** missing evidence remains explicit rather than being replaced with an invented impact, cause or assurance
+
+#### Scenario: Preserve readable report structure
+- **WHEN** narrative review text contains paragraph breaks or a batch contains additional findings
+- **THEN** generated Markdown preserves narrative paragraph boundaries and separates each additional finding's description, evidence and next action
+- **AND** source text remains escaped so paragraph formatting does not introduce executable markup or unintended links
+
 ### Requirement: Skill release identity
-The skill SHALL identify its current release as v1.2.0 using metadata.version in SKILL.md. The installer, controller, audit plan and reports SHALL expose that release independently of the OpenSpec CLI version and audit run ID.
+The skill SHALL identify its current release as v1.3.0 using metadata.version in SKILL.md. The installer, controller, audit plan and reports SHALL expose that release independently of the OpenSpec CLI version and audit run ID.
 
 #### Scenario: Identify the installed release
 - **WHEN** a developer runs the controller with --version
-- **THEN** it prints audit-openspec-drift v1.2.0 without creating audit files
+- **THEN** it prints audit-openspec-drift v1.3.0 without creating audit files
 
 #### Scenario: Record the first audit
 - **WHEN** the developer starts the first historical audit with baseline-01
-- **THEN** the plan and reports record skillVersion as 1.2.0
+- **THEN** the plan and reports record skillVersion as 1.3.0
 - **AND** the plan schema starts at format 1
 
 #### Scenario: Install a selected release
-- **WHEN** a developer requests installation with -Release v1.2.0
-- **THEN** the installer verifies that the source metadata identifies version 1.2.0 before writing files
-- **AND** a Git source checkout must match the v1.2.0 tag with unchanged managed source files
+- **WHEN** a developer requests installation with -Release v1.3.0
+- **THEN** the installer verifies that the source metadata identifies version 1.3.0 before writing files
+- **AND** a Git source checkout must match the v1.3.0 tag with unchanged managed source files
 - **AND** a mismatch stops installation

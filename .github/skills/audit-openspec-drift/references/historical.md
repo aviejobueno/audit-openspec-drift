@@ -1,6 +1,6 @@
 # Historical audit and recovery
 
-The current skill release is **v1.2.0**. Start the first audit with `baseline-01`. To identify the installed release, run `node $Controller --version` in PowerShell or `node "$CONTROLLER" --version` in a POSIX shell. The plan and reports record `skillVersion`.
+The current skill release is **v1.3.0**. Start the first audit with `baseline-01`. To identify the installed release, run `node $Controller --version` in PowerShell or `node "$CONTROLLER" --version` in a POSIX shell. The plan and reports record `skillVersion`.
 
 Review batches using GitHub Copilot in agent mode, Codex or Claude Code from the application root on Windows, macOS or Linux. The Node.js controller requires OpenSpec 2.3.0 on PATH. It creates the plan, validates results, saves progress and returns the next task. You perform the review. Do not start another model or install tools.
 
@@ -11,6 +11,25 @@ The controller checks the branch, commit, index and tracked files before batches
 Restoration occurs after a change; it is not write prevention. It cannot undo writes outside the tracked files, database or service changes, network operations, or a change that is made and reverted between checks. Run only authorized local tests with synthetic data and no production services. A clean final result is valid only after all batches and the final baseline check succeed.
 
 Use English for all report text and JSON field names and values. Preserve source identifiers, original titles, paths and commands exactly. Keep chat responses in the user's language.
+
+## Write the review before serializing it
+
+Apply the required writing standard in SKILL.md to each batch and to the final reconciliation. The JSON is a transport format, not a reason to write terse fragments or unexplained technical shorthand. Write a self-contained account for Product and Engineering, then serialize it. Preserve short paragraphs in `review` and `reverseReview` using blank lines; the Markdown generator retains those paragraph boundaries while escaping source text.
+
+Use the existing fields; do not add fields to the submission schema:
+
+| Field | Writing responsibility |
+| --- | --- |
+| `review` | Explain scope, what was established, the important product consequence and the limits of the review. In the final review, lead with the overall assessment and decisions, then explain cross-capability issues and remaining evidence gaps. |
+| `reverseReview` | Name the product surfaces checked for missing rules, explain any gap in business terms and state blind spots. Do not reduce this to a list of symbols or claim completeness without support. |
+| `expected` | Describe the agreed behavior, actor, relevant conditions and required or forbidden outcome. |
+| `observed` | Explain what the code review or execution actually established and its supported consequence. Distinguish a measured result from a static indication; do not guess the cause or affected population. |
+| `evidence` and `check` | Explain which check supports which effect, its result and limitations. Add the precise references and captured executions required by the evidence protocol; references alone do not explain a conclusion. |
+| `action` | Give the smallest useful follow-up and an observable completion criterion, or state the exact Product question to resolve. |
+| Additional finding fields | Make `description`, `evidence` and `action` a coherent account of behavior, supported significance, justification and next step. Avoid repeating a scenario result as another defect. |
+| Proof descriptions | Use `given`, `when`, `then`, `actual` and `wouldFailIf` to explain the observable check in plain English. Preserve the exact IDs and assertion locations in their dedicated fields. |
+
+Before each `save`, read the prose independently of the JSON keys. Check that the expected and observed behavior, evidence, status, potential impact and next action agree, and that both audiences can follow the account. Rewrite unclear or incomplete prose before submitting it. Do the same for the final review against the saved reports and counts. This editorial check is the agent's responsibility: the controller's schema and execution checks do not certify natural-language quality.
 
 ## Trace the actual implementation
 

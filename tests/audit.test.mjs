@@ -258,6 +258,37 @@ test('one repeated failure groups the parent and child without hiding uncovered 
   assert.match(report,/evidence\/second.json/);
 });
 
+test('narrative paragraphs and separate finding details survive rendering without enabling source markup', () => {
+  const batch={id:'B0001',capability:'Bookings',path:'openspec/specs/bookings/spec.md',entries:[]};
+  const final={id:'final-review',capability:'Cross-capability review',entries:[]};
+  const plan={skillVersion,version:'2.3.0',id:'writing',runToken:'writing-test',createdAt:'2026-01-01T00:00:00Z',
+    batches:[batch,final],requirements:0,scenarios:0,capabilities:1,warnings:[],activeChanges:[],archivedChanges:[],
+    baseline:{code:{head:'reviewed-commit',fingerprint:'recorded-baseline'}}};
+  const review='Customers can cancel a booking.\r\nThe slot should become available.\r\n\r\nNo approved check covered this effect.';
+  const finding={risk:'P2',description:'Another route has no agreed rule.\n\n[untrusted](https://invalid.example) <script>untrusted</script>',
+    evidence:'Only a static route review was available.',action:'Ask Product to agree the expected route behavior.'};
+  const doc={review,reverseReview:'The public booking routes were inspected.\n\nOther product surfaces remain unreviewed.',
+    results:[],findings:[finding,{...finding,description:'A separate decision is needed for cancellation errors.'}]};
+  const original=structuredClone(doc);
+  const report=renderBatch(plan,batch,doc);
+  assert.ok(report.includes('Customers can cancel a booking. The slot should become available.\n\nNo approved check covered this effect.'));
+  assert.ok(report.includes('The public booking routes were inspected.\n\nOther product surfaces remain unreviewed.'));
+  for (const id of ['B0001-F1','B0001-F2']) {
+    const section=report.split('### '+id)[1].split('### ')[0];
+    const positions=['Description','Evidence','Next action'].map(label => section.indexOf(label));
+    assert.ok(positions[0]>=0 && positions[0]<positions[1] && positions[1]<positions[2]);
+    assert.ok(section.includes(finding.evidence) && section.includes(finding.action));
+  }
+  assert.doesNotMatch(report,/\[untrusted\]\(|<script>|\r/);
+  assert.ok(report.includes('&#91;untrusted&#93;') && report.includes('&#60;script&#62;'));
+  const saved=new Map([[batch.id,doc],[final.id,{...doc,findings:[]}]]);
+  const {reports}=consolidate(plan,saved);
+  const summary=reports['summary.md'].join('\n');
+  assert.ok(summary.includes('Customers can cancel a booking. The slot should become available.\n\nNo approved check covered this effect.'));
+  for (const id of ['B0001-F1','B0001-F2']) assert.ok(reports['remediation.md'].join('\n').includes(id));
+  assert.deepEqual(doc,original,'Rendering must preserve the accepted record.');
+});
+
 test('PowerShell 7 submits UTF-8 batch arrays and resumes with a spaced project path', t => {
   const {root, run, add, command} = project(t);
   add('audit/spec.md', spec);

@@ -2,12 +2,12 @@
 name: audit-openspec-drift
 description: Audit OpenSpec requirements against implementation and tests with an AI coding agent. Use for full historical audits, resuming saved batches, investigating drift, reviewing a capability or pull request, and checking an active change or migration.
 metadata:
-  version: "1.2.0"
+  version: "1.3.0"
 ---
 
 # Audit OpenSpec drift
 
-Skill release **v1.2.0**. Read the version from `metadata.version` in this file. This release targets OpenSpec 2.3.0. Start the first historical audit with `baseline-01`.
+Skill release **v1.3.0**. Read the version from `metadata.version` in this file. This release targets OpenSpec 2.3.0. Start the first historical audit with `baseline-01`.
 
 Find where the implemented product diverges from the current requirements in `openspec/specs/`. Work at the project root with GitHub Copilot in agent mode, Codex or Claude Code. Establish the intended behavior, what the reviewed revision actually does and what remains unproven. Preserve product code, configuration, specifications, archives and history. Propose corrections separately.
 
@@ -69,6 +69,20 @@ Record differences explained by active changes, specification gaps and formattin
 If a requirement still applies, propose a regression test followed by the code fix. If an approved decision supersedes the spec, propose a separate OpenSpec change or an amendment to the active change with scenarios and checks. For a test defect, correct the verification plan without weakening the requirement. Escalate possible cross-tenant exposure immediately in chat without disclosing data.
 
 ## Report
+
+### Required writing standard
+
+Report quality is part of audit correctness. Every finding, batch review, final review and chat handover must be understandable by both Product and technical readers without the chat history. Keep artifact prose in English and apply this standard even when the launch prompt does not repeat it.
+
+- Start with the product behavior and the decision it supports. Explain who or what is affected, what the rule requires, what was actually established and why the difference matters. State an unknown impact or cause as unknown; label a possible consequence as possible.
+- Use familiar words, precise terms, short sentences and paragraphs with one main idea. Explain a necessary acronym or technical term on first use. Be concise by removing repetition, not by omitting conditions, exceptions, evidence or limitations.
+- Keep expected behavior, observed facts, static indications, assumptions and unresolved questions distinct. Connect the cited evidence to the conclusion with a short factual explanation. A list of paths, identifiers, logs or status labels is not an explanation.
+- Retain exact technical references alongside the plain-language account so Engineering can verify it. Propose a focused next action with an observable completion criterion; for an unclear rule, state the specific Product decision needed. Do not invent evidence, business impact, owners or deadlines.
+- Use the same entry IDs, behavior names, scope, status, risk and counts throughout the review. Explain missing evidence and partial coverage explicitly. Never present a reviewed entry, a passing unrelated check or an empty search as demonstrated compliance.
+
+Before every `save`, including the final submission, review the actual prose: can Product understand the behavior, consequence and decision, and can Engineering check the evidence and completion criterion? Correct vague, contradictory or incomplete text before submitting it. The controller checks structure and evidence; it does not judge readability or semantic coherence. Do not weaken a verdict's evidence requirements to make a simpler story, and do not manually rewrite accepted records or generated reports.
+
+### Required content
 
 Lead with the highest-impact finding and the decision it supports. Include scope, revisions, CLI version, commands, limitations and counts by status. Document the following for each finding.
 
