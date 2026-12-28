@@ -377,7 +377,7 @@ Los nombres proceden de la capacidad, archivo o directorio de cambio seleccionad
 
 Los ejemplos de los apartados siguientes utilizan la carpeta histórica `baseline-01`. Para una auditoría acotada utiliza su carpeta recibida y `report.md`; el orden de lectura y las precauciones son los mismos. Las consultas `status` y las invocaciones sin alcance no crean informes.
 
-Abre `.audit-openspec-runs/<run-id>/` en la copia local de la aplicación. Sustituye `<run-id>` por el identificador que solicitaste, como `baseline-01`. Las rutas se mantienen estables en inglés; los encabezados y textos generados utilizan el idioma guardado. Los títulos e identificadores de las especificaciones conservan su redacción original para mantener la trazabilidad. Lee los archivos `.md` con una vista previa de Markdown para seguir sus tablas y enlaces.
+Abre la carpeta recibida en la copia local de la aplicación. Las rutas se mantienen estables en inglés; los encabezados y textos generados utilizan el idioma guardado. Los títulos e identificadores de las especificaciones conservan su redacción original para mantener la trazabilidad. Lee los archivos `.md` con una vista previa de Markdown para seguir sus tablas y enlaces.
 
 Las principales rutas de lectura de una ejecución histórica son (una acotada añade `report.md` junto a `summary.md`):
 
@@ -469,6 +469,8 @@ El registro recoge el ejecutor, el destino, la hora y los resultados de los caso
 
 **Ejemplo de negocio ilustrativo, no un resultado real de auditoría:** una regla dice que cancelar una reserva libera su franja horaria. Se espera que otra reserva pueda usarla; lo observado es que la segunda reserva se rechaza. Esto solo puede ser `Confirmed drift` con la evidencia de aserción reproducible exigida y una explicación que descarte un defecto de la prueba o del entorno. Si no hay una prueba adecuada, la observación debe seguir siendo provisional, por ejemplo `Suspected drift` o `Insufficient evidence`. La acción propuesta corresponde a otra tarea de corrección; la auditoría no aplica esa corrección al código de reservas ni a su especificación.
 
+Los resultados visibles se muestran traducidos; los valores JSON se conservan como `pass`, `fail`, `not_run` e `inconclusive`. Una obligación propuesta por un cambio no se presenta automáticamente como una regla vigente aprobada.
+
 ### 9.5. Lee `remediation.md` como una lista de decisiones y acciones
 
 Este informe se ordena por riesgo P0–P3. Cada fila tiene riesgo, identificador de entrada o hallazgo, capacidad, motivo, acción propuesta y enlace a su lote. Las acciones incluyen obtener evidencia y aclarar reglas, además de investigar defectos confirmados. La tabla no es automáticamente una lista de errores de implementación.
@@ -510,7 +512,8 @@ Producto puede empezar por los Markdown y pedir a Ingeniería que examine la evi
 
 | Archivo o carpeta | Finalidad y tratamiento |
 | --- | --- |
-| `plan.json` | Alcance, identificadores, versión y manifiesto de copias de archivos versionados. Consérvalo para reanudar la misma auditoría. |
+| `plan.json` | Alcance, identificadores, versión, idioma de salida, catálogo guardado y manifiesto de copias de archivos versionados. Consérvalo para reanudar la misma auditoría. |
+| `localization.json` | Catálogo preparado para un idioma sin traducción incorporada, cuando se necesita antes de planificar. No edites una ejecución guardada para cambiar su idioma. |
 | `batches/*.json` | Envíos aceptados que permiten reconstruir los Markdown. No los reescribas para cambiar conclusiones. |
 | `evidence/*.json` | Registros de ejecución capturados que respaldan resultados concluyentes. No los fabriques ni reutilices entre auditorías. |
 | `status.json` | Resumen generado del progreso. Usa el comando `status` del controlador para consultar los marcadores pendientes actuales, como `baselineCheckPending`. |

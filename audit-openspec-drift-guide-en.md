@@ -375,7 +375,7 @@ Names come from the selected capability/file or change directory. Nested names r
 
 The examples in the following subsections use the historical `baseline-01` folder. For a bounded audit, use its returned folder and `report.md`; the reading order and cautions are the same. `status` requests and an invocation without scope do not create reports.
 
-Open `.audit-openspec-runs/<run-id>/` in the application checkout. Replace `<run-id>` with the ID you requested, such as `baseline-01`. Paths remain stable in English; generated headings and prose use the saved output language. Specification titles and identifiers retain their original wording for traceability. Read the `.md` files with a Markdown preview to follow their tables and links.
+Open the returned folder in the application checkout. Paths remain stable in English; generated headings and prose use the saved output language. Specification titles and identifiers retain their original wording for traceability. Read the `.md` files with a Markdown preview to follow their tables and links.
 
 The main reading paths for a historical run are (a scoped run adds `report.md` beside `summary.md`):
 
@@ -421,7 +421,7 @@ This is the traceability table. Find the capability or behavior you care about a
 | --- | --- |
 | `ID` | Identifier for this review entry within the run; use it when discussing a finding. |
 | `Spec` | Specification path and source line, when available. |
-| `Requirement` | The agreed rule associated with the entry. |
+| `Requirement` | The applicable rule or proposed change obligation associated with the entry; distinguish approval and intent from implemented behavior. |
 | `Scenario or issue` | The particular case, the full requirement, or a source issue needing review. |
 | `Type` | `scenario`, `requirement` or `document`; `(manual)` flags a need to check applicability. |
 | `Status` | The review conclusion, or `Pending` before a result is saved. |
@@ -457,7 +457,7 @@ For each entry, the report presents:
 | `Implementation` and `Check locations` | Which implementation and tests support the review? Engineering can inspect these paths, lines and symbols. |
 | `Expected` | What should happen according to the agreed rule? |
 | `Observed` | What did the review or check actually establish? Read the status to distinguish static observations from executed behavior. |
-| `Evidence` and `Check` | What supports that account, what check was used, and was its outcome `pass`, `fail`, `not run` or `inconclusive`? |
+| `Evidence` and `Check` | What supports that account, what check was used, and was it passed, failed, not run or inconclusive? Display text is localized; JSON retains `pass`, `fail`, `not_run` and `inconclusive`. |
 | `Next action` | What is the smallest useful follow-up or decision? It is a proposal, not an applied change. |
 | `Spec lines without direct evidence` | Which detected effect lines still lack direct proof? A reproduced failure can confirm a discrepancy while leaving other effects untested. |
 
@@ -486,7 +486,7 @@ The controller can group a requirement and its scenario when they cite the same 
 
 Open `plan.md` if you need to understand how the work was divided. Its table shows each batch, source document, entry count and whether it is `Saved`, `Next` or `Pending`. It also lists active and archived changes as context. Those lists do not replace the current specifications or demonstrate that a proposal has been implemented. Inventory warnings are recorded in the saved plan data and exposed in the summary's **Scope and issues** section.
 
-The `final-review` batch has zero ordinary entries because its task is to reconcile the whole audit. Zero is expected; it does not mean there was no final work. Open `batches/final-review.md` and read its review, reverse review and additional findings. Look for an explicit comparison of the source inventory with reviewed entries, cross-capability contradictions, duplicated findings, undocumented behavior and remaining gaps. Saving this report does not automatically resolve those gaps or prove the quality of the review text.
+The `final-review` batch has zero ordinary entries because its task is to reconcile the whole audit. Zero is expected; it does not mean there was no final work. Open `batches/final-review.md` and read its review, reverse review and additional findings. Look for an explicit comparison of the source inventory with reviewed entries, contradictions within the selected scope (across capabilities for a historical audit), duplicated findings, undocumented behavior and remaining gaps. Saving this report does not automatically resolve those gaps or prove the quality of the review text.
 
 The existence of a final report is one completion check, not the only one. Use the branch, commit, progress and clean tracked-file checks in step 8 before accepting the audit as finished.
 
@@ -508,7 +508,8 @@ Product can begin with the Markdown reports and ask Engineering to inspect suppo
 
 | File or directory | Purpose and handling |
 | --- | --- |
-| `plan.json` | Saved scope, IDs, release and tracked-file backup manifest. Preserve it for resuming the same audit. |
+| `plan.json` | Saved scope, IDs, release, output language, frozen catalogue and tracked-file backup manifest. Preserve it for resuming the same audit. |
+| `localization.json` | Prepared catalogue for a language without a built-in translation, when needed before planning. Do not edit a saved run to change its language. |
 | `batches/*.json` | Accepted submissions used to reconstruct Markdown. Do not rewrite them to change conclusions. |
 | `evidence/*.json` | Captured execution receipts supporting conclusive results. Do not manufacture or reuse them across runs. |
 | `status.json` | Generated progress snapshot. Use the controller's `status` command for current pending-marker information such as `baselineCheckPending`. |
