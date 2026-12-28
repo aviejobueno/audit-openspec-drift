@@ -25,9 +25,20 @@ try {
  const version=readFileSync(join(source,'SKILL.md'),'utf8').match(/^  version: "(\d+\.\d+\.\d+)"\s*$/m)?.[1];
  if(options['--release']!=='v'+version) throw Error('Selected release does not match the skill metadata.');
  if(existsSync(join(repository,'.git'))) {
-  const git=(...args)=>{const r=spawnSync('git',['-C',repository,...args],{encoding:'utf8'});if(r.status!==0) throw Error('Cannot verify release checkout.');return r.stdout.trim()};
-  if(git('rev-parse','HEAD')!==git('rev-parse','refs/tags/'+options['--release']+'^{commit}')) throw Error('Source checkout must match the selected release tag.');
-  if(git('status','--porcelain','--','Install-Skill.mjs',...files.map(f=>'.github/skills/audit-openspec-drift/'+f))) throw Error('Source release has modified managed files.');
+  const git=(step,...args)=>{
+   const command=['-C',repository,...args];
+   const result=spawnSync('git',command,{encoding:'utf8',windowsHide:true});
+   if(result.error || result.status!==0) {
+    const outcome=result.error ? 'Git process error: '+(result.error.code || result.error.message)
+     : result.signal ? 'Git terminated by signal: '+result.signal : 'Git exit code: '+result.status;
+    const detail=result.error?.message || result.stderr?.trim() || result.stdout?.trim() || 'Git returned no diagnostic text.';
+    throw Error('Cannot verify release checkout ('+step+').\nCommand: git '+command.map(arg=>JSON.stringify(arg)).join(' ')+
+     '\n'+outcome+'\n'+detail+'\nThe target project has not been changed.');
+   }
+   return result.stdout.trim();
+  };
+  if(git('source HEAD','rev-parse','--verify','HEAD')!==git('release tag '+options['--release'],'rev-parse','--verify','refs/tags/'+options['--release']+'^{commit}')) throw Error('Source checkout must match the selected release tag.');
+  if(git('managed source files','status','--porcelain','--','Install-Skill.mjs',...files.map(f=>'.github/skills/audit-openspec-drift/'+f))) throw Error('Source release has modified managed files.');
  }
  let destination=project;
  for(const part of [paths[options['--agent']],'skills','audit-openspec-drift']) {destination=join(destination,part);if(existsSync(destination)&&lstatSync(destination).isSymbolicLink())throw Error('Destination cannot traverse symbolic links.');}

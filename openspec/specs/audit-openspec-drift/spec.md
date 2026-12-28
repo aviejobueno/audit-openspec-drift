@@ -22,6 +22,11 @@ The installer SHALL copy the skill entry point, references and controller script
 - **WHEN** a required installer option is followed by another option, an empty value or the end of the command
 - **THEN** the installer identifies the missing option value and stops before reading or writing the target project
 
+#### Scenario: A downloaded checkout cannot be verified
+- **WHEN** Git cannot execute a source-checkout verification command
+- **THEN** the installer reports the failed check, command, process error or exit code and original Git diagnostic before copying any files
+- **AND** an official tagged source ZIP remains an installation route checked against the requested skill version without invoking Git
+
 ### Requirement: Historical inventory
 The controller SHALL inventory current capabilities in OpenSpec 2.3.0, identify active changes and archived context separately, and plan review batches by capability.
 
@@ -174,19 +179,19 @@ The skill SHALL write clear, concise and coherent English reports for Product an
 - **AND** source text remains escaped so paragraph formatting does not introduce executable markup or unintended links
 
 ### Requirement: Skill release identity
-The skill SHALL identify its current release as v1.3.1 using metadata.version in SKILL.md. The installer, controller, audit plan and reports SHALL expose that release independently of the OpenSpec CLI version and audit run ID.
+The skill SHALL identify its current release as v1.3.2 using metadata.version in SKILL.md. The installer, controller, audit plan and reports SHALL expose that release independently of the OpenSpec CLI version and audit run ID.
 
 #### Scenario: Identify the installed release
 - **WHEN** a developer runs the controller with --version
-- **THEN** it prints audit-openspec-drift v1.3.1 without creating audit files
+- **THEN** it prints audit-openspec-drift v1.3.2 without creating audit files
 
 #### Scenario: Record the first audit
 - **WHEN** the developer starts the first historical audit with baseline-01
-- **THEN** the plan and reports record skillVersion as 1.3.1
+- **THEN** the plan and reports record skillVersion as 1.3.2
 - **AND** the plan schema starts at format 1
 
 #### Scenario: Install a selected release
-- **WHEN** a developer requests installation with -Release v1.3.1
-- **THEN** the installer verifies that the source metadata identifies version 1.3.1 before writing files
-- **AND** a Git source checkout must match the v1.3.1 tag with unchanged managed source files
+- **WHEN** a developer requests installation with -Release v1.3.2
+- **THEN** the installer verifies that the source metadata identifies version 1.3.2 before writing files
+- **AND** a Git source checkout must match the v1.3.2 tag with unchanged managed source files
 - **AND** a mismatch stops installation

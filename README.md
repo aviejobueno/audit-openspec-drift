@@ -7,7 +7,7 @@
 Audit OpenSpec Drift is a reusable AI coding skill that helps teams find gaps between the behavior agreed in their OpenSpec specifications and the software they have implemented. These discrepancies are called **drift**.
 
 <!-- release-status:start -->
-Recommended release: **v1.3.1**.
+Recommended release: **v1.3.2**.
 <!-- release-status:end -->
 
 <!-- obsolete-notices:start -->
@@ -41,7 +41,7 @@ Use the [complete English guide](audit-openspec-drift-guide-en.md) for all setup
 Audit OpenSpec Drift es una Skill reutilizable para agentes de programación con IA que ayuda a detectar diferencias entre el comportamiento acordado en las especificaciones OpenSpec y el software implementado. Estas discrepancias se llaman **derivas** o **drift**.
 
 <!-- release-status-es:start -->
-Versión recomendada: **v1.3.1**.
+Versión recomendada: **v1.3.2**.
 <!-- release-status-es:end -->
 
 <!-- obsolete-notices-es:start -->

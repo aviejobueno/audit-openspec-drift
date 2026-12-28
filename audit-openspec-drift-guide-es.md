@@ -2,22 +2,23 @@
 
 [English](audit-openspec-drift-guide-en.md) · [Descripción del proyecto](README.md#español) · [Catálogo de versiones](VERSIONS.md)
 
-Esta guía explica cómo preparar, ejecutar e interpretar una auditoría histórica de un proyecto OpenSpec. Está dirigida a los equipos de Producto, Ingeniería y Calidad. Los ejemplos de instalación usan PowerShell 7 en Windows; también se incluye una alternativa multiplataforma. Esta guía describe la Skill **v1.3.1** con OpenSpec **2.3.0**.
+Esta guía explica cómo preparar, ejecutar e interpretar una auditoría histórica de un proyecto OpenSpec. Está dirigida a los equipos de Producto, Ingeniería y Calidad. Los ejemplos de instalación usan PowerShell 7 en Windows; también se incluye una alternativa multiplataforma. Esta guía describe la Skill **v1.3.2** con OpenSpec **2.3.0**.
 
 [Prepara el proyecto](#1-prepara-el-proyecto-y-las-herramientas) · [Prompt completo](#5-inicia-el-agente-y-solicita-la-auditoría) · [Flujo de la auditoría](#cómo-se-desarrolla-una-auditoría-completa) · [Comprueba el cierre](#8-confirma-la-finalización-y-lee-los-informes) · [Interpreta la salida](#9-lee-e-interpreta-la-salida-de-la-auditoría)
 
 <!-- obsolete-notices:start -->
-Versiones admitidas actualmente: **v1.3.1**.
+Versiones admitidas actualmente: **v1.3.2**.
 
 > [!WARNING]
 > Versiones obsoletas. Consulta el [catálogo vigente](https://github.com/aviejobueno/audit-openspec-drift/blob/main/VERSIONS.md).
-> - **v1.3.0 está obsoleta.** Versión recomendada: **v1.3.1**. Motivo registrado: Superseded by v1.3.1, which fixes misleading installer errors for missing option values and removes hidden PowerShell session dependencies from installation instructions.
-> - **v1.2.0 está obsoleta.** Versión recomendada: **v1.3.1**. Motivo registrado: Superseded by v1.3.0, which requires clear report writing and preserves readable narrative structure.
-> - **v1.1.2 está obsoleta.** Versión recomendada: **v1.3.1**. Motivo registrado: Superseded by v1.2.0 with branch, commit and tracked-file recovery checks.
-> - **v1.1.1 está obsoleta.** Versión recomendada: **v1.3.1**. Motivo registrado: Only v1.2.0 is supported; upgrade for branch, commit and tracked-file recovery checks.
-> - **v1.1.0 está obsoleta.** Versión recomendada: **v1.3.1**. Motivo registrado: Only v1.2.0 is supported; upgrade for branch, commit and tracked-file recovery checks.
-> - **v1.0.1 está obsoleta.** Versión recomendada: **v1.3.1**. Motivo registrado: Superseded by v1.1.0 with cross-platform installation and Python TRX processing.
-> - **v1.0.0 está obsoleta.** Versión recomendada: **v1.3.1**. Motivo registrado: Superseded by v1.0.1, which fixes Windows path resolution when comparing the project root with the OpenSpec root.
+> - **v1.3.1 está obsoleta.** Versión recomendada: **v1.3.2**. Motivo registrado: Superseded by v1.3.2, which documents tagged ZIP installation and exposes the original Git checkout verification error.
+> - **v1.3.0 está obsoleta.** Versión recomendada: **v1.3.2**. Motivo registrado: Superseded by v1.3.1, which fixes misleading installer errors for missing option values and removes hidden PowerShell session dependencies from installation instructions.
+> - **v1.2.0 está obsoleta.** Versión recomendada: **v1.3.2**. Motivo registrado: Superseded by v1.3.0, which requires clear report writing and preserves readable narrative structure.
+> - **v1.1.2 está obsoleta.** Versión recomendada: **v1.3.2**. Motivo registrado: Superseded by v1.2.0 with branch, commit and tracked-file recovery checks.
+> - **v1.1.1 está obsoleta.** Versión recomendada: **v1.3.2**. Motivo registrado: Only v1.2.0 is supported; upgrade for branch, commit and tracked-file recovery checks.
+> - **v1.1.0 está obsoleta.** Versión recomendada: **v1.3.2**. Motivo registrado: Only v1.2.0 is supported; upgrade for branch, commit and tracked-file recovery checks.
+> - **v1.0.1 está obsoleta.** Versión recomendada: **v1.3.2**. Motivo registrado: Superseded by v1.1.0 with cross-platform installation and Python TRX processing.
+> - **v1.0.0 está obsoleta.** Versión recomendada: **v1.3.2**. Motivo registrado: Superseded by v1.0.1, which fixes Windows path resolution when comparing the project root with the OpenSpec root.
 <!-- obsolete-notices:end -->
 
 ## Entiende el resultado antes de empezar
@@ -57,33 +58,42 @@ La ruta debe ser la raíz de la aplicación, la comprobación de carpeta debe de
 
 ## 2. Descarga la versión elegida
 
-Una etiqueta fija la versión de la Skill y su documentación. Consulta el [catálogo vigente](https://github.com/aviejobueno/audit-openspec-drift/blob/main/VERSIONS.md) antes de elegir una versión admitida; las obsoletas se conservan para consulta histórica. Este recorrido utiliza **v1.3.1**.
+Una etiqueta fija la versión de la Skill y su documentación. Consulta el [catálogo vigente](https://github.com/aviejobueno/audit-openspec-drift/blob/main/VERSIONS.md) antes de elegir una versión admitida; las obsoletas se conservan para consulta histórica. Este recorrido utiliza **v1.3.2**.
 
-Hay dos carpetas distintas: **tu aplicación**, donde se ejecutará la auditoría, y **el repositorio descargado de la Skill**, que contiene el instalador. Mantén la descarga fuera de la aplicación. El siguiente bloque completo utiliza la carpeta temporal de tu sistema operativo y descarga la etiqueta si esa carpeta no existe. Nunca elimina una descarga existente.
+Utiliza el **ZIP de la etiqueta exacta de la versión** como origen habitual de la instalación. Contiene los archivos versionados sin los datos internos de una copia Git. Antes de copiar, el instalador compara la versión solicitada con los metadatos de la Skill y comprueba los archivos de origen gestionados. No necesita lanzar Git para verificar un ZIP descargado. Esto evita problemas al comprobar una copia Git durante la instalación; la auditoría sigue necesitando Git para proteger su referencia inicial.
+
+Hay dos carpetas distintas: **tu aplicación**, donde se ejecutará la auditoría, y **el ZIP extraído**, que contiene el instalador. Mantén la descarga fuera de la aplicación. Puedes realizar todo este paso de descarga en un terminal separado, fuera del repositorio de la empresa.
+
+Copia el bloque completo siguiente en PowerShell 7. Descarga desde GitHub el ZIP de la etiqueta y lo extrae en la carpeta temporal de tu sistema operativo. Reutiliza una extracción existente sin sobrescribirla; si un intento anterior quedó incompleto, sigue el mensaje de error en lugar de eliminar carpetas automáticamente.
 
 ```powershell
 & {
     $ErrorActionPreference = 'Stop'
-    $Release = 'v1.3.1'
-    $Source = Join-Path ([System.IO.Path]::GetTempPath()) "audit-openspec-drift-$Release"
+    $Release = 'v1.3.2'
+    $DownloadRoot = Join-Path ([System.IO.Path]::GetTempPath()) "audit-openspec-drift-$Release-zip"
+    $Source = Join-Path $DownloadRoot ("audit-openspec-drift-" + $Release.Substring(1))
+    $Archive = "$DownloadRoot.zip"
+    $Url = "https://github.com/aviejobueno/audit-openspec-drift/archive/refs/tags/$Release.zip"
 
-    if (-not (Test-Path -LiteralPath $Source)) {
-        git clone --branch $Release --single-branch https://github.com/aviejobueno/audit-openspec-drift.git $Source
-        if ($LASTEXITCODE -ne 0) { throw 'Could not clone the selected release.' }
+    if (-not (Test-Path -LiteralPath $DownloadRoot)) {
+        if (Test-Path -LiteralPath $Archive) { throw 'A previous ZIP download exists. Use a new DownloadRoot or extract that ZIP manually.' }
+        Invoke-WebRequest -Uri $Url -OutFile $Archive
+        Expand-Archive -LiteralPath $Archive -DestinationPath $DownloadRoot
     }
-    git -C $Source remote get-url origin
-    if ($LASTEXITCODE -ne 0) { throw 'Source is not a Git checkout. Choose another download folder.' }
-    git -C $Source describe --tags --exact-match HEAD
-    if ($LASTEXITCODE -ne 0) { throw 'Source is not checked out at an exact release tag.' }
-    git -C $Source status --short
-    if ($LASTEXITCODE -ne 0) { throw 'Could not inspect the source checkout.' }
-    Write-Host "Download folder: $Source"
+    if (-not (Test-Path -LiteralPath (Join-Path $Source 'Install-Skill.mjs') -PathType Leaf)) {
+        throw 'Installer not found in the extracted ZIP. Check the extraction folder before continuing.'
+    }
+    Write-Host "Selected release: $Release"
+    Write-Host "Source folder: $Source"
+    Write-Host 'The release ZIP is ready. Continue with step 3.'
 }
 ```
 
-Comprueba que la salida muestra la URL `https://github.com/aviejobueno/audit-openspec-drift.git`, la etiqueta exacta `v1.3.1` y ningún cambio local después de la línea de la etiqueta. La última línea muestra la carpeta de descarga. Si una carpeta existente muestra otra URL, versión o cambios locales, detente y elige otro `$Source` en **ambos** pasos, 2 y 3. El estado detached HEAD es normal al usar una etiqueta. No restablezcas una copia que contenga trabajo que necesites conservar.
+La salida muestra `Selected release: v1.3.2` y la **Source folder** extraída que contiene `Install-Skill.mjs`. El ZIP tiene una carpeta superior llamada `audit-openspec-drift-1.3.2`; por eso la carpeta de origen está un nivel por debajo del destino de extracción. El paso 3 calcula de nuevo la misma ruta de forma independiente, por lo que también funciona en un terminal nuevo.
 
-También puedes descargar el ZIP del código fuente de la etiqueta exacta y extraerlo fuera de la aplicación. En el paso 3 asigna a `$Source` la carpeta extraída que contiene `Install-Skill.mjs`, no el archivo ZIP ni su carpeta superior. Un ZIP no tiene una copia Git que inspeccionar; el instalador comprueba que los metadatos de la Skill coinciden con la versión solicitada.
+Si resulta más sencillo descargar desde el navegador o lo exige la política de tu empresa, descarga el [ZIP de v1.3.2](https://github.com/aviejobueno/audit-openspec-drift/archive/refs/tags/v1.3.2.zip), extráelo fuera de la aplicación y abre la carpeta extraída que contiene `Install-Skill.mjs`. Copia la ruta absoluta de esa carpeta en `$Source` en el paso 3. Utiliza la descarga de la etiqueta exacta en lugar del ZIP de `main` del menú Code, cuyo contenido puede cambiar.
+
+Como alternativa avanzada puedes utilizar una copia Git limpia de la etiqueta exacta. Asigna su raíz a `$Source` en el paso 3. En una copia Git, el instalador también comprueba HEAD, la etiqueta de versión y el estado de los archivos gestionados. Conserva sus datos `.git`. Si falla la comprobación, el instalador muestra el comando fallido y el diagnóstico de Git antes de copiar archivos; utiliza la vía admitida del ZIP etiquetado si tu entorno no permite verificar la copia Git.
 
 ## 3. Instala o actualiza la Skill
 
@@ -98,9 +108,9 @@ Revisa estos valores al principio del bloque antes de ejecutarlo:
 | Variable | Qué significa y qué debes elegir |
 | --- | --- |
 | `$Project` | La raíz de tu aplicación. Por defecto utiliza la carpeta actual del terminal. Si hace falta, sustituye la parte derecha por una ruta absoluta entre comillas, como `'C:/Work/My application'`. |
-| `$Release` | La etiqueta exacta que quieres instalar: `v1.3.1` en esta guía. Debe coincidir con la descarga. |
+| `$Release` | La etiqueta exacta que quieres instalar: `v1.3.2` en esta guía. Debe coincidir con la descarga. |
 | `$Agent` | Mantén `'copilot'` para GitHub Copilot o elige `'codex'` o `'claude'`. |
-| `$Source` | La carpeta descargada que contiene `Install-Skill.mjs`. El valor predeterminado coincide con el paso 2. Si descargaste en otro lugar, sustituye la parte derecha por esa ruta absoluta entre comillas. |
+| `$Source` | La carpeta descargada que contiene `Install-Skill.mjs`. El valor predeterminado coincide con el paso 2. Si descargaste en otro lugar o utilizaste una copia Git, sustituye la parte derecha por esa ruta absoluta entre comillas. |
 | `$Apply` | Mantén `$false` para una simulación. Cámbialo a `$true` únicamente después de revisar esa simulación. |
 
 Actualizar sustituye los **nueve archivos gestionados** de la Skill en la carpeta del agente elegido. Guarda por separado cualquier personalización local antes de aplicar la instalación. No desinstala la copia de otro agente ni elimina informes de auditoría.
@@ -113,9 +123,9 @@ Copia y ejecuta el **bloque completo**, desde `& {` hasta su `}` de cierre. Copi
 & {
     $ErrorActionPreference = 'Stop'
     $Project = (Get-Location).Path
-    $Release = 'v1.3.1'
+    $Release = 'v1.3.2'
     $Agent = 'copilot'
-    $Source = Join-Path ([System.IO.Path]::GetTempPath()) "audit-openspec-drift-$Release"
+    $Source = Join-Path ([System.IO.Path]::GetTempPath()) ("audit-openspec-drift-$Release-zip/audit-openspec-drift-" + $Release.Substring(1))
     $Apply = $false
 
     if ($PSVersionTable.PSVersion.Major -lt 7) { throw 'Use PowerShell 7 or later (pwsh).' }
@@ -153,7 +163,7 @@ Copia y ejecuta el **bloque completo**, desde `& {` hasta su `}` de cierre. Copi
 }
 ```
 
-Con `$Apply = $false`, debes ver `Preview v1.3.1 for copilot at ...` seguido de `Preview only...`. Este modo no instala archivos. Revisa el proyecto, el origen y el destino mostrados. Para Copilot, el destino debe terminar en `.github/skills/audit-openspec-drift` dentro de tu aplicación; Codex utiliza `.agents/skills/` y Claude Code, `.claude/skills/`.
+Con `$Apply = $false`, debes ver `Preview v1.3.2 for copilot at ...` seguido de `Preview only...`. Este modo no instala archivos. Revisa el proyecto, el origen y el destino mostrados. Para Copilot, el destino debe terminar en `.github/skills/audit-openspec-drift` dentro de tu aplicación; Codex utiliza `.agents/skills/` y Claude Code, `.claude/skills/`.
 
 Si falla una comprobación, corrige el valor o el requisito que falte y vuelve a ejecutar el bloque completo. No continúes con líneas sueltas después de un error.
 
@@ -161,17 +171,17 @@ Si falla una comprobación, corrige el valor o el requisito que falte y vuelve a
 
 Cuando la simulación sea correcta, cambia **únicamente** `$Apply = $false` por `$Apply = $true` y ejecuta **de nuevo el mismo bloque completo**. Mantén el mismo proyecto, origen, versión y agente. También puedes hacerlo en un terminal nuevo, siempre que esté en la raíz de la aplicación o `$Project` tenga una ruta explícita.
 
-Debes ver `Installed v1.3.1 for copilot at ...`, después `audit-openspec-drift v1.3.1` e `Installation verified...`. El bloque comprueba que el controlador se ejecuta y que existe el lector TRX. Si informa de un fallo, resuélvelo antes de iniciar una auditoría.
+Debes ver `Installed v1.3.2 for copilot at ...`, después `audit-openspec-drift v1.3.2` e `Installation verified...`. El bloque comprueba que el controlador se ejecuta y que existe el lector TRX. Si informa de un fallo, resuélvelo antes de iniciar una auditoría.
 
 Para instalar en otro agente, repite la simulación y la aplicación cambiando `$Agent`; revisa cada destino y sus personalizaciones. Revisa los archivos resultantes en tu cliente Git. Si la Skill se versiona en la aplicación, confirma la instalación siguiendo el procedimiento habitual del equipo **antes** de fijar la referencia de la auditoría en el paso 4. Recarga o reinicia el agente como se explica en el paso 5.
 
 ### 3.4 Alternativa para macOS o Linux sin PowerShell
 
-PowerShell 7 permite ejecutar los mismos bloques en los tres sistemas. Si prefieres un terminal POSIX, entra en la carpeta de la versión descargada que contiene `Install-Skill.mjs`, sustituye la ruta absoluta de la aplicación y el agente siguientes, y ejecuta primero la simulación:
+PowerShell 7 permite ejecutar los mismos bloques en los tres sistemas. Si prefieres un terminal POSIX, entra en la carpeta extraída de la versión que contiene `Install-Skill.mjs`, sustituye la ruta absoluta de la aplicación y el agente siguientes, y ejecuta primero la simulación:
 
 ```sh
-node Install-Skill.mjs --project "/absolute/path/to/project" --release v1.3.1 --agent codex --update --dry-run
-node Install-Skill.mjs --project "/absolute/path/to/project" --release v1.3.1 --agent codex --update
+node Install-Skill.mjs --project "/absolute/path/to/project" --release v1.3.2 --agent codex --update --dry-run
+node Install-Skill.mjs --project "/absolute/path/to/project" --release v1.3.2 --agent codex --update
 ```
 
 Ejecuta el segundo comando solo después de comprobar el destino de la simulación. Usa `copilot`, `codex` o `claude` para `--agent`. Los pasos siguientes muestran PowerShell; utiliza PowerShell 7 o las rutas y comandos equivalentes de tu terminal. En un terminal POSIX, asigna a `CONTROLLER` la ruta de `scripts/audit.mjs` instalado e invócalo con `node "$CONTROLLER" ...`; envía JSON en UTF-8 por la entrada estándar al guardar un lote.
@@ -201,7 +211,7 @@ Investiga los documentos que falten y los avisos de validación. Validar la estr
 
 `baseline-01` es un ejemplo de identificador. Para una auditoría nueva, el último comando debe devolver `False`. Si devuelve `True`, elige otro identificador libre y sustitúyelo de forma coherente en el prompt, los comandos y las rutas. No permitas que varios agentes trabajen simultáneamente sobre la misma ejecución. Usa identificadores diferentes para auditorías independientes; una ejecución interrumpida puede reanudarse a partir del estado guardado sobre la misma referencia.
 
-### Qué ocurre con los archivos versionados en v1.3.1
+### Qué ocurre con los archivos versionados en v1.3.2
 
 La referencia es la rama y el commit locales, no el último commit remoto. Que otro desarrollador actualice `origin/main` no interrumpe la auditoría mientras tu rama y commit locales no cambien.
 
@@ -637,6 +647,7 @@ Las rutas de `references/` y `scripts/` en las filas de la Skill son relativas a
 
 - **El agente no encuentra la Skill:** comprueba la carpeta del agente y `SKILL.md`, y abre una sesión nueva en la raíz del proyecto. Para Copilot, recarga VS Code.
 - **`Join-Path` indica que `Path` es nulo, o el instalador muestra `Invalid argument: vX.Y.Z`:** se ejecutó un bloque antiguo sin las variables necesarias. Abre la raíz de la aplicación y utiliza el bloque completo y autónomo del paso 3. El instalador corregido informa directamente de los valores ausentes, por ejemplo `Missing value for --project`.
+- **`Cannot verify release checkout`:** el instalador no ha podido completar una comprobación Git sobre el repositorio descargado de la Skill. El diagnóstico identifica la comprobación fallida (`source HEAD`, `release tag` o `managed source files`), el comando, el código de salida o error del proceso y el mensaje original de Git. Esto sucede antes de copiar archivos a la aplicación. Comprueba la ruta de descarga y el mensaje concreto; una etiqueta ausente, un ejecutable Git inaccesible y un error de permisos requieren soluciones diferentes. Si el mismo comando funciona en PowerShell, conserva el diagnóstico del instalador: Git puede utilizar otro ejecutable o contexto de ejecución cuando lo lanza Node. No elimines `.git` ni omitas la verificación para continuar. Comparte con la persona responsable únicamente el diagnóstico relativo a la descarga, siguiendo la política de tu empresa.
 - **El instalador rechaza el origen:** comprueba la versión seleccionada, la etiqueta exacta, la URL y que los archivos gestionados estén limpios. No sobrescribas ni restablezcas una descarga con trabajo que necesites.
 - **OpenSpec informa de documentos ausentes o inválidos:** comprueba la raíz resuelta y compara el inventario del CLI con los Markdown físicos. Registra las lagunas sin resolver en lugar de considerarlas cumplimiento.
 - **Las pruebas no pueden ejecutarse o no demuestran el efecto:** registra evidencia insuficiente e identifica la prueba directa que falta. No instales dependencias ni accedas a entornos externos solo para forzar un resultado.

@@ -2,13 +2,14 @@
 
 [Open the current catalogue](https://github.com/aviejobueno/audit-openspec-drift/blob/main/VERSIONS.md). A copy viewed inside a tag records the catalogue at that revision. Consult main for current support status.
 
-**Latest supported version — [v1.3.1](https://github.com/aviejobueno/audit-openspec-drift/tree/v1.3.1)**
+**Latest supported version — [v1.3.2](https://github.com/aviejobueno/audit-openspec-drift/tree/v1.3.2)**
 
 Choose a supported version, download its ZIP or clone its exact tag, and use that version's installer and documentation. main is the development branch.
 
 | Version | Status | Installation package | Documentation for that version |
 | --- | --- | --- | --- |
-| v1.3.1 | **Latest · Supported** | [Download ZIP](https://github.com/aviejobueno/audit-openspec-drift/archive/refs/tags/v1.3.1.zip) | [Overview](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.3.1/README.md) · [English](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.3.1/audit-openspec-drift-guide-en.md) · [Español](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.3.1/audit-openspec-drift-guide-es.md) |
+| v1.3.2 | **Latest · Supported** | [Download ZIP](https://github.com/aviejobueno/audit-openspec-drift/archive/refs/tags/v1.3.2.zip) | [Overview](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.3.2/README.md) · [English](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.3.2/audit-openspec-drift-guide-en.md) · [Español](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.3.2/audit-openspec-drift-guide-es.md) |
+| v1.3.1 | Obsolete | Unavailable in this catalogue | [Overview](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.3.1/README.md) · [English](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.3.1/audit-openspec-drift-guide-en.md) · [Español](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.3.1/audit-openspec-drift-guide-es.md) |
 | v1.3.0 | Obsolete | Unavailable in this catalogue | [Overview](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.3.0/README.md) · [English](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.3.0/audit-openspec-drift-guide-en.md) · [Español](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.3.0/audit-openspec-drift-guide-es.md) |
 | v1.2.0 | Obsolete | Unavailable in this catalogue | [Overview](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.2.0/README.md) · [English](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.2.0/audit-openspec-drift-guide-en.md) · [Español](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.2.0/audit-openspec-drift-guide-es.md) |
 | v1.1.2 | Obsolete | Unavailable in this catalogue | [Overview](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.1.2/README.md) · [English](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.1.2/audit-openspec-drift-guide-en.md) · [Español](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.1.2/audit-openspec-drift-guide-es.md) |
@@ -19,13 +20,14 @@ Choose a supported version, download its ZIP or clone its exact tag, and use tha
 
 ## Obsolete versions
 
-- **v1.3.0** — Superseded by v1.3.1, which fixes misleading installer errors for missing option values and removes hidden PowerShell session dependencies from installation instructions. Use **v1.3.1**. Documentation remains available through the table above.
-- **v1.2.0** — Superseded by v1.3.0, which requires clear report writing and preserves readable narrative structure. Use **v1.3.1**. Documentation remains available through the table above.
-- **v1.1.2** — Superseded by v1.2.0 with branch, commit and tracked-file recovery checks. Use **v1.3.1**. Documentation remains available through the table above.
-- **v1.1.1** — Only v1.2.0 is supported; upgrade for branch, commit and tracked-file recovery checks. Use **v1.3.1**. Documentation remains available through the table above.
-- **v1.1.0** — Only v1.2.0 is supported; upgrade for branch, commit and tracked-file recovery checks. Use **v1.3.1**. Documentation remains available through the table above.
-- **v1.0.1** — Superseded by v1.1.0 with cross-platform installation and Python TRX processing. Use **v1.3.1**. Documentation remains available through the table above.
-- **v1.0.0** — Superseded by v1.0.1, which fixes Windows path resolution when comparing the project root with the OpenSpec root. Use **v1.3.1**. Documentation remains available through the table above.
+- **v1.3.1** — Superseded by v1.3.2, which documents tagged ZIP installation and exposes the original Git checkout verification error. Use **v1.3.2**. Documentation remains available through the table above.
+- **v1.3.0** — Superseded by v1.3.1, which fixes misleading installer errors for missing option values and removes hidden PowerShell session dependencies from installation instructions. Use **v1.3.2**. Documentation remains available through the table above.
+- **v1.2.0** — Superseded by v1.3.0, which requires clear report writing and preserves readable narrative structure. Use **v1.3.2**. Documentation remains available through the table above.
+- **v1.1.2** — Superseded by v1.2.0 with branch, commit and tracked-file recovery checks. Use **v1.3.2**. Documentation remains available through the table above.
+- **v1.1.1** — Only v1.2.0 is supported; upgrade for branch, commit and tracked-file recovery checks. Use **v1.3.2**. Documentation remains available through the table above.
+- **v1.1.0** — Only v1.2.0 is supported; upgrade for branch, commit and tracked-file recovery checks. Use **v1.3.2**. Documentation remains available through the table above.
+- **v1.0.1** — Superseded by v1.1.0 with cross-platform installation and Python TRX processing. Use **v1.3.2**. Documentation remains available through the table above.
+- **v1.0.0** — Superseded by v1.0.1, which fixes Windows path resolution when comparing the project root with the OpenSpec root. Use **v1.3.2**. Documentation remains available through the table above.
 
 Obsolete versions have no download link in this catalogue and must not be selected for new installations. Their tags and documentation are retained for historical reference. GitHub public tags still expose source archives and Git history, so this catalogue cannot technically prevent retrieval of that source.
 
