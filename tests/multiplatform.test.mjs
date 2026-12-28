@@ -188,6 +188,7 @@ test('guide downloads and extracts a tagged ZIP and installs it without invoking
     '--project',project,'--release','v'+version,'--agent','copilot','--update'],{encoding:'utf8',env});
   assert.equal(installed.status,0,installed.stderr);
   const destination=join(project,'.github/skills/audit-openspec-drift');
-  assert.equal(readFileSync(join(destination,'SKILL.md'),'utf8'),readFileSync(join(snapshot,'.github/skills/audit-openspec-drift/SKILL.md'),'utf8'));
+  // Git archive may apply platform line endings. Installation must preserve the extracted bytes.
+  assert.deepEqual(readFileSync(join(destination,'SKILL.md')),readFileSync(join(source,'.github/skills/audit-openspec-drift/SKILL.md')));
   assert.ok(existsSync(join(destination,'scripts/read_trx.py')));
 });
