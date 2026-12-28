@@ -236,21 +236,155 @@ For a client without native prompt-file execution, use the same file-reference s
 
 ### 5.2 Choose the scope and parameters
 
-These are **chat arguments**, not PowerShell commands. Replace example targets with actual project paths or IDs. Do not supply a language parameter: the installation setting chooses it for a new run, and the saved run chooses it on continuation.
+The `argument-hint` line is the short usage reminder shown by the prompt. It describes **what you want to review** and **whether you want a new review, a continuation or a progress check**. You do not need to understand code to make these choices.
 
-| Arguments after the prompt | What happens | Output |
+These are arguments you write in the agent's **chat**, after the prompt name. They are not PowerShell commands. The examples below use Copilot's `/audit-openspec-drift` entry point from section 5.1. Example feature names are illustrative: replace them with names that exist in your project.
+
+#### 5.2.1 Read the notation without typing its symbols
+
+The hint offers five request forms:
+
+```text
+baseline-NN
+spec TARGET [RUN_ID]
+change TARGET [RUN_ID]
+resume RUN_ID [spec TARGET | change TARGET]
+status RUN_ID [spec TARGET | change TARGET]
+```
+
+This block explains the notation; it is not a request to paste into the chat unchanged.
+
+| Part of the hint | Plain-language meaning | What you actually write |
 | --- | --- | --- |
-| No arguments | Asks you to choose scope before using tools. | Chat only. |
-| `baseline-01` | Starts a new complete historical audit of all tracked current Specs. Any `baseline-NN` with at least two digits is allowed. Existing IDs stop instead of being overwritten. | `.audit-openspec-runs/baseline-01/summary.md` and supporting reports. |
-| `spec tenant-isolation` | Audits only that Spec. A capability name or project-relative Markdown path under `openspec/specs/` is accepted. | `.audit-openspec-runs/specs/tenant-isolation/<run-id>/report.md`. |
-| `capability tenant-isolation` | Alias for the same saved Spec audit. | Same Spec output structure. |
-| `change add-tenant-switch` | Audits tracked Markdown documents in that change: available proposal, design, tasks and delta specs. Current Specs are context, not additional audited scope. | `.audit-openspec-runs/changes/add-tenant-switch/<run-id>/report.md`. |
-| `spec tenant-isolation review-01` or `change add-tenant-switch review-01` | Uses an explicit scoped run ID. Without it, the controller generates a new ID and the agent reports it. | A separate run below the target folder; prior runs remain intact. |
-| `resume baseline-01` | Continues the existing historical run. | Existing run folder. |
-| `resume review-01 spec tenant-isolation` or `resume review-01 change add-tenant-switch` | Continues exactly that bounded run. Both its ID and target are required. | Existing target/run folder. |
-| `status baseline-01`, or `status review-01 spec tenant-isolation`, or `status review-01 change add-tenant-switch` | Reads progress and stops. | Chat only; no tests, resume or report regeneration. |
+| `baseline-NN` | A new complete audit, with a number that names this execution. | `baseline-01`, for example. |
+| `spec`, `change`, `resume`, `status` | The action you choose. These words are literal keywords. | Keep the chosen word as shown. |
+| `TARGET` | The particular Spec or change you want to review. | An existing name or project-relative path, not the word `TARGET`. |
+| `RUN_ID` | The name of one audit execution: its work, saved progress and results. | `review-01`, or the exact ID returned earlier by the agent. |
+| `[ ... ]` | A part that can be omitted in the circumstances explained below. | Omit the brackets themselves. |
+| The vertical bar between alternatives | Choose one option, rather than combining all of them. | Choose `spec TARGET` or `change TARGET` when identifying a bounded run. |
+| The outer angle brackets in `argument-hint` | Enclose the list of available request forms. | Do not type the angle brackets or `argument-hint:`. |
 
-A change target can also be its project-relative directory under `openspec/changes/`. An archived change must be named explicitly by its archive directory; the agent must not guess among similarly named changes. Missing targets, incomplete IDs or ambiguous arguments lead to a clarification rather than a broader audit.
+**Important:** in `resume` and `status`, the target selector is omitted for a historical audit, but **required for an audit of one Spec or change**. The square brackets in the short hint do not mean that a bounded run can be identified by its ID alone.
+
+#### 5.2.2 Distinguish the target from the execution ID
+
+Think of the **target** as the subject of a review, and the **run ID** as the name on the folder for one review of that subject.
+
+For example, `booking-cancellation` could be the Spec describing how customers cancel a reservation. You might review it today as `review-01` and again later as `review-02`. The target stays the same; the execution ID changes so both sets of results are kept.
+
+A run ID is **not** a Spec name, change name, Git branch, commit or skill version. It does not choose which code revision is reviewed. The audit uses the current clean local branch and commit and records them. Starting another run does not automatically compare its results with a previous run.
+
+For a new Spec or change audit, `RUN_ID` is optional. If you omit it, the workflow assigns a new ID and the agent tells you what it is. Copy that ID and the target if you will need to check or continue the review. If you supply an ID, choose one unused within that target's output folder. Use letters, digits, hyphens or underscores, start with a letter or digit, and keep it within 81 characters. A simple name such as `review-01` is enough; avoid spaces, dots and slashes.
+
+For `resume` and `status`, the ID is mandatory: copy the **exact ID of the existing run**, not a new one. The same text, such as `review-01`, can occur under different targets; that is why a bounded request also identifies the Spec or change.
+
+#### 5.2.3 `baseline-NN`: start a complete historical audit
+
+Choose this when the business question is: **“How well does the implemented product match all our current Specs?”** It reviews every Git-tracked current Spec under `openspec/specs/`, including product areas that have not changed recently.
+
+`baseline-` is a literal prefix. Replace `NN` with a number containing at least two digits. For your first complete audit, write:
+
+```text
+/audit-openspec-drift baseline-01
+```
+
+Here, `baseline-01` is both the request for a complete audit and its run ID. There is no separate `TARGET` or additional `RUN_ID` to append. Reports go to `.audit-openspec-runs/baseline-01/`; start reading with `summary.md`.
+
+For another complete audit, choose an unused name such as `baseline-02`. The numbers distinguish executions; they are not product versions and do not request an older Git commit. The controller does not switch branches or retrieve another revision because you chose a different number.
+
+If `baseline-01` already exists, choose another ID for new work or use `resume baseline-01` to continue the existing work. Repeating the new-audit request is not a way to overwrite its results or restart it from zero.
+
+#### 5.2.4 `spec TARGET [RUN_ID]`: review one existing Spec
+
+Choose this when you want to answer: **“Does this particular agreed behavior match the application?”** For example, Product might want to review cancellation rules before changing an offer, without auditing the entire platform.
+
+`spec` selects this type of review. `TARGET` identifies one Spec. These two forms identify the same example file:
+
+| Value for `TARGET` | What it identifies |
+| --- | --- |
+| `booking-cancellation` | The capability name: the product feature described in `openspec/specs/booking-cancellation/spec.md`. |
+| `openspec/specs/booking-cancellation/spec.md` | The same Spec, written as an explicit path relative to the application root. |
+
+Use the actual capability or Markdown path in your project. Keep forward slashes in paths, including on Windows. The selected file must exist and be tracked in Git. Its relevant implementation and tests may be elsewhere in the application; the review follows them as evidence, while keeping audited Spec coverage limited to the selected file.
+
+To choose a readable execution ID yourself:
+
+```text
+/audit-openspec-drift spec booking-cancellation review-01
+```
+
+This writes the main report to `.audit-openspec-runs/specs/booking-cancellation/review-01/report.md`, alongside the supporting reports and saved progress. The review covers the requirements and scenarios in that Spec, not every Spec in the product.
+
+To have an ID assigned instead, use `/audit-openspec-drift spec booking-cancellation`. Keep the ID and exact output path reported by the agent. The existing `capability` keyword is an alias for `spec`; if you use it to start a review, still use `spec TARGET` when later resuming or checking that run.
+
+#### 5.2.5 `change TARGET [RUN_ID]`: review one proposed or active change
+
+Choose this when the business question is: **“How does the implementation line up with the work described in this change?”** A Spec describes current agreed behavior; a change describes an intended addition, modification, removal or rename. A proposal is not automatically approved or implemented.
+
+`change` selects this review. `TARGET` identifies the change directory, for example:
+
+| Value for `TARGET` | What it identifies |
+| --- | --- |
+| `add-free-cancellation` | The change under `openspec/changes/add-free-cancellation/`. |
+| `openspec/changes/add-free-cancellation` | The same directory, written explicitly relative to the application root. |
+
+The review covers the tracked Markdown available in that change, including proposal, design, tasks and delta specs. Here, “delta” means the requirements the change intends to add, modify, remove or rename. Current Specs can supply context; they do not become additional audited scope. Missing documents or evidence must be explained rather than treated as success.
+
+For example:
+
+```text
+/audit-openspec-drift change add-free-cancellation review-01
+```
+
+The main report is `.audit-openspec-runs/changes/add-free-cancellation/review-01/report.md`. If you omit `review-01`, the workflow assigns a new execution ID and reports it. Reviewing the change does not apply it, synchronize Specs, archive it or edit application code.
+
+If you deliberately want to review an archived change, supply its exact project-relative archive directory. Copy the real path from the project; do not ask the agent to guess an archive date or select among similarly named changes.
+
+#### 5.2.6 `resume RUN_ID [...]`: continue interrupted work
+
+Choose this when a review **already started but did not finish**, for example because the agent session ended. It continues from saved progress instead of starting another audit. Previously accepted batches are retained; unfinished work may need to be reviewed again.
+
+The request must identify the same execution and, for a bounded audit, the same target:
+
+| Existing review | Request in Copilot chat |
+| --- | --- |
+| Complete historical audit named `baseline-01` | `/audit-openspec-drift resume baseline-01` |
+| Spec `booking-cancellation`, execution `review-01` | `/audit-openspec-drift resume review-01 spec booking-cancellation` |
+| Change `add-free-cancellation`, execution `review-01` | `/audit-openspec-drift resume review-01 change add-free-cancellation` |
+
+Notice the order: **`resume`, then the saved ID, then the target type and target when required**. The starting form `spec TARGET RUN_ID` uses a different order because it creates new work.
+
+Resume keeps the saved scope and output language and requires the recorded Git branch and commit. It may recover tracked files and regenerate reports as described in [step 7](#7-resume-an-interrupted-audit). It is therefore an action that continues the review, not merely a question about progress. If the run is already complete, resume is not a request for a fresh audit; choose a new ID when you want a new review.
+
+#### 5.2.7 `status RUN_ID [...]`: ask for progress without continuing
+
+Choose this when the business question is simply: **“How far has this review progressed?”** It reads the saved state and answers in the chat. It does not run tests, resume batches, create reports or rebuild existing reports.
+
+Use the same identifying information as for resume, replacing the action with `status`:
+
+| Existing review | Request in Copilot chat |
+| --- | --- |
+| Historical audit `baseline-01` | `/audit-openspec-drift status baseline-01` |
+| Spec audit `review-01` for `booking-cancellation` | `/audit-openspec-drift status review-01 spec booking-cancellation` |
+| Change audit `review-01` for `add-free-cancellation` | `/audit-openspec-drift status review-01 change add-free-cancellation` |
+
+Use `status` to read progress and `resume` when you want the agent to continue. Neither creates a new execution. Copy the ID and target from the agent's earlier message or the saved run folder; do not infer them from a similarly named report.
+
+#### 5.2.8 Use the same arguments with the other agents
+
+The scope arguments have the same meaning for all three agents. Only the entry point differs. These examples request the **same** Spec review; choose the one for your installed agent:
+
+| Agent | What to send in its chat |
+| --- | --- |
+| GitHub Copilot, with native prompt execution available | `/audit-openspec-drift spec booking-cancellation review-01` |
+| Claude Code | `/audit-openspec-drift-prompt spec booking-cancellation review-01` |
+| Codex | Read `.agents/prompts/audit-openspec-drift.prompt.md` and execute it with scope `spec booking-cancellation review-01`. |
+
+Use the client setup and file-reference alternatives in section 5.1. For a different mode, replace the scope portion with the desired `baseline-NN`, `change`, `resume` or `status` form; do not change the installed prompt file.
+
+If you invoke the prompt without arguments, it asks you to choose the scope before inspecting the project or writing files. Likewise, `spec` without a target, `resume` without an ID, or a bounded continuation without its target needs clarification. Such an incomplete request must not silently become a full-product audit.
+
+These arguments do not choose the report language, Git branch, model or OpenSpec version. The report language comes from installation for a new run and from the saved plan for a continuation, as explained in [step 3.3](#33-understand-the-saved-language). All saved audits keep the protections in step 4 and propose corrections separately from the review.
 
 ### 5.3 What to check as the audit starts
 

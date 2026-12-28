@@ -236,21 +236,155 @@ Si un cliente no ejecuta archivos prompt de forma nativa, utiliza la misma petic
 
 ### 5.2 Elige el alcance y los parámetros
 
-Son **argumentos del chat**, no comandos PowerShell. Sustituye los destinos de ejemplo por rutas o identificadores reales. No indiques un parámetro de idioma: en una ejecución nueva lo elige la configuración instalada y, al continuar, la ejecución guardada.
+La línea `argument-hint` es el recordatorio breve de uso que muestra el prompt. Describe **qué quieres revisar** y **si quieres una revisión nueva, continuar una existente o consultar su progreso**. No necesitas entender código para elegir estas opciones.
 
-| Argumentos después del prompt | Qué ocurre | Salida |
+Son argumentos que escribes en el **chat** del agente, después del nombre del prompt. No son comandos PowerShell. Los ejemplos siguientes utilizan el punto de entrada `/audit-openspec-drift` de Copilot del apartado 5.1. Los nombres de funcionalidades son ilustrativos: sustitúyelos por nombres que existan en tu proyecto.
+
+#### 5.2.1 Lee la notación sin escribir sus símbolos
+
+El recordatorio ofrece cinco formas de petición:
+
+```text
+baseline-NN
+spec TARGET [RUN_ID]
+change TARGET [RUN_ID]
+resume RUN_ID [spec TARGET | change TARGET]
+status RUN_ID [spec TARGET | change TARGET]
+```
+
+Este bloque explica la notación; no es una petición que debas pegar sin cambios en el chat.
+
+| Parte del recordatorio | Qué significa en lenguaje sencillo | Qué debes escribir realmente |
 | --- | --- | --- |
-| Sin argumentos | Pregunta el alcance antes de usar herramientas. | Solo chat. |
-| `baseline-01` | Inicia una auditoría histórica nueva de todas las Specs vigentes versionadas. Se admite cualquier `baseline-NN` con al menos dos dígitos. Los identificadores existentes se detienen en lugar de sobrescribirse. | `.audit-openspec-runs/baseline-01/summary.md` e informes complementarios. |
-| `spec tenant-isolation` | Audita únicamente esa Spec. Admite el nombre de la capacidad o una ruta Markdown relativa bajo `openspec/specs/`. | `.audit-openspec-runs/specs/tenant-isolation/<run-id>/report.md`. |
-| `capability tenant-isolation` | Alias de la misma auditoría guardada de una Spec. | La misma estructura de salida para Specs. |
-| `change add-tenant-switch` | Audita los Markdown versionados de ese cambio: propuesta, diseño, tareas y deltas disponibles. Las Specs vigentes son contexto, no alcance adicional auditado. | `.audit-openspec-runs/changes/add-tenant-switch/<run-id>/report.md`. |
-| `spec tenant-isolation review-01` o `change add-tenant-switch review-01` | Utiliza un identificador explícito de ejecución acotada. Si se omite, el controlador genera uno nuevo y el agente lo comunica. | Una ejecución separada dentro de la carpeta del destino; se conservan las anteriores. |
-| `resume baseline-01` | Continúa la ejecución histórica existente. | La carpeta de esa ejecución. |
-| `resume review-01 spec tenant-isolation` o `resume review-01 change add-tenant-switch` | Continúa exactamente esa ejecución acotada. Exige tanto su identificador como el destino. | La carpeta existente del destino y la ejecución. |
-| `status baseline-01`, `status review-01 spec tenant-isolation` o `status review-01 change add-tenant-switch` | Consulta el progreso y termina. | Solo chat; no ejecuta pruebas, reanuda ni regenera informes. |
+| `baseline-NN` | Una auditoría completa nueva, con un número que da nombre a esta ejecución. | Por ejemplo, `baseline-01`. |
+| `spec`, `change`, `resume`, `status` | La acción que eliges. Son palabras clave que se escriben literalmente. | Conserva la palabra elegida tal como aparece. |
+| `TARGET` | La Spec o el cambio concreto que quieres revisar. | Un nombre existente o una ruta relativa al proyecto, no la palabra `TARGET`. |
+| `RUN_ID` | El nombre de una ejecución de auditoría: su trabajo, progreso guardado y resultados. | `review-01`, o el identificador exacto que haya comunicado antes el agente. |
+| `[ ... ]` | Una parte que se puede omitir en las circunstancias explicadas a continuación. | No escribas los corchetes. |
+| La barra vertical entre alternativas | Elige una opción en lugar de combinarlas todas. | Elige `spec TARGET` o `change TARGET` al identificar una ejecución acotada. |
+| Los signos angulares exteriores de `argument-hint` | Encierran la lista de formas de petición disponibles. | No escribas los signos angulares ni `argument-hint:`. |
 
-El destino de un cambio también puede ser su directorio relativo bajo `openspec/changes/`. Un cambio archivado debe indicarse expresamente mediante su directorio de archivo; el agente no debe elegir entre cambios con nombres parecidos. Si falta el destino, el identificador está incompleto o los argumentos son ambiguos, pide aclaración en lugar de ampliar la auditoría.
+**Importante:** en `resume` y `status`, el selector del destino se omite para una auditoría histórica, pero es **obligatorio para una auditoría de una Spec o un cambio**. Los corchetes del recordatorio breve no significan que baste con el identificador para reconocer una ejecución acotada.
+
+#### 5.2.2 Distingue el destino del identificador de ejecución
+
+Piensa en el **destino** como el asunto que se revisa y en el **identificador de ejecución** como el nombre de la carpeta de una revisión concreta de ese asunto.
+
+Por ejemplo, `booking-cancellation` podría ser la Spec que describe cómo los clientes cancelan una reserva. Puedes revisarla hoy como `review-01` y más adelante como `review-02`. El destino sigue siendo el mismo; cambia el identificador para conservar ambos resultados.
+
+Un identificador de ejecución **no** es un nombre de Spec, de cambio, de rama Git, un commit ni una versión de la Skill. No elige qué revisión del código se analiza. La auditoría utiliza la rama y el commit locales actuales, con los archivos versionados limpios, y los registra. Iniciar otra ejecución no compara automáticamente sus resultados con los de una anterior.
+
+Para una auditoría nueva de Spec o cambio, `RUN_ID` es opcional. Si lo omites, el flujo asigna un identificador nuevo y el agente lo comunica. Copia ese identificador y el destino si después necesitarás consultar o continuar la revisión. Si lo indicas, elige uno que no esté utilizado dentro de la carpeta de salida de ese destino. Utiliza letras, dígitos, guiones o guiones bajos, empieza por una letra o un dígito y no superes 81 caracteres. Basta con un nombre sencillo como `review-01`; evita espacios, puntos y barras.
+
+En `resume` y `status`, el identificador es obligatorio: copia el **identificador exacto de la ejecución existente**, no uno nuevo. El mismo texto, como `review-01`, puede aparecer en destinos distintos; por eso una petición acotada también identifica la Spec o el cambio.
+
+#### 5.2.3 `baseline-NN`: inicia una auditoría histórica completa
+
+Elige esta opción si la pregunta de negocio es: **«¿Hasta qué punto coincide el producto implementado con todas nuestras Specs vigentes?»** Revisa todas las Specs actuales versionadas en Git bajo `openspec/specs/`, incluidas las áreas del producto que no han cambiado recientemente.
+
+`baseline-` es un prefijo literal. Sustituye `NN` por un número de al menos dos dígitos. Para tu primera auditoría completa, escribe:
+
+```text
+/audit-openspec-drift baseline-01
+```
+
+Aquí, `baseline-01` es tanto la petición de auditoría completa como su identificador de ejecución. No hay un `TARGET` independiente ni otro `RUN_ID` que añadir. Los informes se guardan en `.audit-openspec-runs/baseline-01/`; empieza a leer por `summary.md`.
+
+Para otra auditoría completa, elige un nombre libre como `baseline-02`. Los números distinguen ejecuciones; no son versiones del producto ni solicitan un commit anterior de Git. El controlador no cambia de rama ni obtiene otra revisión porque elijas un número distinto.
+
+Si ya existe `baseline-01`, elige otro identificador para un trabajo nuevo o utiliza `resume baseline-01` para continuar el existente. Repetir la petición de auditoría nueva no sirve para sobrescribir sus resultados ni reiniciarla desde cero.
+
+#### 5.2.4 `spec TARGET [RUN_ID]`: revisa una Spec existente
+
+Elige esta opción si quieres responder: **«¿Coincide este comportamiento acordado concreto con la aplicación?»** Por ejemplo, Producto puede querer revisar las reglas de cancelación antes de cambiar una oferta, sin auditar toda la plataforma.
+
+`spec` selecciona este tipo de revisión. `TARGET` identifica una Spec. Estas dos formas identifican el mismo archivo del ejemplo:
+
+| Valor de `TARGET` | Qué identifica |
+| --- | --- |
+| `booking-cancellation` | El nombre de la capacidad: la funcionalidad del producto descrita en `openspec/specs/booking-cancellation/spec.md`. |
+| `openspec/specs/booking-cancellation/spec.md` | La misma Spec, expresada mediante una ruta explícita relativa a la raíz de la aplicación. |
+
+Utiliza la capacidad o ruta Markdown real de tu proyecto. Mantén las barras normales en las rutas, también en Windows. El archivo seleccionado debe existir y estar versionado en Git. La implementación y las pruebas relacionadas pueden estar en otras partes de la aplicación; la revisión las sigue como evidencia, manteniendo la cobertura de Specs auditadas limitada al archivo elegido.
+
+Para elegir tú un identificador de ejecución fácil de leer:
+
+```text
+/audit-openspec-drift spec booking-cancellation review-01
+```
+
+El informe principal se escribe en `.audit-openspec-runs/specs/booking-cancellation/review-01/report.md`, junto a los informes complementarios y el progreso guardado. La revisión abarca los requisitos y escenarios de esa Spec, no todas las Specs del producto.
+
+Si prefieres que se asigne un identificador, utiliza `/audit-openspec-drift spec booking-cancellation`. Conserva el identificador y la ruta exacta de salida que comunique el agente. La palabra clave existente `capability` es un alias de `spec`; si la utilizas para iniciar una revisión, emplea después `spec TARGET` al reanudarla o consultar su progreso.
+
+#### 5.2.5 `change TARGET [RUN_ID]`: revisa un cambio propuesto o activo
+
+Elige esta opción si la pregunta de negocio es: **«¿Cómo encaja la implementación con el trabajo descrito en este cambio?»** Una Spec describe el comportamiento vigente acordado; un cambio describe una incorporación, modificación, eliminación o cambio de nombre previstos. Una propuesta no está automáticamente aprobada ni implementada.
+
+`change` selecciona esta revisión. `TARGET` identifica el directorio del cambio, por ejemplo:
+
+| Valor de `TARGET` | Qué identifica |
+| --- | --- |
+| `add-free-cancellation` | El cambio que está en `openspec/changes/add-free-cancellation/`. |
+| `openspec/changes/add-free-cancellation` | El mismo directorio, expresado explícitamente respecto a la raíz de la aplicación. |
+
+La revisión abarca los Markdown versionados disponibles en ese cambio, incluidos propuesta, diseño, tareas y Specs delta. Aquí, «delta» significa los requisitos que el cambio pretende añadir, modificar, eliminar o renombrar. Las Specs vigentes pueden aportar contexto; no se convierten en alcance adicional auditado. Los documentos o evidencias que falten deben explicarse en lugar de tratarse como un resultado satisfactorio.
+
+Por ejemplo:
+
+```text
+/audit-openspec-drift change add-free-cancellation review-01
+```
+
+El informe principal es `.audit-openspec-runs/changes/add-free-cancellation/review-01/report.md`. Si omites `review-01`, el flujo asigna un identificador de ejecución nuevo y lo comunica. Revisar el cambio no lo aplica, sincroniza Specs, archiva ni edita el código de la aplicación.
+
+Si quieres revisar deliberadamente un cambio archivado, indica su directorio exacto de archivo relativo al proyecto. Copia la ruta real del proyecto; no pidas al agente que deduzca una fecha de archivo ni que elija entre cambios con nombres parecidos.
+
+#### 5.2.6 `resume RUN_ID [...]`: continúa un trabajo interrumpido
+
+Elige esta opción cuando una revisión **ya empezó, pero no terminó**, por ejemplo porque se cerró la sesión del agente. Continúa desde el progreso guardado en lugar de iniciar otra auditoría. Se conservan los lotes aceptados; puede ser necesario volver a revisar el trabajo que quedó sin terminar.
+
+La petición debe identificar la misma ejecución y, en una auditoría acotada, el mismo destino:
+
+| Revisión existente | Petición en el chat de Copilot |
+| --- | --- |
+| Auditoría histórica completa llamada `baseline-01` | `/audit-openspec-drift resume baseline-01` |
+| Spec `booking-cancellation`, ejecución `review-01` | `/audit-openspec-drift resume review-01 spec booking-cancellation` |
+| Cambio `add-free-cancellation`, ejecución `review-01` | `/audit-openspec-drift resume review-01 change add-free-cancellation` |
+
+Fíjate en el orden: **`resume`, después el identificador guardado y, cuando corresponda, el tipo de destino y su nombre**. La forma inicial `spec TARGET RUN_ID` utiliza otro orden porque crea un trabajo nuevo.
+
+Reanudar conserva el alcance y el idioma guardados y exige la rama y el commit Git registrados. Puede recuperar archivos versionados y regenerar informes como explica el [paso 7](#7-reanuda-una-auditoría-interrumpida). Por tanto, es una acción que continúa la revisión, no una simple consulta de progreso. Si la ejecución ya terminó, reanudarla no solicita una auditoría nueva; elige otro identificador cuando quieras una revisión nueva.
+
+#### 5.2.7 `status RUN_ID [...]`: consulta el progreso sin continuar
+
+Elige esta opción si la pregunta de negocio es simplemente: **«¿Hasta dónde ha llegado esta revisión?»** Lee el estado guardado y responde en el chat. No ejecuta pruebas, reanuda lotes, crea informes ni reconstruye los existentes.
+
+Utiliza los mismos datos identificativos que para reanudar, sustituyendo la acción por `status`:
+
+| Revisión existente | Petición en el chat de Copilot |
+| --- | --- |
+| Auditoría histórica `baseline-01` | `/audit-openspec-drift status baseline-01` |
+| Auditoría de Spec `review-01` para `booking-cancellation` | `/audit-openspec-drift status review-01 spec booking-cancellation` |
+| Auditoría de cambio `review-01` para `add-free-cancellation` | `/audit-openspec-drift status review-01 change add-free-cancellation` |
+
+Utiliza `status` para leer el progreso y `resume` cuando quieras que el agente continúe. Ninguna de las dos crea una ejecución nueva. Copia el identificador y el destino del mensaje anterior del agente o de la carpeta guardada; no los deduzcas de un informe con nombre parecido.
+
+#### 5.2.8 Utiliza los mismos argumentos con los otros agentes
+
+Los argumentos de alcance tienen el mismo significado en los tres agentes. Solo cambia el punto de entrada. Estos ejemplos solicitan **la misma** revisión de una Spec; elige el de tu agente instalado:
+
+| Agente | Qué enviar en su chat |
+| --- | --- |
+| GitHub Copilot, con ejecución nativa de prompts disponible | `/audit-openspec-drift spec booking-cancellation review-01` |
+| Claude Code | `/audit-openspec-drift-prompt spec booking-cancellation review-01` |
+| Codex | Lee `.agents/prompts/audit-openspec-drift.prompt.md` y ejecútalo con alcance `spec booking-cancellation review-01`. |
+
+Utiliza la preparación del cliente y las alternativas de referencia al archivo del apartado 5.1. Para otro modo, sustituye la parte del alcance por la forma deseada de `baseline-NN`, `change`, `resume` o `status`; no cambies el archivo prompt instalado.
+
+Si invocas el prompt sin argumentos, pregunta el alcance antes de inspeccionar el proyecto o escribir archivos. Del mismo modo, `spec` sin destino, `resume` sin identificador o una continuación acotada sin su destino necesitan aclaración. Una petición incompleta no debe convertirse silenciosamente en una auditoría de todo el producto.
+
+Estos argumentos no eligen el idioma de los informes, la rama Git, el modelo ni la versión de OpenSpec. El idioma procede de la instalación para una ejecución nueva y del plan guardado para continuarla, como explica el [paso 3.3](#33-entiende-el-idioma-guardado). Todas las auditorías guardadas conservan las protecciones del paso 4 y proponen correcciones por separado de la revisión.
 
 ### 5.3 Qué comprobar al empezar
 
