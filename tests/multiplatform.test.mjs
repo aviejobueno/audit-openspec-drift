@@ -21,7 +21,7 @@ test('installer selects each agent path, checks release and protects existing in
   cpSync(resolve('.github/skills/audit-openspec-drift'),join(source,'.github/skills/audit-openspec-drift'),{recursive:true});
   copyFileSync(resolve('Install-Skill.mjs'),join(source,'Install-Skill.mjs'));
   const version=readFileSync(join(source,'.github/skills/audit-openspec-drift/SKILL.md'),'utf8').match(/^  version: "([0-9.]+)"/m)[1];
-  const run=(agent,release='v'+version,...extra)=>spawnSync(process.execPath,[join(source,'Install-Skill.mjs'),'--project',project,'--release',release,'--agent',agent,...extra],{encoding:'utf8'});
+  const run=(agent,release='v'+version,...extra)=>spawnSync(process.execPath,[join(source,'Install-Skill.mjs'),'--project',project,'--release',release,'--agent',agent,'--language','en',...extra],{encoding:'utf8'});
   assert.notEqual(run('copilot','v9.9.9').status,0);
   assert.equal(existsSync(join(project,'.github')),false);
   for(const [agent,folder] of [['copilot','.github'],['codex','.agents'],['claude','.claude']]) {
@@ -37,7 +37,7 @@ test('installer selects each agent path, checks release and protects existing in
 });
 
 test('installer rejects missing values before reading or writing a project', () => {
-  for (const option of ['--project','--release','--agent']) {
+  for (const option of ['--project','--release','--agent','--language']) {
     for (const tail of [[],['--dry-run'],[''],['  ']]) {
       const result=spawnSync(process.execPath,[resolve('Install-Skill.mjs'),option,...tail],{encoding:'utf8'});
       assert.equal(result.status,1);
@@ -47,7 +47,7 @@ test('installer rejects missing values before reading or writing a project', () 
   }
   // PowerShell can omit an unset variable from native argv: reproduce that exact shape.
   const result=spawnSync(process.execPath,[resolve('Install-Skill.mjs'),
-    '--project','--release','v1.3.0','--agent','copilot','--update','--dry-run'],{encoding:'utf8'});
+    '--project','--release','v1.3.0','--agent','copilot','--language','en','--update','--dry-run'],{encoding:'utf8'});
   assert.equal(result.status,1);
   assert.ok(result.stderr.includes('Missing value for --project'),result.stderr);
   assert.ok(!result.stderr.includes('Invalid argument: v1.3.0'));
@@ -66,7 +66,7 @@ test('guide installation runs in fresh PowerShell sessions for all three agents'
   gitAt(source,'-c','user.name=Installer Test','-c','user.email=installer-test@example.invalid','commit','-qm','Release files');
   gitAt(source,'-c','user.name=Installer Test','-c','user.email=installer-test@example.invalid','tag','-a','v'+version,'-m','Release fixture');
   const guide=readFileSync('audit-openspec-drift-guide-en.md','utf8');
-  const section=guide.slice(guide.indexOf('## 3. '),guide.indexOf('## 4. '));
+  const section=guide.slice(guide.indexOf('<!-- pending-language-example:start -->'),guide.indexOf('<!-- pending-language-example:end -->'));
   const block=section.match(/```powershell\r?\n([\s\S]*?)\r?\n```/)[1];
   // Override only the documented user settings, not the commands being tested.
   const command=block
@@ -113,7 +113,7 @@ test('Git checkout failures retain the failing command and diagnostic without ch
   copyFileSync(resolve('Install-Skill.mjs'),join(source,'Install-Skill.mjs'));
   const version=readFileSync(join(source,'.github/skills/audit-openspec-drift/SKILL.md'),'utf8').match(/^  version: "([0-9.]+)"/m)[1];
   const run=(env=process.env)=>spawnSync(process.execPath,[join(source,'Install-Skill.mjs'),
-    '--project',project,'--release','v'+version,'--agent','copilot','--update'],{env,encoding:'utf8'});
+    '--project',project,'--release','v'+version,'--agent','copilot','--language','en','--update'],{env,encoding:'utf8'});
   const failure=(result,step,detail)=>{
     assert.equal(result.status,1);
     assert.ok(result.stderr.includes('Cannot verify release checkout ('+step+')'),result.stderr);
@@ -185,7 +185,7 @@ test('guide downloads and extracts a tagged ZIP and installs it without invoking
   const project=join(root,'application');
   mkdirSync(join(project,'openspec/specs'),{recursive:true});
   const installed=spawnSync(process.execPath,[join(source,'Install-Skill.mjs'),
-    '--project',project,'--release','v'+version,'--agent','copilot','--update'],{encoding:'utf8',env});
+    '--project',project,'--release','v'+version,'--agent','copilot','--language','en','--update'],{encoding:'utf8',env});
   assert.equal(installed.status,0,installed.stderr);
   const destination=join(project,'.github/skills/audit-openspec-drift');
   // Git archive may apply platform line endings. Installation must preserve the extracted bytes.

@@ -53,6 +53,11 @@ function assertIndex(root, expected) {
   if (git(root,'diff','--cached','--name-only','-z') !== '') throw Error('The Git index changed. Stop and review it; no automatic reset was performed.');
   if (JSON.stringify(tracked(root)) !== JSON.stringify(expected)) throw Error('The tracked file list or index changed.');
 }
+export function requireCleanAuditRoot(root) {
+  identity(root);
+  if (git(root,'status','--porcelain=v1','--untracked-files=no') !== '') throw Error('The branch has tracked or staged changes. Start with a clean branch.');
+  tracked(root); // Also rejects tracked audit outputs and unsupported index entries.
+}
 export function captureBaseline(root, dir) {
   const id = identity(root);
   if (git(root,'status','--porcelain=v1','--untracked-files=no') !== '') throw Error('The branch has tracked or staged changes. Start with a clean branch.');

@@ -1,3 +1,4 @@
+import { translator, configuredLocalization } from './localization.mjs';
 // Entry and batch IDs are stable within a single saved plan.
 import { spawnSync } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
@@ -85,7 +86,7 @@ function priority(id) {
 }
 // Read physical headings independently of the CLI. Keep line numbers stable across
 // CRLF, BOM, duplicate names, fenced examples, and commented-out requirements.
-function headings(lines, issue) {
+function headings(lines, issue, t) {
   const result = [];
   let fence, comment = false;
   for (const [index, raw] of lines.entries()) {
@@ -115,13 +116,13 @@ function headings(lines, issue) {
     if (!match) {
       // Older drafts sometimes used bold list items instead of headings.
       if (/^\s*(?:[-*+]\s+)?(?:\*\*)?(?:Requirement|Scenario)\s*:/i.test(line))
-        issue(index + 1, 'Check a possible rule outside a Markdown heading');
+        issue(index + 1, t('Check a possible rule outside a Markdown heading'));
       continue;
     }
     const title = match[2].replace(/[ \t]+#+$/, '').trim();
     result.push({level: match[1].length, title, line: index + 1});
   }
-  if (fence || comment) issue(lines.length, 'Unclosed code fence or comment. Inspect the remaining text manually.');
+  if (fence || comment) issue(lines.length, t('Unclosed code fence or comment. Inspect the remaining text manually.'));
   return result;
 }
 
@@ -132,15 +133,15 @@ function sourceLines(path) {
 
 // Preserve distinct occurrences, even if a stale spec reuses the same title.
 // Nonstandard sections stay visible for review without silently approving old rules.
-function scan(lines, warn) {
+function scan(lines, warn, t) {
   const requirements = [];
   const issues = [];
   let current, section = '', sectionCount = 0;
   const issue = (line, reason) => {
     issues.push({line, reason});
-    warn(reason + ' at line ' + line);
+    warn(reason + t(' at line ') + line);
   };
-  const sections = headings(lines, issue);
+  const sections = headings(lines, issue, t);
   for (const [index, heading] of sections.entries()) {
     const {level, line, title} = heading;
     const end = (sections[index + 1]?.line ?? (lines.length + 1)) - 1;
@@ -157,18 +158,18 @@ function scan(lines, warn) {
     if (req || (level === 3 && !scenario && section === 'requirements')) {
       const name = req ? req[1] : title;
       const manual = !standard || !req || !name || !body || level !== 3;
-      if (manual) warn('Check nonstandard requirement at line ' + line);
-      current = {name: name || 'Untitled requirement', line, end, manual, empty: !body, scenarios: []};
+      if (manual) warn(t('Check nonstandard requirement at line ') + line);
+      current = {name: name || t('Untitled requirement'), line, end, manual, empty: !body, scenarios: []};
       requirements.push(current);
     } else if (scenario || (level === 4 && current)) {
       if (!current) {
-        issue(line, 'Scenario without a parent requirement');
+        issue(line, t('Scenario without a parent requirement'));
         continue;
       }
       const name = scenario ? scenario[1] : title;
       const manual = current.manual || !scenario || !name || !body || level !== 4;
-      if (manual) warn('Check incomplete or nonstandard scenario at line ' + line);
-      current.scenarios.push({name: name || 'Untitled scenario', line, end, manual, empty: !body});
+      if (manual) warn(t('Check incomplete or nonstandard scenario at line ') + line);
+      current.scenarios.push({name: name || t('Untitled scenario'), line, end, manual, empty: !body});
     } else if (level === 3) {
       current = undefined;
     }
@@ -232,7 +233,7 @@ export function taskEntries(plan, batch) {
   });
 }
 
-function collectDocuments(specRoot, listed, warn, trackedSpecs) {
+function collectDocuments(specRoot, listed, warn, trackedSpecs, t) {
   const root = join(specRoot, 'openspec', 'specs');
   if (existsSync(root) && !lstatSync(root).isDirectory())
     throw Error('The specs root must be a regular directory. Check links and the selected store.');
@@ -240,16 +241,16 @@ function collectDocuments(specRoot, listed, warn, trackedSpecs) {
   const found = new Set();
   if (existsSync(root)) walk(root, (name, path, regular) => {
     if (!trackedSpecs.has('openspec/specs/' + name)) {
-      if (/\.(?:md|markdown)$/i.test(name)) warn('Untracked specification excluded from the committed audit · ' + name);
+      if (/\.(?:md|markdown)$/i.test(name)) warn(t('Untracked specification excluded from the committed audit · ') + name);
       return;
     }
     const canonical = name.endsWith('/spec.md');
     if (regular && !/\.(?:md|markdown)$/i.test(name)) return;
     const capability = canonical ? name.slice(0, -8) : name;
     if (canonical) found.add(capability);
-    if (!regular) warn('Skipped link or special file. Manual review required · ' + name);
-    else if (!canonical) warn('Additional Markdown to classify · ' + name);
-    else if (!listed.has(capability)) warn('Missing from the CLI inventory · ' + capability);
+    if (!regular) warn(t('Skipped link or special file. Manual review required · ') + name);
+    else if (!canonical) warn(t('Additional Markdown to classify · ') + name);
+    else if (!listed.has(capability)) warn(t('Missing from the CLI inventory · ') + capability);
     docs.push({name, capability, canonical, regular});
   }, false);
   for (const capability of listed.keys()) {
@@ -258,14 +259,15 @@ function collectDocuments(specRoot, listed, warn, trackedSpecs) {
         capability.split('/').some(part => !part || part === '.' || part === '..'))
       throw Error('Invalid capability path in the CLI inventory.');
     const name = capability + '/spec.md';
-    warn('Expected document missing · ' + name);
+    warn(t('Expected document missing · ') + name);
     docs.push({name, capability, canonical:true, regular:false});
   }
   if (!docs.length) throw Error('No specifications found. Check the selected root before starting the audit.');
   return docs.sort((a,b) => priority(a.capability) - priority(b.capability) || a.name.localeCompare(b.name, 'en'));
 }
 
-export function createPlan(id, batchSize, store) {
+export function createPlan(id, batchSize, store, localization = configuredLocalization()) {
+  const t=translator({localization});
   checkVersion();
   const extra = store ? ['--store', store] : [];
   const read = (...args) => JSON.parse(cli([...args, '--json', ...extra], args[0] === 'validate'));
@@ -282,7 +284,7 @@ export function createPlan(id, batchSize, store) {
     try {
       value = read(...args);
     } catch {
-      warn('CLI unavailable for ' + args.join(' ') + '. Review the original sources manually.');
+      warn(t('CLI unavailable for ') + args.join(' ') + t('. Review the original sources manually.'));
       return null;
     }
     if (value?.root?.path && realpathSync.native(value.root.path) !== specRoot)
@@ -291,23 +293,23 @@ export function createPlan(id, batchSize, store) {
   }
   const inventory = tryRead('list', '--specs');
   if (!Array.isArray(inventory?.specs) || inventory.warnings?.length)
-    warn('Check the CLI spec inventory against files on disk.');
+    warn(t('Check the CLI spec inventory against files on disk.'));
   const allListed = new Map((inventory?.specs || []).map(s => [s.id, s.requirementCount]));
-  if (allListed.size !== (inventory?.specs?.length || 0)) warn('The inventory contains duplicate capabilities.');
+  if (allListed.size !== (inventory?.specs?.length || 0)) warn(t('The inventory contains duplicate capabilities.'));
   const trackedSpecs=new Set((git(project,'ls-files','-z','--','openspec/specs') || '').split('\0').filter(Boolean));
   const listed=new Map([...allListed].filter(([id]) => trackedSpecs.has('openspec/specs/' + id + '/spec.md')));
-  const docs = collectDocuments(specRoot, listed, warn, trackedSpecs);
+  const docs = collectDocuments(specRoot, listed, warn, trackedSpecs, t);
   function changes(archived) {
     const list = tryRead('list', ...(archived ? ['--archived'] : []));
     if (!Array.isArray(list?.changes) || list.warnings?.length)
-      warn('Check the ' + (archived ? 'archived' : 'active') + ' change inventory.');
+      warn(t('Check the ') + (archived ? t('archived') : t('active')) + t(' change inventory.'));
     return (list?.changes || []).map(change => change.name).sort();
   }
   const activeChanges = changes(false), archivedChanges = changes(true);
   const validation = tryRead('validate', '--all', '--strict');
-  if (!Array.isArray(validation?.items)) warn('Cannot read CLI validation results.');
+  if (!Array.isArray(validation?.items)) warn(t('Cannot read CLI validation results.'));
   for (const item of validation?.items || [])
-    if (!item.valid) warn('Strict validation failed · ' + item.type + ' ' + item.id);
+    if (!item.valid) warn(t('Strict validation failed · ') + item.type + ' ' + item.id);
 
   const batches = [];
   let requirements = 0, scenarios = 0, sequence = 0;
@@ -320,41 +322,41 @@ export function createPlan(id, batchSize, store) {
       entries.push({id:'E' + String(++sequence).padStart(5, '0'), ...entry});
     }
     function manual(reason, line) {
-      add({type:'document', requirement:'Manual source review', scenario:reason, line, manual:true});
+      add({type:'document', requirement:t('Manual source review'), scenario:reason, line, manual:true});
     }
     let lines;
     if (doc.regular) {
       try { lines = sourceLines(join(specRoot, path)); }
-      catch { note('Unreadable file or invalid UTF-8.'); }
+      catch { note(t('Unreadable file or invalid UTF-8.')); }
     }
     if (!lines) {
-      manual('Missing, linked or unreadable document');
+      manual(t('Missing, linked or unreadable document'));
     } else {
-      const parsed = scan(lines, note);
+      const parsed = scan(lines, note, t);
       const reqs = parsed.requirements;
       if (canonical) {
         const shown = capability.startsWith('-') ? null : tryRead('show', capability, '--type', 'spec', '--no-interactive');
         if (shown?.id !== capability || listed.get(capability) !== reqs.length ||
             !equivalentOutline(reqs, shown?.requirements)) {
-          note('CLI and physical headings disagree. Check the entire document.');
-          manual('Reconcile the CLI inventory with the original Markdown', 1);
+          note(t('CLI and physical headings disagree. Check the entire document.'));
+          manual(t('Reconcile the CLI inventory with the original Markdown'), 1);
         }
       }
       for (const {reason, line} of parsed.issues) manual(reason, line);
-      if (!reqs.length && !entries.length) manual('Classify this document and locate any obligations', 1);
-      if (!reqs.length) note('No readable requirements detected.');
+      if (!reqs.length && !entries.length) manual(t('Classify this document and locate any obligations'), 1);
+      if (!reqs.length) note(t('No readable requirements detected.'));
       const names = new Set();
       for (const req of reqs) {
         requirements++;
-        if (names.has(req.name)) note('Duplicate requirement at line ' + req.line);
+        if (names.has(req.name)) note(t('Duplicate requirement at line ') + req.line);
         names.add(req.name);
-        if (!req.scenarios.length) note('No scenarios for requirement at line ' + req.line);
+        if (!req.scenarios.length) note(t('No scenarios for requirement at line ') + req.line);
         const common = {requirement:req.name, requirementLine:req.line, requirementEnd:req.end};
         const scenarioIds = [];
         const seen = new Set();
         for (const scenario of req.scenarios) {
           scenarios++;
-          if (seen.has(scenario.name)) note('Duplicate scenario at line ' + scenario.line);
+          if (seen.has(scenario.name)) note(t('Duplicate scenario at line ') + scenario.line);
           seen.add(scenario.name);
           add({...common, type:'scenario', scenario:scenario.name, line:scenario.line,
             end:scenario.end, manual:scenario.manual || !canonical, empty:scenario.empty,
@@ -362,7 +364,7 @@ export function createPlan(id, batchSize, store) {
           scenarioIds.push(entries.at(-1).id);
         }
         // Children must be reviewed first even if a requirement spans batches.
-        add({...common, type:'requirement', scenario:'Full requirement', line:req.line,
+        add({...common, type:'requirement', scenario:t('Full requirement'), line:req.line,
           manual:req.manual || !canonical, empty:req.empty, scenarioCount:req.scenarios.length,
           scenarioIds, effectLines:effectLines(lines, req, false)});
       }
@@ -372,9 +374,9 @@ export function createPlan(id, batchSize, store) {
         unreadable:!lines, entries:entries.slice(i, i + batchSize)});
     }
   }
-  batches.push({id:'final-review', capability:'Cross-capability review', entries:[]});
+  batches.push({id:'final-review', capability:t('Cross-capability review'), entries:[]});
   const plan = {
-    format:1, skillVersion, id, runToken:randomUUID(), createdAt:new Date().toISOString(), version:'2.3.0', project, specRoot,
+    format:1, skillVersion, outputLanguage:localization.language, localization, id, runToken:randomUUID(), createdAt:new Date().toISOString(), version:'2.3.0', project, specRoot,
     store, batchSize, baseline:initial, activeChanges, archivedChanges, warnings:[...warnings],
     capabilities:docs.filter(doc => doc.canonical).length, documents:docs.length, requirements, scenarios, batches
   };

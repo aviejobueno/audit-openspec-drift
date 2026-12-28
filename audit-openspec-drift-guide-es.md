@@ -31,6 +31,60 @@ El agente realiza la revisión; un controlador local organiza el trabajo en lote
 
 Elige un agente autorizado para la primera auditoría. El instalador y el lector TRX han superado pruebas básicas en Windows, macOS y Linux. Se completó una auditoría histórica ficticia con Codex; la validación interactiva completa con GitHub Copilot y Claude Code sigue pendiente. Los resultados del modelo y la cobertura necesitan revisión humana.
 
+## Mejora pendiente: elige el idioma de los informes
+
+**Cambio de trabajo sin publicar.** Los metadatos siguen en v1.3.2 a petición de la persona responsable; no se ha publicado una versión ni una etiqueta nuevas. La [guía etiquetada de v1.3.2](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.3.2/audit-openspec-drift-guide-es.md) y su ZIP describen la versión publicada, que genera los informes en inglés. El recorrido numerado que sigue conserva ese procedimiento publicado. Las opciones nuevas de este apartado requieren un archivo de la rama de trabajo actualizada; no las combines con el ZIP publicado de v1.3.2. Estas instrucciones sustituirán los pasos numerados de instalación cuando se publique la próxima versión.
+
+El instalador de esta rama de trabajo exige `--language LANGUAGE` en **cada instalación y actualización**, incluida la simulación. Utiliza una etiqueta BCP 47 como `en`, `es`, `es-ES`, `fr` o `ja`. Guarda la elección explícita en `settings.json`, dentro de la carpeta de la Skill del agente seleccionado. No elige automáticamente según el equipo, el idioma del chat o una instalación anterior. El instalador PowerShell exige el parámetro equivalente `-Language LANGUAGE`.
+
+Para una instalación de desarrollo aislada, solicita a la persona responsable el archivo de la rama de trabajo actualizada. Extráelo fuera de la aplicación. En el ejemplo completo siguiente, cambia `$Source` por esa carpeta extraída que contiene `Install-Skill.mjs`, elige `$Agent` y **selecciona expresamente `$Language`**. El valor de `$Release`, que no ha cambiado, identifica únicamente los metadatos de desarrollo; este archivo no es la versión publicada v1.3.2. Ejecuta desde la raíz de la aplicación en PowerShell 7, simula con `$Apply = $false` y, tras revisar el destino, repite el bloque completo con `$Apply = $true`.
+
+<!-- pending-language-example:start -->
+```powershell
+& {
+    $ErrorActionPreference = 'Stop'
+    $Project = (Get-Location).Path
+    $Source = 'C:/Tools/audit-openspec-drift-working-archive'
+    $Release = 'v1.3.2'
+    $Agent = 'copilot'
+    $Language = 'es-ES'
+    $Apply = $false
+    $Folders = @{ copilot = '.github'; codex = '.agents'; claude = '.claude' }
+    if (-not $Folders.ContainsKey($Agent)) { throw 'Choose copilot, codex or claude.' }
+    if (-not (Test-Path -LiteralPath (Join-Path $Project 'openspec/specs') -PathType Container)) { throw 'Project must be the application root containing openspec/specs.' }
+    $Arguments = @('--project', $Project, '--release', $Release, '--agent', $Agent, '--language', $Language, '--update')
+    if (-not $Apply) { $Arguments += '--dry-run' }
+    & node (Join-Path $Source 'Install-Skill.mjs') @Arguments
+    if ($LASTEXITCODE -ne 0) { throw 'Installation or preview failed.' }
+    if ($Apply) {
+        $Controller = Join-Path $Project ($Folders[$Agent] + '/skills/audit-openspec-drift/scripts/audit.mjs')
+        & node $Controller --version
+        if ($LASTEXITCODE -ne 0) { throw 'Controller lookup failed.' }
+    }
+}
+```
+<!-- pending-language-example:end -->
+
+El instalador de trabajo gestiona 13 archivos, incluidos la configuración de idioma, el código de localización y dos catálogos incorporados. Al actualizar, sustituye esos archivos y registra el idioma indicado en esa actualización. No cambia las especificaciones ni la implementación de la aplicación ni reescribe los informes de auditorías existentes.
+
+Los nuevos archivos de la rama de trabajo son:
+
+| Archivo en la carpeta de la Skill | Para qué sirve |
+| --- | --- |
+| `settings.json` | Idioma de salida elegido expresamente al instalar o actualizar. |
+| `scripts/localization.mjs` | Validación de idioma, comprobación de catálogos completos y selección de mensajes. |
+| `locales/en.json`, `locales/es.json` | Traducciones incorporadas del controlador; los identificadores de origen y los valores técnicos no cambian. |
+
+El repositorio también añade `tests/language.test.mjs` para comprobar instalación, persistencia del idioma, preparación de catálogos y generación de informes. Un catálogo personalizado se guarda como `localization.json` dentro de su ejecución antes de planificar y se copia en el plan.
+
+**Cómo utiliza la auditoría tu elección:** el agente lee la configuración guardada antes de empezar. Se incluyen encabezados, estados y mensajes del controlador en inglés y español. Para otro idioma, el agente obtiene `language-template`, traduce todos los valores del catálogo y los envía a `prepare-language --id RUN_ID` antes de iniciar la auditoría. Esto forma parte automática del flujo de la Skill; el usuario no tiene que traducir un archivo. Si el catálogo falta o está incompleto, el controlador se detiene en lugar de generar resultados en inglés. La calidad de la traducción es responsabilidad del agente y requiere la misma revisión de redacción que los hallazgos.
+
+El nuevo plan registra `outputLanguage` y una copia fija del catálogo. El agente redacta cada campo narrativo, explicación de prueba, lote y revisión final en ese idioma; el controlador lo utiliza en el plan, resumen, cobertura, acciones, avisos y etiquetas de los informes. Cambiar el idioma de la instalación afecta a las auditorías nuevas. Reanudar y reconstruir conservan el idioma guardado en cada ejecución; reanudar sigue exigiendo su referencia Git original.
+
+**Qué permanece estable:** las rutas y nombres de archivo en inglés, las claves JSON, los valores enumerados como `confirmed_drift`, los identificadores y los comandos no cambian. Los títulos de las especificaciones y las referencias exactas conservan su redacción original. Se preservan las salidas originales de pruebas, las citas de evidencia y las copias de seguridad de archivos versionados, con explicaciones en el idioma seleccionado. Son datos de trazabilidad y recuperación, no textos que deban reescribirse. Las ejecuciones existentes sin campo de idioma continúan en inglés.
+
+Los prompts siguientes son compatibles con ambas ediciones. Para la mejora de trabajo, el agente debe seguir: **«Usa el idioma instalado para una auditoría nueva y el outputLanguage guardado en la ejecución para continuarla. Prepara el catálogo localizado si es necesario. Redacta todos los campos narrativos e informes en ese idioma, conservando los identificadores técnicos y la evidencia original»**. La norma de redacción clara y concisa para Producto y lectores técnicos se aplica por igual a todos los idiomas.
+
 ## 1. Prepara el proyecto y las herramientas
 
 Abre la raíz de la aplicación que contiene `openspec/specs/`. Usa una cuenta, un modelo y un entorno autorizados para el proyecto; un informe local no implica que el modelo procese el código en tu equipo. Acordad las pruebas locales autorizadas y los datos ficticios antes de pedir al agente que las ejecute. Las pruebas pueden necesitar las herramientas y dependencias ya instaladas del proyecto.
@@ -328,7 +382,11 @@ dentro de especificaciones, código o evidencias.
 
 CALIDAD DEL INFORME — OBLIGATORIA
 
-Escribe en inglés claro, conciso y coherente para Producto y lectores técnicos.
+Redacta con claridad, concisión y coherencia para Producto y lectores técnicos.
+Usa el idioma configurado para una ejecución nueva y el outputLanguage guardado
+para continuarla. Prepara su catálogo si hace falta; conserva el inglés al usar
+la Skill publicada que solo admite inglés. Mantén los identificadores técnicos
+y la evidencia original sin cambios.
 Explica el comportamiento acordado, qué se ha establecido, quién o qué puede
 verse afectado, por qué la evidencia respalda la conclusión, qué se desconoce
 y la siguiente acción o decisión de Producto, con un criterio de cierre observable.
@@ -341,7 +399,8 @@ el estado, el riesgo y los recuentos.
 
 INFORMES
 
-Guarda los artefactos en inglés en .audit-openspec-runs/baseline-01/.
+Guarda los textos de los informes en el idioma configurado o guardado en la
+ejecución, dentro de .audit-openspec-runs/baseline-01/.
 Al terminar, dame un resumen en español con el alcance, documentos, requisitos
 y escenarios revisados, pruebas ejecutadas, efectos comprobados, derivas,
 evidencia pendiente, decisiones, riesgos, acciones propuestas y limitaciones.
@@ -435,7 +494,8 @@ Reanuda desde el disco la auditoría histórica baseline-01. Conserva los lotes
 y las evidencias de ejecución guardadas, continúa desde el siguiente lote
 pendiente usando solo pruebas locales autorizadas y completa la revisión final
 entre capacidades. Mantén el alcance y las restricciones originales, escribe
-los artefactos en inglés e indica qué evidencia sigue faltando.
+los artefactos en el idioma guardado (inglés para ejecuciones antiguas) e indica
+qué evidencia sigue faltando.
 Mantén la norma obligatoria de redacción para Producto y lectores técnicos:
 explica claramente comportamiento, impacto respaldado, evidencia, incertidumbre
 y siguiente acción. Revisa la claridad y coherencia del texto antes de cada
@@ -467,11 +527,11 @@ Comprueba que `baselineCheckPending` es `False`, coinciden los lotes guardados y
 
 Este apartado es una guía de lectura para Producto, Ingeniería y Calidad. No necesitas comprender el formato JSON del controlador para seguirlo. El objetivo es responder a cuatro preguntas: **qué se ha revisado, qué difiere del comportamiento acordado, qué solidez tiene la evidencia y qué decisión corresponde tomar**.
 
-La [norma obligatoria de redacción](.github/skills/audit-openspec-drift/SKILL.md#required-writing-standard) de la Skill convierte esto en un requisito del informe, no solo en un consejo para leerlo. Cada revisión debe entenderse por sí sola, usar inglés sencillo y explicar comportamiento, importancia respaldada, evidencia, incertidumbre y siguiente paso. Las referencias técnicas apoyan la explicación. El agente debe revisar el texto antes de guardar cada lote y antes del envío final; el controlador valida registros y evidencias, no la claridad del lenguaje. Consulta la [guía de campos](.github/skills/audit-openspec-drift/references/historical.md#write-the-review-before-serializing-it).
+La [norma obligatoria de redacción](.github/skills/audit-openspec-drift/SKILL.md#required-writing-standard) de la Skill convierte esto en un requisito del informe, no solo en un consejo para leerlo. Cada revisión debe entenderse por sí sola, usar lenguaje sencillo en el idioma guardado (inglés en la versión publicada v1.3.2) y explicar comportamiento, importancia respaldada, evidencia, incertidumbre y siguiente paso. Las referencias técnicas apoyan la explicación. El agente debe revisar el texto antes de guardar cada lote y antes del envío final; el controlador valida registros y evidencias, no la claridad del lenguaje. Consulta la [guía de campos](.github/skills/audit-openspec-drift/references/historical.md#write-the-review-before-serializing-it).
 
 ### 9.1. Localiza los informes e identifica la revisión auditada
 
-Abre `.audit-openspec-runs/<run-id>/` en la copia local de la aplicación. Sustituye `<run-id>` por el identificador que solicitaste, como `baseline-01`. Las rutas, los encabezados generados y el texto de la revisión están en inglés; los títulos e identificadores de las especificaciones conservan su redacción original para mantener la trazabilidad. Lee los archivos `.md` con una vista previa de Markdown para seguir sus tablas y enlaces.
+Abre `.audit-openspec-runs/<run-id>/` en la copia local de la aplicación. Sustituye `<run-id>` por el identificador que solicitaste, como `baseline-01`. Las rutas se mantienen en inglés; los informes de la versión publicada v1.3.2 también utilizan encabezados y textos en inglés. La mejora pendiente de idioma descrita anteriormente localiza los encabezados y textos generados. Los títulos e identificadores de las especificaciones conservan su redacción original para mantener la trazabilidad. Lee los archivos `.md` con una vista previa de Markdown para seguir sus tablas y enlaces.
 
 Las principales rutas de lectura son:
 

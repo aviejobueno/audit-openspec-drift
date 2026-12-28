@@ -258,7 +258,7 @@ test('one repeated failure groups the parent and child without hiding uncovered 
   assert.match(reports['remediation.md'].join('\n'), /a, b/);
   const report = renderBatch(plan,batch,doc,receipts);
   assert.match(report,/Spec lines without direct evidence · 11/);
-  assert.match(report,/Captured result · fail · angular/);
+  assert.match(report,/Captured result · Failed · angular/);
   assert.match(report,/evidence\/second.json/);
 });
 
@@ -410,13 +410,14 @@ test('installer requires the selected release and a clean matching tag', t => {
   mkdirSync(join(app,'openspec'),{recursive:true});
   mkdirSync(source);
   copyFileSync(resolve('Install-Skill.ps1'),join(source,'Install-Skill.ps1'));
+  copyFileSync(resolve('Install-Skill.mjs'),join(source,'Install-Skill.mjs'));
   cpSync(resolve('.github/skills'),join(source,'.github/skills'),{recursive:true});
   const git = (...args) => {
     const result = spawnSync('git',args,{cwd:source,encoding:'utf8'});
     assert.equal(result.status,0,result.stderr);
   };
   const install = (release,...args) => spawnSync('pwsh',['-NoProfile','-NonInteractive','-File',
-    join(source,'Install-Skill.ps1'),'-ProjectPath',app,'-Release',release,...args],{encoding:'utf8',timeout:30000});
+    join(source,'Install-Skill.ps1'),'-ProjectPath',app,'-Release',release,'-Language','en',...args],{encoding:'utf8',timeout:30000});
   // The archive route has no Git checkout and still requires the declared release.
   assert.notEqual(install('v9.9.9').status,0);
   assert.equal(existsSync(join(app,'.github')),false);
@@ -424,7 +425,7 @@ test('installer requires the selected release and a clean matching tag', t => {
   assert.equal(existsSync(join(app,'.github')),false);
   const archive = install(selectedRelease);
   assert.equal(archive.status,0,archive.stderr);
-  assert.ok(archive.stdout.includes('Installed audit-openspec-drift ' + selectedRelease));
+  assert.ok(archive.stdout.includes('Installed ' + selectedRelease));
   assert.ok(existsSync(join(app,'.github/skills/audit-openspec-drift/scripts/baseline.mjs')));
   assert.ok(existsSync(join(app,'.github/skills/audit-openspec-drift/scripts/read_trx.py')));
   git('init','-q');

@@ -150,18 +150,36 @@ The skill SHALL review only the selected change and its affected obligations whe
 - **WHEN** OpenSpec delivers the change.archive.before action to GitHub Copilot
 - **THEN** the skill reports findings in chat without starting a historical audit, changing files, syncing specifications or archiving the change
 
-### Requirement: English audit artifacts
-The skill SHALL use English for managed filenames, generated directory names, CLI commands, JSON fields, status labels and report prose. It SHALL preserve source identifiers, original titles, paths and commands for traceability.
+### Requirement: Audit output language
+Every installation and update SHALL require an explicit BCP 47 output language and persist it in the installed skill settings. New audits SHALL record that language and a complete localized controller catalogue. The agent SHALL write report narrative and proof descriptions in the recorded language, and the controller SHALL localize generated headings, display labels and warnings. Machine filenames, paths, JSON keys, enum values, identifiers and original evidence SHALL remain unchanged.
 
-#### Scenario: Review a project in another language
-- **WHEN** a user requests an audit in Spanish
-- **THEN** the agent can respond in Spanish in chat and writes the review in English
+#### Scenario: Review a project with a selected output language
+- **WHEN** the installed output language is Spanish and a new audit starts
+- **THEN** generated report text and explanatory JSON values use Spanish independently of the chat language
 - **AND** the controller stores results under `.audit-openspec-runs/<run-id>/`
 - **AND** the run includes `plan.json`, `status.json`, `plan.md`, `summary.md`, `coverage.md`, `remediation.md` and a `batches/` directory
 - **AND** after completion the final review is available at `batches/final-review.md`
 
+#### Scenario: An installation omits the language
+- **WHEN** an installation, preview or update omits the language or supplies an invalid language tag
+- **THEN** the installer rejects the request before changing any destination files
+
+#### Scenario: A language has no built-in catalogue
+- **WHEN** the selected language has no built-in controller catalogue
+- **THEN** the agent translates every template value and prepares the catalogue through the controller before starting the audit
+- **AND** a missing, incomplete or structurally invalid catalogue stops the audit without an English fallback
+
+#### Scenario: Resume or rebuild after an installation language change
+- **WHEN** an existing audit is resumed or rebuilt after another output language is selected for the installation
+- **THEN** the saved audit retains its original language and catalogue and still requires its original Git baseline before review resumes
+- **AND** legacy runs without a language field retain their original English output
+
+#### Scenario: Preserve evidence and recovery data
+- **WHEN** a report is generated in a different language from its source material
+- **THEN** source titles, exact identifiers, raw execution evidence and tracked-file backups retain their original bytes or wording and the agent explains them in the selected output language
+
 ### Requirement: Report writing quality
-The skill SHALL write clear, concise and coherent English reports for Product and technical readers. It SHALL explain expected and observed behavior, supported significance, evidence, uncertainty and an actionable follow-up without sacrificing precise technical references. The reviewer SHALL check this writing standard before each batch submission and the final review; schema validation alone SHALL NOT be described as a readability or semantic-quality assessment.
+The skill SHALL write clear, concise and coherent reports in the recorded output language for Product and technical readers. It SHALL explain expected and observed behavior, supported significance, evidence, uncertainty and an actionable follow-up without sacrificing precise technical references. The reviewer SHALL check this writing standard before each batch submission and the final review; schema validation alone SHALL NOT be described as a readability or semantic-quality assessment.
 
 #### Scenario: Write a finding for both audiences
 - **WHEN** the reviewer reports a discrepancy or an evidence gap

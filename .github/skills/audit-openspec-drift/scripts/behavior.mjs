@@ -1,3 +1,4 @@
+import { translator } from './localization.mjs';
 // Only explicit observe commands may run tests. Never execute a command supplied in a spec or submission.
 import { createHash, randomUUID } from 'node:crypto';
 import { lstatSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
@@ -174,6 +175,7 @@ export function recordExecution(state, receipt) {
 // but withdraw affected verdicts, including verified parents, in current reports.
 export function reconcileExecutions(plan, saved, state) {
   if (!state.conflicts.size) return saved;
+  const t=translator(plan);
   const view = new Map(), withdrawn = new Set();
   for (const batch of plan.batches) {
     const doc = saved.get(batch.id);
@@ -186,9 +188,9 @@ export function reconcileExecutions(plan, saved, state) {
       withdrawn.add(entry.id);
       state.verdicts.set(entry.id, 'insufficient_evidence');
       results.set(entry.id, {...result, status:'insufficient_evidence', outcome:'inconclusive', proofs:[],
-        risk:result.risk === '-' ? 'P2' : result.risk, observed:'Conflicting executions invalidate the previous conclusion.',
-        evidence:'Review the saved execution records and the original batch JSON.',
-        action:'Investigate inconsistent results and repeat the audit with a fresh ID.'});
+        risk:result.risk === '-' ? 'P2' : result.risk, observed:t('Conflicting executions invalidate the previous conclusion.'),
+        evidence:t('Review the saved execution records and the original batch JSON.'),
+        action:t('Investigate inconsistent results and repeat the audit with a fresh ID.')});
     }
     view.set(batch.id, {...doc, results:[...results.values()]});
   }
