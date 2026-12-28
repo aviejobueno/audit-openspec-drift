@@ -143,5 +143,13 @@
   "m144": "Decision required",
   "m145": "document",
   "m146": "scenario",
-  "m147": "requirement"
+  "m147": "requirement",
+  "m148": "Spec review",
+  "m149": "# Spec audit · ",
+  "m150": "Spec · ",
+  "m151": "Change review",
+  "m152": "# Change audit · ",
+  "m153": "Change · ",
+  "m154": "Untracked change document excluded from the committed review · ",
+  "m155": "This review compares the selected change intent with the implementation and available evidence. A proposal or delta is not automatically an approved current specification or an applied product change. Read the recorded decisions, evidence gaps and proposed actions."
 }

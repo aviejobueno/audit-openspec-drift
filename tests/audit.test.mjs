@@ -411,6 +411,8 @@ test('installer requires the selected release and a clean matching tag', t => {
   mkdirSync(source);
   copyFileSync(resolve('Install-Skill.ps1'),join(source,'Install-Skill.ps1'));
   copyFileSync(resolve('Install-Skill.mjs'),join(source,'Install-Skill.mjs'));
+  mkdirSync(join(source,'.github/prompts'),{recursive:true});
+  copyFileSync(resolve('.github/prompts/audit-openspec-drift.prompt.md'),join(source,'.github/prompts/audit-openspec-drift.prompt.md'));
   cpSync(resolve('.github/skills'),join(source,'.github/skills'),{recursive:true});
   const git = (...args) => {
     const result = spawnSync('git',args,{cwd:source,encoding:'utf8'});

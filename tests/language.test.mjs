@@ -13,12 +13,14 @@ function fixture(t,language='es-ES',agent='copilot') {
   mkdirSync(join(source,'.github/skills'),{recursive:true});
   cpSync(resolve(skill),join(source,skill),{recursive:true});
   copyFileSync(resolve('Install-Skill.mjs'),join(source,'Install-Skill.mjs'));
+  mkdirSync(join(source,'.github/prompts'),{recursive:true});
+  copyFileSync(resolve('.github/prompts/audit-openspec-drift.prompt.md'),join(source,'.github/prompts/audit-openspec-drift.prompt.md'));
   mkdirSync(join(project,'openspec/specs/access'),{recursive:true});
   const spec='# Access\n\n## Purpose\n\nDescribe access.\n\n## Requirements\n\n### Requirement: Access\nThe system SHALL allow access.\n\n#### Scenario: Access\n- **WHEN** a request arrives\n- **THEN** access is allowed\n';
   writeFileSync(join(project,'openspec/specs/access/spec.md'),spec);
   const version=readFileSync(join(source,skill,'SKILL.md'),'utf8').match(/^  version: "([0-9.]+)"/m)[1];
   const folder={copilot:'.github',codex:'.agents',claude:'.claude'}[agent];
-  const destination=join(project,folder,'skills/audit-openspec-drift');
+  const destination=join(project,folder,agent==='codex'?'audit-openspec-drift':'skills/audit-openspec-drift');
   const install=(locale=language,extra=[])=>spawnSync(process.execPath,[join(source,'Install-Skill.mjs'),'--project',project,'--release','v'+version,'--agent',agent,...(locale===null?[]:['--language',locale]),...extra],{encoding:'utf8'});
   const git=(...args)=>{const r=spawnSync('git',args,{cwd:project,encoding:'utf8'});assert.equal(r.status,0,r.stderr);return r.stdout.trim()};
   const initialize=()=>{git('init','-q');git('add','.');git('-c','user.name=Language Test','-c','user.email=language-test@example.invalid','commit','-qm','Baseline')};
@@ -117,8 +119,8 @@ test('catalogue validation rejects incomplete data, changed languages, markup an
 
 test('another agent resumes using the run language rather than its own installation setting',t=>{
   const f=fixture(t);assert.equal(f.install().status,0);
-  const other=join(f.project,'.agents/skills/audit-openspec-drift');
-  mkdirSync(join(f.project,'.agents/skills'),{recursive:true});
+  const other=join(f.project,'.agents/audit-openspec-drift');
+  mkdirSync(join(f.project,'.agents'),{recursive:true});
   cpSync(f.destination,other,{recursive:true});
   writeFileSync(join(other,'settings.json'),JSON.stringify({schemaVersion:1,outputLanguage:'en'}));
   f.initialize();

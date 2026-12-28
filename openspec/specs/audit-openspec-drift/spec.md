@@ -7,7 +7,7 @@ Define how the repository skill reviews OpenSpec requirements against the implem
 ## Requirements
 
 ### Requirement: Project installation
-The installer SHALL copy the skill entry point, references and controller scripts to the target project's GitHub Copilot skill directory while preserving the target's OpenSpec artifacts.
+The installer SHALL copy the audit core, references, controller scripts and audit-openspec-drift.prompt.md to the selected agent's project locations while preserving the target's OpenSpec artifacts. Copilot and Claude cores SHALL declare user-invocable: false; the Codex core SHALL reside outside discovered skill folders. Claude SHALL receive a distinct command launcher for the installed prompt.
 
 #### Scenario: Install in an existing OpenSpec project
 - **WHEN** a developer installs the skill in a project with an openspec directory
@@ -26,6 +26,46 @@ The installer SHALL copy the skill entry point, references and controller script
 - **WHEN** Git cannot execute a source-checkout verification command
 - **THEN** the installer reports the failed check, command, process error or exit code and original Git diagnostic before copying any files
 - **AND** an official tagged source ZIP remains an installation route checked against the requested skill version without invoking Git
+
+### Requirement: Prompt entry point
+The installed audit-openspec-drift.prompt.md SHALL be the user entry point and SHALL establish an unambiguous scope before project inspection or output writes. It SHALL preserve the supplied behavioral-verification, Git protection and report-quality instructions while using the configured output language. Guides SHALL explain invocation and parameters instead of duplicating its full text.
+
+#### Scenario: No scope is supplied
+- **WHEN** the prompt is invoked without a scope or with incomplete or ambiguous arguments
+- **THEN** the agent asks for clarification before using project tools or creating reports
+
+#### Scenario: Install for each agent
+- **WHEN** the installer selects Copilot, Codex or Claude
+- **THEN** the installed prompt references the actual installed core location
+- **AND** the Claude command has a distinct name to avoid shadowing by the hidden core
+
+#### Scenario: Update a legacy Codex installation
+- **WHEN** an update finds only the old discovered project skill directory
+- **THEN** it previews or moves that directory to the non-discovered core location without deleting custom files
+- **AND** conflicting old and new directories stop the update without merging them
+
+### Requirement: Saved bounded audits
+A selected Spec or change audit SHALL use the same behavioral-evidence and tracked-file protection rules as a historical audit, limit planned entries to the selected tracked Markdown, and persist localized Markdown under a target-named folder within .audit-openspec-runs. It SHALL retain independent run IDs and preserve previous results.
+
+#### Scenario: Audit one Spec
+- **WHEN** the prompt selects a capability or Markdown Spec path
+- **THEN** the controller plans every detected requirement and scenario only in that Spec
+- **AND** saves report.md, summary.md, coverage.md, remediation.md, plan.md and batch reports under .audit-openspec-runs/specs/<spec>/<run-id>/
+
+#### Scenario: Audit one change
+- **WHEN** the prompt selects an OpenSpec change directory
+- **THEN** the controller plans its tracked Markdown documents, including available proposal, design, tasks and delta specs
+- **AND** saves the same report set under .audit-openspec-runs/changes/<change>/<run-id>/ without applying, syncing or archiving the change
+- **AND** missing artifacts and delta semantics remain explicit rather than being treated as current approved specifications
+
+#### Scenario: Continue or inspect a bounded run
+- **WHEN** a scoped run is resumed or inspected
+- **THEN** its exact target selector, run ID and saved output language are retained
+- **AND** status is read-only and does not create, resume or regenerate reports
+
+#### Scenario: Reject scope escapes
+- **WHEN** a target is untracked, missing, outside its allowed root, or combines Spec and change selectors
+- **THEN** the controller refuses to create report contents for that request
 
 ### Requirement: Historical inventory
 The controller SHALL inventory current capabilities in OpenSpec 2.3.0, identify active changes and archived context separately, and plan review batches by capability.
@@ -197,19 +237,19 @@ The skill SHALL write clear, concise and coherent reports in the recorded output
 - **AND** source text remains escaped so paragraph formatting does not introduce executable markup or unintended links
 
 ### Requirement: Skill release identity
-The skill SHALL identify its current release as v1.3.2 using metadata.version in SKILL.md. The installer, controller, audit plan and reports SHALL expose that release independently of the OpenSpec CLI version and audit run ID.
+The skill SHALL identify its current release as v1.4.0 using metadata.version in SKILL.md. The installer, controller, audit plan and reports SHALL expose that release independently of the OpenSpec CLI version and audit run ID.
 
 #### Scenario: Identify the installed release
 - **WHEN** a developer runs the controller with --version
-- **THEN** it prints audit-openspec-drift v1.3.2 without creating audit files
+- **THEN** it prints audit-openspec-drift v1.4.0 without creating audit files
 
 #### Scenario: Record the first audit
 - **WHEN** the developer starts the first historical audit with baseline-01
-- **THEN** the plan and reports record skillVersion as 1.3.2
+- **THEN** the plan and reports record skillVersion as 1.4.0
 - **AND** the plan schema starts at format 1
 
 #### Scenario: Install a selected release
-- **WHEN** a developer requests installation with -Release v1.3.2
-- **THEN** the installer verifies that the source metadata identifies version 1.3.2 before writing files
-- **AND** a Git source checkout must match the v1.3.2 tag with unchanged managed source files
+- **WHEN** a developer requests installation with -Release v1.4.0
+- **THEN** the installer verifies that the source metadata identifies version 1.4.0 before writing files
+- **AND** a Git source checkout must match the v1.4.0 tag with unchanged managed source files
 - **AND** a mismatch stops installation

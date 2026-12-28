@@ -143,5 +143,13 @@
   "m144": "Decisión necesaria",
   "m145": "documento",
   "m146": "escenario",
-  "m147": "requisito"
+  "m147": "requisito",
+  "m148": "Revisión de la especificación",
+  "m149": "# Auditoría de la especificación · ",
+  "m150": "Especificación · ",
+  "m151": "Revisión del cambio",
+  "m152": "# Auditoría del cambio · ",
+  "m153": "Cambio · ",
+  "m154": "Documento del cambio no versionado excluido de la revisión del commit · ",
+  "m155": "Esta revisión compara la intención del cambio seleccionado con la implementación y la evidencia disponible. Una propuesta o un delta no constituyen automáticamente una especificación vigente aprobada ni un cambio aplicado al producto. Consulta las decisiones registradas, las carencias de evidencia y las acciones propuestas."
 }

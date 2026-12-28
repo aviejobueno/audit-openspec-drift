@@ -20,6 +20,8 @@ test('installer selects each agent path, checks release and protects existing in
   mkdirSync(join(project,'openspec'),{recursive:true});
   cpSync(resolve('.github/skills/audit-openspec-drift'),join(source,'.github/skills/audit-openspec-drift'),{recursive:true});
   copyFileSync(resolve('Install-Skill.mjs'),join(source,'Install-Skill.mjs'));
+  mkdirSync(join(source,'.github/prompts'),{recursive:true});
+  copyFileSync(resolve('.github/prompts/audit-openspec-drift.prompt.md'),join(source,'.github/prompts/audit-openspec-drift.prompt.md'));
   const version=readFileSync(join(source,'.github/skills/audit-openspec-drift/SKILL.md'),'utf8').match(/^  version: "([0-9.]+)"/m)[1];
   const run=(agent,release='v'+version,...extra)=>spawnSync(process.execPath,[join(source,'Install-Skill.mjs'),'--project',project,'--release',release,'--agent',agent,'--language','en',...extra],{encoding:'utf8'});
   assert.notEqual(run('copilot','v9.9.9').status,0);
@@ -28,9 +30,9 @@ test('installer selects each agent path, checks release and protects existing in
     assert.equal(run(agent,'v'+version,'--dry-run').status,0);
     assert.equal(existsSync(join(project,folder)),false);
     const result=run(agent); assert.equal(result.status,0,result.stderr);
-    assert.ok(existsSync(join(project,folder,'skills/audit-openspec-drift/SKILL.md')));
-    assert.ok(existsSync(join(project,folder,'skills/audit-openspec-drift/scripts/read_trx.py')));
-    assert.ok(existsSync(join(project,folder,'skills/audit-openspec-drift/scripts/baseline.mjs')));
+    assert.ok(existsSync(join(project,folder,agent==='codex'?'audit-openspec-drift/SKILL.md':'skills/audit-openspec-drift/SKILL.md')));
+    assert.ok(existsSync(join(project,folder,agent==='codex'?'audit-openspec-drift/scripts/read_trx.py':'skills/audit-openspec-drift/scripts/read_trx.py')));
+    assert.ok(existsSync(join(project,folder,agent==='codex'?'audit-openspec-drift/scripts/baseline.mjs':'skills/audit-openspec-drift/scripts/baseline.mjs')));
     assert.notEqual(run(agent).status,0);
     assert.equal(run(agent,'v'+version,'--update').status,0);
   }
@@ -60,13 +62,15 @@ test('guide installation runs in fresh PowerShell sessions for all three agents'
   mkdirSync(join(source,'.github','skills'),{recursive:true});
   cpSync(resolve('.github/skills/audit-openspec-drift'),join(source,'.github/skills/audit-openspec-drift'),{recursive:true});
   copyFileSync(resolve('Install-Skill.mjs'),join(source,'Install-Skill.mjs'));
+  mkdirSync(join(source,'.github/prompts'),{recursive:true});
+  copyFileSync(resolve('.github/prompts/audit-openspec-drift.prompt.md'),join(source,'.github/prompts/audit-openspec-drift.prompt.md'));
   const version=readFileSync(join(source,'.github/skills/audit-openspec-drift/SKILL.md'),'utf8').match(/^  version: "([0-9.]+)"/m)[1];
   gitAt(source,'init','-q');
   gitAt(source,'add','.');
   gitAt(source,'-c','user.name=Installer Test','-c','user.email=installer-test@example.invalid','commit','-qm','Release files');
   gitAt(source,'-c','user.name=Installer Test','-c','user.email=installer-test@example.invalid','tag','-a','v'+version,'-m','Release fixture');
   const guide=readFileSync('audit-openspec-drift-guide-en.md','utf8');
-  const section=guide.slice(guide.indexOf('<!-- pending-language-example:start -->'),guide.indexOf('<!-- pending-language-example:end -->'));
+  const section=guide.slice(guide.indexOf('## 3. '),guide.indexOf('## 4. '));
   const block=section.match(/```powershell\r?\n([\s\S]*?)\r?\n```/)[1];
   // Override only the documented user settings, not the commands being tested.
   const command=block
@@ -87,7 +91,7 @@ test('guide installation runs in fresh PowerShell sessions for all three agents'
       assert.equal(existsSync(join(project,folder)),apply);
       if (apply) {
         assert.ok(result.stdout.includes('audit-openspec-drift v'+version),result.stdout);
-        const controller=join(project,folder,'skills/audit-openspec-drift/scripts/audit.mjs');
+        const controller=join(project,folder,agent==='codex'?'audit-openspec-drift/scripts/audit.mjs':'skills/audit-openspec-drift/scripts/audit.mjs');
         assert.equal(readFileSync(controller,'utf8'),readFileSync(join(source,'.github/skills/audit-openspec-drift/scripts/audit.mjs'),'utf8'));
       }
     }
@@ -111,6 +115,8 @@ test('Git checkout failures retain the failing command and diagnostic without ch
   mkdirSync(join(project,'openspec/specs'),{recursive:true});
   cpSync(resolve('.github/skills/audit-openspec-drift'),join(source,'.github/skills/audit-openspec-drift'),{recursive:true});
   copyFileSync(resolve('Install-Skill.mjs'),join(source,'Install-Skill.mjs'));
+  mkdirSync(join(source,'.github/prompts'),{recursive:true});
+  copyFileSync(resolve('.github/prompts/audit-openspec-drift.prompt.md'),join(source,'.github/prompts/audit-openspec-drift.prompt.md'));
   const version=readFileSync(join(source,'.github/skills/audit-openspec-drift/SKILL.md'),'utf8').match(/^  version: "([0-9.]+)"/m)[1];
   const run=(env=process.env)=>spawnSync(process.execPath,[join(source,'Install-Skill.mjs'),
     '--project',project,'--release','v'+version,'--agent','copilot','--language','en','--update'],{env,encoding:'utf8'});
@@ -145,6 +151,8 @@ test('guide downloads and extracts a tagged ZIP and installs it without invoking
   mkdirSync(join(snapshot,'.github/skills'),{recursive:true});
   cpSync(resolve('.github/skills/audit-openspec-drift'),join(snapshot,'.github/skills/audit-openspec-drift'),{recursive:true});
   copyFileSync(resolve('Install-Skill.mjs'),join(snapshot,'Install-Skill.mjs'));
+  mkdirSync(join(snapshot,'.github/prompts'),{recursive:true});
+  copyFileSync(resolve('.github/prompts/audit-openspec-drift.prompt.md'),join(snapshot,'.github/prompts/audit-openspec-drift.prompt.md'));
   const version=readFileSync(join(snapshot,'.github/skills/audit-openspec-drift/SKILL.md'),'utf8').match(/^  version: "([0-9.]+)"/m)[1];
   gitAt(snapshot,'init','-q');
   gitAt(snapshot,'add','.');

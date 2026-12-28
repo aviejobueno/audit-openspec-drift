@@ -27,11 +27,11 @@ jobs:
         with:
           python-version: '3.12'
       - name: Test agent installation paths
-        run: node --test tests/multiplatform.test.mjs
+        run: node --test tests/multiplatform.test.mjs tests/prompt.test.mjs
       - name: Install OpenSpec 2.3.0
         run: npm install --global @fission-ai/openspec@2.3.0
       - name: Test tracked-file restoration
-        run: node --test tests/baseline.test.mjs
+        run: node --test tests/baseline.test.mjs tests/language.test.mjs tests/scoped.test.mjs
       - name: Test legacy PowerShell installer
         if: runner.os == 'Windows'
         run: node --test --test-name-pattern="installer requires" tests/audit.test.mjs

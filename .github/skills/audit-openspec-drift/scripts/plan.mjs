@@ -233,13 +233,14 @@ export function taskEntries(plan, batch) {
   });
 }
 
-function collectDocuments(specRoot, listed, warn, trackedSpecs, t) {
+function collectDocuments(specRoot, listed, warn, trackedSpecs, t, scope) {
   const root = join(specRoot, 'openspec', 'specs');
   if (existsSync(root) && !lstatSync(root).isDirectory())
     throw Error('The specs root must be a regular directory. Check links and the selected store.');
   const docs = [];
   const found = new Set();
   if (existsSync(root)) walk(root, (name, path, regular) => {
+    if (scope && scope.path!=='openspec/specs/'+name) return;
     if (!trackedSpecs.has('openspec/specs/' + name)) {
       if (/\.(?:md|markdown)$/i.test(name)) warn(t('Untracked specification excluded from the committed audit · ') + name);
       return;
@@ -254,6 +255,7 @@ function collectDocuments(specRoot, listed, warn, trackedSpecs, t) {
     docs.push({name, capability, canonical, regular});
   }, false);
   for (const capability of listed.keys()) {
+    if (scope && scope.path!=='openspec/specs/'+capability+'/spec.md') continue;
     if (found.has(capability)) continue;
     if (typeof capability !== 'string' || /[:\\]/.test(capability) ||
         capability.split('/').some(part => !part || part === '.' || part === '..'))
@@ -266,7 +268,22 @@ function collectDocuments(specRoot, listed, warn, trackedSpecs, t) {
   return docs.sort((a,b) => priority(a.capability) - priority(b.capability) || a.name.localeCompare(b.name, 'en'));
 }
 
-export function createPlan(id, batchSize, store, localization = configuredLocalization()) {
+function collectChangeDocuments(project,scope,warn,t) {
+  const tracked=new Set((git(project,'ls-files','-z','--',scope.path) || '').split('\0').filter(Boolean));
+  const docs=[];
+  walk(join(project,scope.path),(name,path,regular)=>{
+    const relative=scope.path+'/'+name;
+    if(!/\.(?:md|markdown)$/i.test(name))return;
+    if(!tracked.has(relative)){warn(t('Untracked change document excluded from the committed review · ')+relative);return;}
+    if(!regular)throw Error('Change documents must be regular files.');
+    const capability=name.startsWith('specs/') && name.endsWith('/spec.md')?name.slice(6,-8):scope.name+' / '+name;
+    docs.push({name,path:relative,capability,canonical:false,regular:true});
+  },false);
+  if(!docs.length)throw Error('No tracked Markdown documents found in the selected change.');
+  return docs.sort((a,b)=>a.path.localeCompare(b.path,'en'));
+}
+
+export function createPlan(id, batchSize, store, localization = configuredLocalization(), scope = null) {
   const t=translator({localization});
   checkVersion();
   const extra = store ? ['--store', store] : [];
@@ -298,7 +315,7 @@ export function createPlan(id, batchSize, store, localization = configuredLocali
   if (allListed.size !== (inventory?.specs?.length || 0)) warn(t('The inventory contains duplicate capabilities.'));
   const trackedSpecs=new Set((git(project,'ls-files','-z','--','openspec/specs') || '').split('\0').filter(Boolean));
   const listed=new Map([...allListed].filter(([id]) => trackedSpecs.has('openspec/specs/' + id + '/spec.md')));
-  const docs = collectDocuments(specRoot, listed, warn, trackedSpecs, t);
+  const docs = scope?.type==='change'?collectChangeDocuments(project,scope,warn,t):collectDocuments(specRoot, listed, warn, trackedSpecs, t, scope);
   function changes(archived) {
     const list = tryRead('list', ...(archived ? ['--archived'] : []));
     if (!Array.isArray(list?.changes) || list.warnings?.length)
@@ -309,14 +326,14 @@ export function createPlan(id, batchSize, store, localization = configuredLocali
   const validation = tryRead('validate', '--all', '--strict');
   if (!Array.isArray(validation?.items)) warn(t('Cannot read CLI validation results.'));
   for (const item of validation?.items || [])
-    if (!item.valid) warn(t('Strict validation failed · ') + item.type + ' ' + item.id);
+    if (!item.valid && (!scope || item.type==='config' || (scope.type==='spec' && item.type==='spec' && scope.path==='openspec/specs/'+item.id+'/spec.md') || (scope.type==='change' && item.type==='change' && scope.path.endsWith('/'+item.id)))) warn(t('Strict validation failed · ') + item.type + ' ' + item.id);
 
   const batches = [];
   let requirements = 0, scenarios = 0, sequence = 0;
   for (const doc of docs) {
     const {name, capability, canonical} = doc;
     const entries = [];
-    const path = 'openspec/specs/' + name;
+    const path = doc.path || 'openspec/specs/' + name;
     const note = text => warn(path + ' · ' + text);
     function add(entry) {
       entries.push({id:'E' + String(++sequence).padStart(5, '0'), ...entry});
@@ -374,9 +391,9 @@ export function createPlan(id, batchSize, store, localization = configuredLocali
         unreadable:!lines, entries:entries.slice(i, i + batchSize)});
     }
   }
-  batches.push({id:'final-review', capability:t('Cross-capability review'), entries:[]});
+  batches.push({id:'final-review', capability:t(scope?.type==='change'?'Change review':scope?'Spec review':'Cross-capability review'), entries:[]});
   const plan = {
-    format:1, skillVersion, outputLanguage:localization.language, localization, id, runToken:randomUUID(), createdAt:new Date().toISOString(), version:'2.3.0', project, specRoot,
+    format:1, skillVersion, scope:scope || {type:'historical'}, outputLanguage:localization.language, localization, id, runToken:randomUUID(), createdAt:new Date().toISOString(), version:'2.3.0', project, specRoot,
     store, batchSize, baseline:initial, activeChanges, archivedChanges, warnings:[...warnings],
     capabilities:docs.filter(doc => doc.canonical).length, documents:docs.length, requirements, scenarios, batches
   };

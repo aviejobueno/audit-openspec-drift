@@ -123,7 +123,7 @@ const row = (...cells) => '| ' + cells.join(' | ') + ' |';
 const link = (batch,t) => '[' + t('Batch') + ' ' + batch.id + '](batches/' + batch.id + '.md)';
 const metadata = plan => { const t=translator(plan); return t('Skill v') + plan.skillVersion + ' · OpenSpec ' + plan.version + ' · ' + plan.createdAt + t(' · Run ') + plan.runToken; };
 const revision = (source,t) => (source.head || t('no commit')) + t(' · Fingerprint ') + source.fingerprint.slice(0, 16);
-const context = plan => { const t=translator(plan); return [metadata(plan), '', t('Code · ') + revision(plan.baseline.code,t),
+const context = plan => { const t=translator(plan); return [metadata(plan), ...(plan.scope && plan.scope.type!=='historical'?['',t(plan.scope.type==='change'?'Change · ':'Spec · ')+md(plan.scope.path)]:[]), '', t('Code · ') + revision(plan.baseline.code,t),
   ...(plan.gitProtection ? ['', t('Branch · ') + md(plan.gitProtection.branch)] : []),
   ...(plan.baseline.specs ? ['', t('Specs · ') + revision(plan.baseline.specs,t)] : [])]; };
 
@@ -274,7 +274,7 @@ export function consolidate(plan, saved, receipts = new Map()) {
   }
   const warnings = [...plan.warnings, ...conflicts];
   const status = {
-    skillVersion:plan.skillVersion, outputLanguage:plan.outputLanguage || 'en',
+    skillVersion:plan.skillVersion, scope:plan.scope || {type:'historical'}, outputLanguage:plan.outputLanguage || 'en',
     totalDocuments: documents.size, reviewedDocuments: documents.size - pendingDocuments.size,
     totalRequirements: plan.requirements, reviewedRequirements, manualEntries, reviewedManual,
     totalEntries, tracedEntries, totalEffectLines, checkedEffectLines, behaviorCheckedEntries, testExecutions:receipts.size, confirmedDriftEntries, unresolvedEntries,
@@ -285,9 +285,9 @@ export function consolidate(plan, saved, receipts = new Map()) {
     actionCount: actions.length, criticalCount: actions.filter(action => action[0] === 'P0').length
   };
   const title = nextBatch ? t('In progress') : status.partialCoverage ? t('Batches complete with partial coverage') : t('Batches complete');
-  const summary = [t('# Historical audit · ') + md(plan.id), '',
+  const summary = [t(plan.scope?.type==='change'?'# Change audit · ':plan.scope?.type==='spec'?'# Spec audit · ':'# Historical audit · ') + (plan.scope && plan.scope.type!=='historical'?md(plan.scope.name)+' · ':'') + md(plan.id), '',
     '**' + title + '** · ' + saved.size + t(' of ') + plan.batches.length + t(' batches, including the final review.'),
-    '', t('This audit compares agreed product behavior with the reviewed implementation and test evidence. Completing the review does not prove that every behavior works; read the evidence gaps and proposed actions below.'),
+    '', t(plan.scope?.type==='change'?'This review compares the selected change intent with the implementation and available evidence. A proposal or delta is not automatically an approved current specification or an applied product change. Read the recorded decisions, evidence gaps and proposed actions.':'This audit compares agreed product behavior with the reviewed implementation and test evidence. Completing the review does not prove that every behavior works; read the evidence gaps and proposed actions below.'),
     '', ...context(plan), '', t('[Plan](plan.md) · [Coverage](coverage.md) · [Actions](remediation.md)'),
     '', t('## Scenario coverage'), '',
     t('Capabilities · ') + plan.capabilities + t(' | Requirements · ') + plan.requirements +
@@ -314,5 +314,5 @@ export function consolidate(plan, saved, receipts = new Map()) {
     const final = saved.get('final-review');
     summary.push('', t('## [Final review](batches/final-review.md)'), '', prose(final.review), '', prose(final.reverseReview));
   }
-  return {status, reports: {'summary.md': summary, 'plan.md': schedule, 'coverage.md': coverage, 'remediation.md': remediation}};
+  return {status, reports: {'summary.md': summary, ...(plan.scope && plan.scope.type!=='historical'?{'report.md':summary}:{}), 'plan.md': schedule, 'coverage.md': coverage, 'remediation.md': remediation}};
 }
