@@ -8,7 +8,16 @@ const files = ['SKILL.md','references/historical.md','references/multitenant.md'
 const paths = {copilot:'.github',codex:'.agents',claude:'.claude'};
 try {
  const args=process.argv.slice(2), options={};
- for(let i=0;i<args.length;i++) { const key=args[i]; if(!['--project','--release','--agent','--update','--dry-run'].includes(key) || Object.hasOwn(options,key)) throw Error('Invalid argument: '+key); options[key]=['--update','--dry-run'].includes(key)?true:args[++i]; }
+ for(let i=0;i<args.length;i++) {
+  const key=args[i];
+  if(!['--project','--release','--agent','--update','--dry-run'].includes(key) || Object.hasOwn(options,key)) throw Error('Invalid argument: '+key);
+  if(['--update','--dry-run'].includes(key)) { options[key]=true; continue; }
+  const value=args[i+1];
+  if(typeof value!=='string' || !value.trim() || value.startsWith('--'))
+   throw Error('Missing value for '+key+'. Set the project path, release and agent explicitly; see guide section 3.');
+  options[key]=value;
+  i++;
+ }
  if(!options['--project'] || !/^v\d+\.\d+\.\d+$/.test(options['--release']||'') || !paths[options['--agent']]) throw Error('Usage: node Install-Skill.mjs --project PATH --release vX.Y.Z --agent copilot|codex|claude [--update] [--dry-run]');
  const project=realpathSync(options['--project']);
  if(!lstatSync(join(project,'openspec')).isDirectory()) throw Error('The project must contain an openspec directory.');

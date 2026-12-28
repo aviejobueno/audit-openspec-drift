@@ -2,21 +2,22 @@
 
 [Español](audit-openspec-drift-guide-es.md) · [Project overview](README.md#english) · [Version catalogue](VERSIONS.md)
 
-This guide explains how to prepare, run and understand a historical audit of an OpenSpec project. It is for product, engineering and quality teams. The installation examples use PowerShell 7 on Windows; a cross-platform alternative is included. This guide describes skill **v1.3.0** with OpenSpec **2.3.0**.
+This guide explains how to prepare, run and understand a historical audit of an OpenSpec project. It is for product, engineering and quality teams. The installation examples use PowerShell 7 on Windows; a cross-platform alternative is included. This guide describes skill **v1.3.1** with OpenSpec **2.3.0**.
 
 [Prepare the project](#1-prepare-the-project-and-tools) · [Full agent prompt](#5-start-the-agent-and-request-the-audit) · [Audit workflow](#how-a-complete-audit-runs) · [Check completion](#8-confirm-completion-and-read-the-reports) · [Read the output](#9-read-and-interpret-the-audit-output)
 
 <!-- obsolete-notices:start -->
-Currently supported releases: **v1.3.0**.
+Currently supported releases: **v1.3.1**.
 
 > [!WARNING]
 > Obsolete releases. Check the [live version catalogue](https://github.com/aviejobueno/audit-openspec-drift/blob/main/VERSIONS.md).
-> - **v1.2.0 is obsolete.** Recommended release: **v1.3.0**. Recorded reason: Superseded by v1.3.0, which requires clear report writing and preserves readable narrative structure.
-> - **v1.1.2 is obsolete.** Recommended release: **v1.3.0**. Recorded reason: Superseded by v1.2.0 with branch, commit and tracked-file recovery checks.
-> - **v1.1.1 is obsolete.** Recommended release: **v1.3.0**. Recorded reason: Only v1.2.0 is supported; upgrade for branch, commit and tracked-file recovery checks.
-> - **v1.1.0 is obsolete.** Recommended release: **v1.3.0**. Recorded reason: Only v1.2.0 is supported; upgrade for branch, commit and tracked-file recovery checks.
-> - **v1.0.1 is obsolete.** Recommended release: **v1.3.0**. Recorded reason: Superseded by v1.1.0 with cross-platform installation and Python TRX processing.
-> - **v1.0.0 is obsolete.** Recommended release: **v1.3.0**. Recorded reason: Superseded by v1.0.1, which fixes Windows path resolution when comparing the project root with the OpenSpec root.
+> - **v1.3.0 is obsolete.** Recommended release: **v1.3.1**. Recorded reason: Superseded by v1.3.1, which fixes misleading installer errors for missing option values and removes hidden PowerShell session dependencies from installation instructions.
+> - **v1.2.0 is obsolete.** Recommended release: **v1.3.1**. Recorded reason: Superseded by v1.3.0, which requires clear report writing and preserves readable narrative structure.
+> - **v1.1.2 is obsolete.** Recommended release: **v1.3.1**. Recorded reason: Superseded by v1.2.0 with branch, commit and tracked-file recovery checks.
+> - **v1.1.1 is obsolete.** Recommended release: **v1.3.1**. Recorded reason: Only v1.2.0 is supported; upgrade for branch, commit and tracked-file recovery checks.
+> - **v1.1.0 is obsolete.** Recommended release: **v1.3.1**. Recorded reason: Only v1.2.0 is supported; upgrade for branch, commit and tracked-file recovery checks.
+> - **v1.0.1 is obsolete.** Recommended release: **v1.3.1**. Recorded reason: Superseded by v1.1.0 with cross-platform installation and Python TRX processing.
+> - **v1.0.0 is obsolete.** Recommended release: **v1.3.1**. Recorded reason: Superseded by v1.0.1, which fixes Windows path resolution when comparing the project root with the OpenSpec root.
 <!-- obsolete-notices:end -->
 
 ## Understand the result before you start
@@ -56,60 +57,124 @@ The path must be your application root, the folder check must return `True`, and
 
 ## 2. Download the chosen release
 
-A release tag fixes the skill version and its documentation. Check the [live catalogue](https://github.com/aviejobueno/audit-openspec-drift/blob/main/VERSIONS.md) before choosing a supported release; obsolete releases are retained for historical reference. This walkthrough uses **v1.3.0**. Keep the download outside the application.
+A release tag fixes the skill version and its documentation. Check the [live catalogue](https://github.com/aviejobueno/audit-openspec-drift/blob/main/VERSIONS.md) before choosing a supported release; obsolete releases are retained for historical reference. This walkthrough uses **v1.3.1**.
+
+There are two different folders: **your application**, where the audit will run, and **the downloaded skill repository**, which supplies the installer. Keep the download outside the application. The following complete block uses your operating system's temporary folder and downloads the tag if that folder does not already exist. It never deletes an existing download.
 
 ```powershell
-$Release = 'v1.3.0'
-$Source = Join-Path $env:TEMP 'audit-openspec-drift-v1.3.0'
-Test-Path -LiteralPath $Source
+& {
+    $ErrorActionPreference = 'Stop'
+    $Release = 'v1.3.1'
+    $Source = Join-Path ([System.IO.Path]::GetTempPath()) "audit-openspec-drift-$Release"
+
+    if (-not (Test-Path -LiteralPath $Source)) {
+        git clone --branch $Release --single-branch https://github.com/aviejobueno/audit-openspec-drift.git $Source
+        if ($LASTEXITCODE -ne 0) { throw 'Could not clone the selected release.' }
+    }
+    git -C $Source remote get-url origin
+    if ($LASTEXITCODE -ne 0) { throw 'Source is not a Git checkout. Choose another download folder.' }
+    git -C $Source describe --tags --exact-match HEAD
+    if ($LASTEXITCODE -ne 0) { throw 'Source is not checked out at an exact release tag.' }
+    git -C $Source status --short
+    if ($LASTEXITCODE -ne 0) { throw 'Could not inspect the source checkout.' }
+    Write-Host "Download folder: $Source"
+}
 ```
 
-If the result is `False`, clone the tag using the first two lines below. If the folder exists, choose another path or verify that it is the clean, matching checkout; do not delete it automatically. In either case, run the final three Git checks:
+Confirm that the output shows the repository URL `https://github.com/aviejobueno/audit-openspec-drift.git`, the exact tag `v1.3.1` and no local changes after the tag line. The final line displays the download folder. If an existing folder shows another URL, version or local changes, stop and choose a different `$Source` in **both** steps 2 and 3. Detached HEAD is expected when using a tag. Do not reset a checkout containing work you need.
 
-```powershell
-git clone --branch $Release --single-branch https://github.com/aviejobueno/audit-openspec-drift.git $Source
-if ($LASTEXITCODE -ne 0) { throw 'Could not clone the selected release.' }
-git -C $Source remote get-url origin
-git -C $Source describe --tags --exact-match HEAD
-git -C $Source status --short
-```
-
-Confirm the repository URL, the tag `v1.3.0` and a clean source checkout. Detached HEAD is expected when using a tag. ZIP archives can also be used: extract the exact release and set `$Source` to the extracted folder containing `Install-Skill.mjs`.
+Alternatively, download the source ZIP for the exact tag and extract it outside the application. In step 3 set `$Source` to the extracted folder containing `Install-Skill.mjs`, rather than the ZIP file or its parent folder. A ZIP has no Git checkout to inspect; the installer checks that its skill metadata matches the requested version.
 
 ## 3. Install or update the skill
 
-Choose the agent in the same terminal. Installing for one agent does not install it for the others. The installer works for both a first installation and an update; `--update` replaces the managed files.
+This step copies the skill into **your application**. It does not start an audit or change application code or specifications. The same procedure works for a first installation and an update. Installing for one agent does not install for the others.
+
+### 3.1 Open the application and choose the agent
+
+Open PowerShell **7 or later** in your application's root: the folder containing `openspec/specs/`. Do not run this step from the downloaded skill repository. You may open a new terminal; the block below defines all its own variables and does not rely on steps 1 or 2 having run in that session.
+
+Review these settings at the top of the block before running it:
+
+| Setting | Meaning and what to choose |
+| --- | --- |
+| `$Project` | Your application root. The default uses the terminal's current folder. If needed, replace the right-hand side with a quoted absolute path, such as `'C:/Work/My application'`. |
+| `$Release` | The exact tag to install: `v1.3.1` in this guide. It must match your download. |
+| `$Agent` | Keep `'copilot'` for GitHub Copilot, or choose `'codex'` or `'claude'`. |
+| `$Source` | The downloaded folder containing `Install-Skill.mjs`. The default matches step 2. If you downloaded elsewhere, replace the right-hand side with that quoted absolute folder path. |
+| `$Apply` | Keep `$false` for a preview. Change it to `$true` only after checking that preview. |
+
+Updating replaces the skill's **nine managed files** in the selected agent folder. Save any local customizations separately before applying it. It does not uninstall another agent's copy or remove audit reports.
+
+### 3.2 Preview the installation
+
+Copy and run the **whole block**, from `& {` through its closing `}`. Copy only the code, without terminal prompt symbols or trailing backslashes. The surrounding block stops on an error and keeps its variables local to that invocation.
 
 ```powershell
-$Agent = 'copilot'  # Change to 'codex' or 'claude' as needed.
-$SkillFolders = @{ copilot = '.github'; codex = '.agents'; claude = '.claude' }
-if (-not $SkillFolders.ContainsKey($Agent)) { throw 'Choose copilot, codex or claude.' }
-$Skill = Join-Path $Project ($SkillFolders[$Agent] + '/skills/audit-openspec-drift')
-$Controller = Join-Path $Skill 'scripts/audit.mjs'
-node (Join-Path $Source 'Install-Skill.mjs') --project $Project --release $Release --agent $Agent --update --dry-run
-if ($LASTEXITCODE -ne 0) { throw 'The preview failed.' }
+& {
+    $ErrorActionPreference = 'Stop'
+    $Project = (Get-Location).Path
+    $Release = 'v1.3.1'
+    $Agent = 'copilot'
+    $Source = Join-Path ([System.IO.Path]::GetTempPath()) "audit-openspec-drift-$Release"
+    $Apply = $false
+
+    if ($PSVersionTable.PSVersion.Major -lt 7) { throw 'Use PowerShell 7 or later (pwsh).' }
+    $SkillFolders = @{ copilot = '.github'; codex = '.agents'; claude = '.claude' }
+    if (-not $SkillFolders.ContainsKey($Agent)) { throw 'Choose copilot, codex or claude.' }
+    if ([string]::IsNullOrWhiteSpace($Project)) { throw 'Set Project to your application root.' }
+    if (-not (Test-Path -LiteralPath (Join-Path $Project 'openspec/specs') -PathType Container)) {
+        throw 'Project must be the application root containing openspec/specs. Check your current folder.'
+    }
+    if ([string]::IsNullOrWhiteSpace($Source)) { throw 'Set Source to the downloaded release folder.' }
+    $Installer = Join-Path $Source 'Install-Skill.mjs'
+    if (-not (Test-Path -LiteralPath $Installer -PathType Leaf)) {
+        throw 'Install-Skill.mjs not found. Complete step 2 or correct Source.'
+    }
+    $null = Get-Command node -ErrorAction Stop
+    $Skill = Join-Path $Project ($SkillFolders[$Agent] + '/skills/audit-openspec-drift')
+    $Controller = Join-Path $Skill 'scripts/audit.mjs'
+    Write-Host "Project: $Project"
+    Write-Host "Source: $Source"
+    Write-Host "Destination: $Skill"
+    $InstallArgs = @('--project', $Project, '--release', $Release, '--agent', $Agent, '--update')
+    if (-not $Apply) { $InstallArgs += '--dry-run' }
+    & node $Installer @InstallArgs
+    if ($LASTEXITCODE -ne 0) { throw 'Installation or preview failed. Read the installer message above.' }
+    if (-not $Apply) {
+        Write-Host 'Preview only. Check the paths, then set Apply to $true and rerun this entire block.'
+        return
+    }
+    & node $Controller --version
+    if ($LASTEXITCODE -ne 0) { throw 'The installed controller could not report its version.' }
+    if (-not (Test-Path -LiteralPath (Join-Path $Skill 'scripts/read_trx.py') -PathType Leaf)) {
+        throw 'The installed TRX reader is missing.'
+    }
+    Write-Host 'Installation verified. Review the installed files before committing them.'
+}
 ```
 
-Check that the displayed destination is the correct project and agent. Then install and verify:
+With `$Apply = $false`, expect `Preview v1.3.1 for copilot at ...` followed by `Preview only...`. No files are installed in this mode. Check the displayed project, source and destination. For Copilot the destination must end in `.github/skills/audit-openspec-drift` inside your application; Codex uses `.agents/skills/` and Claude Code uses `.claude/skills/`.
 
-```powershell
-node (Join-Path $Source 'Install-Skill.mjs') --project $Project --release $Release --agent $Agent --update
-if ($LASTEXITCODE -ne 0) { throw 'Installation failed.' }
-node $Controller --version
-Test-Path -LiteralPath (Join-Path $Skill 'scripts/read_trx.py') -PathType Leaf
-git status --short
-```
+If a check fails, correct the setting or missing prerequisite and rerun the entire block. Do not continue with individual lines after an error.
 
-The version must be `audit-openspec-drift v1.3.0` and the file check must return `True`. To install for another agent, repeat this step with a different `$Agent`; review each destination and any existing customizations. Commit the installation following your team's usual process if the skill is versioned in the project. Finish that work before establishing the audit baseline.
+### 3.3 Apply the installation and confirm the result
 
-On macOS or Linux, clone the same tag and run from its checkout, replacing the project path and agent with your own:
+Once the preview is correct, change **only** `$Apply = $false` to `$Apply = $true` and run the **same complete block again**. Keep the same project, source, release and agent. You can do this in a fresh terminal too, provided it is in the application root or `$Project` is an explicit path.
+
+Expect `Installed v1.3.1 for copilot at ...`, then `audit-openspec-drift v1.3.1` and `Installation verified...`. The block checks that the controller runs and the TRX reader exists. If it reports a failure, resolve it before starting an audit.
+
+To install for another agent, repeat the preview and apply with a different `$Agent`; review each destination and its customizations. Review the resulting files in your Git client. If the skill is versioned in the application, commit the installation following your team's usual process **before** establishing the audit baseline in step 4. Reload or restart your agent as explained in step 5.
+
+### 3.4 Alternative for macOS or Linux without PowerShell
+
+PowerShell 7 can run the same blocks on all three systems. If you prefer a POSIX shell, enter the downloaded release folder containing `Install-Skill.mjs`, replace the absolute application path and agent below, and run the preview first:
 
 ```sh
-node Install-Skill.mjs --project "/absolute/path/to/project" --release v1.3.0 --agent codex --update --dry-run
-node Install-Skill.mjs --project "/absolute/path/to/project" --release v1.3.0 --agent codex --update
+node Install-Skill.mjs --project "/absolute/path/to/project" --release v1.3.1 --agent codex --update --dry-run
+node Install-Skill.mjs --project "/absolute/path/to/project" --release v1.3.1 --agent codex --update
 ```
 
-The first command previews; run the second only after checking the destination. Use `copilot`, `codex` or `claude` for `--agent`. The following steps show PowerShell; use PowerShell 7 or your shell’s equivalent paths and commands on macOS/Linux. In a POSIX shell, resolve the installed `scripts/audit.mjs` as `CONTROLLER` and invoke it with `node "$CONTROLLER" ...`; send UTF-8 JSON on standard input when saving a batch.
+Run the second command only after checking the preview destination. Use `copilot`, `codex` or `claude` for `--agent`. The following steps show PowerShell; use PowerShell 7 or your shell's equivalent paths and commands. In a POSIX shell, resolve the installed `scripts/audit.mjs` as `CONTROLLER` and invoke it with `node "$CONTROLLER" ...`; send UTF-8 JSON on standard input when saving a batch.
 
 ## 4. Establish the audit scope and baseline
 
@@ -132,11 +197,11 @@ git status --porcelain=v1 --untracked-files=no
 Test-Path -LiteralPath './.audit-openspec-runs/baseline-01'
 ```
 
-Investigate missing documents and validation warnings. Structural validation alone does not establish that the code follows a requirement. The Git root must match `$Project`, the branch must not be empty, and the tracked-status command must show nothing. Record that branch and commit and keep the baseline stable during the run. A commit does not capture ignored configuration, installed dependencies or external data: record relevant environment limitations separately.
+Investigate missing documents and validation warnings. Structural validation alone does not establish that the code follows a requirement. The Git root must be the application root you selected in step 3, the branch must not be empty, and the tracked-status command must show nothing. Record that branch and commit and keep the baseline stable during the run. A commit does not capture ignored configuration, installed dependencies or external data: record relevant environment limitations separately.
 
 `baseline-01` is an example run ID. For a new audit the last command must return `False`. If it returns `True`, choose another unused ID and replace it consistently in the prompt, commands and paths. Do not have multiple agents work concurrently on the same run. Use separate IDs for independent audits; a stopped run can be resumed from its saved state on the same baseline.
 
-### What happens to tracked files in v1.3.0
+### What happens to tracked files in v1.3.1
 
 The reference is the local branch and commit, not the latest remote commit. Another developer updating `origin/main` does not interrupt this audit while your local branch and commit stay unchanged.
 
@@ -555,6 +620,7 @@ Paths under `references/` and `scripts/` in the skill rows are relative to `.git
 ## Troubleshooting
 
 - **The agent cannot find the skill:** verify the selected agent folder and `SKILL.md`, then start a fresh session in the project root. Reload VS Code for Copilot.
+- **`Join-Path` says `Path` is null, or the installer says `Invalid argument: vX.Y.Z`:** an older command block was run without its required variables. Open the application root and use the complete, self-contained block in step 3. In the corrected installer, a missing option value is reported directly, for example `Missing value for --project`.
 - **The installer rejects the source:** check the selected version, exact tag, source URL and managed-file cleanliness. Do not overwrite or reset a checkout containing work you need.
 - **OpenSpec reports missing or invalid documents:** check the resolved root and compare the CLI inventory with physical Markdown files. Record unresolved gaps rather than treating them as compliance.
 - **Tests cannot run or do not prove the effect:** report insufficient evidence and identify the missing direct test. Do not install dependencies or access external environments merely to force a verdict.

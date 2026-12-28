@@ -102,9 +102,13 @@ test('references, rejected results, interruption, recovery, baseline and scope',
   const check = ref('audit.test.mjs', 'assert.match');
   const first = command('audit', undefined, null, '--batch-size', '999');
   assert.equal(first.entries.length, requirements + scenarios);
-  const [child, sibling, requirement] = first.entries;
+  const requirement = first.entries.find(entry => entry.type === 'requirement' && entry.scenarioIds?.length);
+  const children = first.entries.filter(entry => requirement.scenarioIds.includes(entry.id));
+  const [child, sibling] = children;
   assert.equal(child.effectLines.length, 2);
-  assert.deepEqual(requirement.scenarioIds, [child.id, sibling.id]);
+  assert.ok(children.length >= 2);
+  assert.deepEqual(requirement.scenarioIds, children.map(entry => entry.id));
+  assert.ok(children.every(entry => first.entries.indexOf(entry) < first.entries.indexOf(requirement)));
   assert.ok(child.effectLines.every(line => /THEN|AND/.test(spec.split('\n')[line - 1])));
   assert.ok(requirement.effectLines.every(line => spec.split('\n')[line - 1].includes('SHALL')));
   assert.ok(first.entries.some(e => e.scenarioText?.includes('**THEN**')));
