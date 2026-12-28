@@ -317,6 +317,42 @@ El informe principal se escribe en `.audit-openspec-runs/specs/booking-cancellat
 
 Si prefieres que se asigne un identificador, utiliza `/audit-openspec-drift spec booking-cancellation`. Conserva el identificador y la ruta exacta de salida que comunique el agente. La palabra clave existente `capability` es un alias de `spec`; si la utilizas para iniciar una revisión, emplea después `spec TARGET` al reanudarla o consultar su progreso.
 
+**Volver a auditar la misma Spec**
+
+Una auditoría anterior no impide revisar de nuevo la misma Spec. La diferencia está entre **otra revisión del mismo asunto** y **continuar la misma ejecución**:
+
+| Petición sobre una Spec que ya se revisó | Qué ocurre con los resultados |
+| --- | --- |
+| Omites `RUN_ID`. | Se asigna un identificador nuevo. La nueva revisión tiene su propia carpeta y los resultados anteriores se mantienen intactos. |
+| Indicas un `RUN_ID` nuevo y sin utilizar. | Empieza una auditoría independiente con ese nombre. Se conservan las ejecuciones anteriores de la Spec. |
+| Indicas el identificador de una auditoría existente para esa Spec. | Se rechaza la petición de auditoría nueva. No sobrescribe los resultados guardados ni reanuda implícitamente la auditoría existente. |
+
+Por ejemplo, supongamos que `booking-cancellation` ya se auditó como `review-01`. Para auditarla de nuevo, solicita otra ejecución:
+
+```text
+/audit-openspec-drift spec booking-cancellation review-02
+```
+
+Se conservan ambos conjuntos de informes:
+
+```text
+.audit-openspec-runs/specs/booking-cancellation/
+  review-01/
+    report.md
+  review-02/
+    report.md
+```
+
+La nueva ejecución revisa la referencia local actual, con los archivos versionados limpios, y crea su propio plan y resultados. **No compara automáticamente sus hallazgos con los de la auditoría anterior.** Un identificador nuevo mantiene separadas las ejecuciones; no solicita una comparación ni otra revisión del código.
+
+Si `review-01` quedó interrumpida y quieres continuar ese trabajo en lugar de empezar otra revisión, utiliza:
+
+```text
+/audit-openspec-drift resume review-01 spec booking-cancellation
+```
+
+Así se conservan el progreso, el alcance y el idioma guardados en esa ejecución y se exige su referencia Git registrada. `resume` no reinicia una auditoría terminada; elige otro identificador cuando quieras una revisión nueva. Las reglas detalladas para continuar están en el [apartado 5.2.6](#526-resume-run_id--continúa-un-trabajo-interrumpido).
+
 #### 5.2.5 `change TARGET [RUN_ID]`: revisa un cambio propuesto o activo
 
 Elige esta opción si la pregunta de negocio es: **«¿Cómo encaja la implementación con el trabajo descrito en este cambio?»** Una Spec describe el comportamiento vigente acordado; un cambio describe una incorporación, modificación, eliminación o cambio de nombre previstos. Una propuesta no está automáticamente aprobada ni implementada.

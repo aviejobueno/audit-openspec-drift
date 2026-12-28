@@ -317,6 +317,42 @@ This writes the main report to `.audit-openspec-runs/specs/booking-cancellation/
 
 To have an ID assigned instead, use `/audit-openspec-drift spec booking-cancellation`. Keep the ID and exact output path reported by the agent. The existing `capability` keyword is an alias for `spec`; if you use it to start a review, still use `spec TARGET` when later resuming or checking that run.
 
+**Auditing the same Spec again**
+
+A previous audit does not prevent you from reviewing the same Spec again. The distinction is between **another review of the same subject** and **continuing the same execution**:
+
+| Request for an already reviewed Spec | What happens to the results |
+| --- | --- |
+| You omit `RUN_ID`. | A new execution ID is assigned. The new review has its own folder and the previous results remain intact. |
+| You supply a new, unused `RUN_ID`. | A separate audit starts with that name. Earlier executions for the Spec are preserved. |
+| You supply the ID of an existing audit for that Spec. | The new-audit request is rejected. It does not overwrite the saved results or implicitly resume the existing audit. |
+
+For example, suppose `booking-cancellation` was already audited as `review-01`. To audit it again, request a different execution:
+
+```text
+/audit-openspec-drift spec booking-cancellation review-02
+```
+
+Both sets of reports are retained:
+
+```text
+.audit-openspec-runs/specs/booking-cancellation/
+  review-01/
+    report.md
+  review-02/
+    report.md
+```
+
+The new execution reviews the current clean local revision and creates its own plan and results. **It does not automatically compare its findings with the previous audit.** A new ID keeps the executions separate; it is not a request for a comparison or for a different code revision.
+
+If `review-01` was interrupted and you want to continue that work instead of starting another review, use:
+
+```text
+/audit-openspec-drift resume review-01 spec booking-cancellation
+```
+
+This retains that execution's saved progress, scope and output language and requires its recorded Git baseline. A completed audit is not restarted by `resume`; choose a new ID when you want a fresh review. The detailed continuation rules are in [section 5.2.6](#526-resume-run_id--continue-interrupted-work).
+
 #### 5.2.5 `change TARGET [RUN_ID]`: review one proposed or active change
 
 Choose this when the business question is: **“How does the implementation line up with the work described in this change?”** A Spec describes current agreed behavior; a change describes an intended addition, modification, removal or rename. A proposal is not automatically approved or implemented.
