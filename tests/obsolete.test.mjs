@@ -4,7 +4,6 @@ import { mkdtempSync, rmSync, readFileSync, writeFileSync, copyFileSync, mkdirSy
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
-import { prepare as prepareRelease, publish as publishRelease, allowedVersions } from '../scripts/publish-version.mjs';
 import { obsoleteCatalogue, prepareObsolete, publishObsolete } from '../scripts/obsolete-version.mjs';
 import { maintain, renderCatalogue, renderBanner } from '../scripts/update-versions.mjs';
 
@@ -27,22 +26,16 @@ function fixture(t) {
     mkdirSync(dirname(join(checkout,file)),{recursive:true});
     copyFileSync(join(process.cwd(),file),join(checkout,file));
   }
-  git(checkout,'add','.');
-  const diff=spawnSync('git',['diff','--cached','--quiet'],{cwd:checkout});
-  if(diff.status===1) {
-    git(checkout,'-c','user.name=Test maintainer','-c','user.email=test@localhost','commit','-m','Test source snapshot');
-    git(checkout,'push','origin','main');
-  } else assert.equal(diff.status,0);
+  // Legacy-only fixture: retain the protected current release and make an old tag available locally.
   const original=JSON.parse(readFileSync(join(checkout,'releases.json'),'utf8'));
-  const highest=original.versions.map(v => v.tag).sort((a,b) => {
-    const x=a.slice(1).split('.').map(Number),y=b.slice(1).split('.').map(Number);
-    return y[0]-x[0] || y[1]-x[1] || y[2]-x[2];
-  })[0];
-  const extra=allowedVersions(highest)[1];
-  // Provide two supported versions even when the real catalogue has only one.
-  prepareRelease(checkout,{version:extra,summary:'Private test release'});
-  publishRelease(checkout);
-  return {root,remote,checkout,git,older:original.latest,newer:extra};
+  const older='v1.4.0',newer=original.latest;
+  Object.assign(original.versions.find(v=>v.tag===older),{status:'supported',replacement:null,reason:null});
+  writeFileSync(join(checkout,'releases.json'),JSON.stringify(original,null,2)+'\n');
+  maintain(checkout,'render');
+  git(checkout,'add','.');
+  git(checkout,'-c','user.name=Test maintainer','-c','user.email=test@localhost','commit','-m','Legacy support fixture');
+  git(checkout,'push','origin','main');
+  return {root,remote,checkout,git,older,newer};
 }
 
 test('obsoleting the latest selects the highest remaining supported version and preserves notices', () => {
@@ -100,21 +93,12 @@ test('status preparation is local and publication preserves every tag and both t
   }
 });
 
-test('retiring the latest warns about this checkout and keeps the catalogue valid', t => {
-  const {checkout,newer,older}=fixture(t);
-  prepareObsolete(checkout,{version:newer,replacement:older,reason:'Private latest rollback test'});
-  assert.equal(maintain(checkout,'check'),older);
-  for (const [file,word,block] of [['audit-openspec-drift-guide-en.md','is obsolete','obsolete-notices'],['audit-openspec-drift-guide-es.md','está obsoleta','obsolete-notices']]) {
-    const document = readFileSync(join(checkout,file),'utf8');
-    const section = document.split(`<!-- ${block}:start -->`)[1].split(`<!-- ${block}:end -->`)[0];
-    assert.ok(section.includes(newer) && section.includes(older) && section.includes(word));
-  }
-  const banner=readFileSync(join(checkout,'README.md'),'utf8');
-  assert.ok(banner.includes('**'+newer+'**, which is obsolete'));
-  assert.ok(!banner.includes('/archive/refs/tags/'+newer+'.zip'));
-  const spanish=banner.split('## Español\n')[1];
-  assert.ok(spanish.includes(`**${newer}**, que está obsoleta`));
-  assert.ok(spanish.includes(`Versión recomendada: **${older}**.`));
+test('protected current releases cannot be retired and keep every public file unchanged',t=>{
+  const {checkout,newer,older,git}=fixture(t);
+  const before=git(checkout,'rev-parse','HEAD'),catalogue=readFileSync(join(checkout,'releases.json'));
+  assert.throws(()=>prepareObsolete(checkout,{version:newer,replacement:older,reason:'Forbidden retirement'}),/protected.*cannot be declared obsolete/);
+  assert.equal(git(checkout,'rev-parse','HEAD'),before);assert.equal(git(checkout,'status','--porcelain'),'');
+  assert.deepEqual(readFileSync(join(checkout,'releases.json')),catalogue);
 });
 
 test('a concurrent main change rejects publication without changing tags or public support status', t => {
@@ -144,4 +128,12 @@ test('dirty worktrees and changed local tags block an unreviewed status publicat
   git(checkout,'tag','local-marker');
   assert.throws(() => publishObsolete(checkout),/Tag references changed/);
   assert.equal(JSON.parse(git(remote,'show','main:releases.json')).versions.find(v=>v.tag===older).status,'supported');
+});
+
+test('v1.5.0 and every later release are protected from obsolescence',()=>{
+  const data=sample();
+  for(const tag of ['v1.5.0','v1.5.1','v1.6.0','v2.0.0']) data.versions.push({tag,status:'supported',summary:'Protected release',replacement:null,reason:null});
+  data.latest='v2.0.0';
+  for(const version of ['v1.5.0','v1.5.1','v1.6.0','v2.0.0'])
+    assert.throws(()=>obsoleteCatalogue(data,{version,replacement:'v1.1.0',reason:'Forbidden'}),/protected.*cannot be declared obsolete/);
 });

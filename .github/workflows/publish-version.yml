@@ -14,6 +14,14 @@ on:
         description: 'One-line description of the release'
         required: true
         type: string
+      notes_en:
+        description: 'English release notes: changes, user impact and upgrade instructions'
+        required: true
+        type: string
+      notes_es:
+        description: 'Spanish translation of the English release notes'
+        required: true
+        type: string
       dry_run:
         description: 'Validate and preview without publishing'
         required: true
@@ -76,6 +84,8 @@ jobs:
       DRY_RUN: ${{ inputs.dry_run }}
       RELEASE_VERSION: ${{ inputs.version }}
       RELEASE_SUMMARY: ${{ inputs.summary }}
+      RELEASE_NOTES_EN: ${{ inputs.notes_en }}
+      RELEASE_NOTES_ES: ${{ inputs.notes_es }}
     steps:
       - uses: actions/checkout@v6
         with:

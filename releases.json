@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "latest": "v1.5.0",
+  "latest": "v1.5.1",
   "versions": [
     {
       "tag": "v1.0.0",
@@ -76,6 +76,13 @@
       "tag": "v1.5.0",
       "status": "supported",
       "summary": "Accept stable OpenSpec versions from 2.3.0 with runtime CLI compatibility checks and actual version tracking.",
+      "replacement": null,
+      "reason": null
+    },
+    {
+      "tag": "v1.5.1",
+      "status": "supported",
+      "summary": "Correct assertion candidates and failed-start diagnostics; retain published releases and bilingual upgrade history.",
       "replacement": null,
       "reason": null
     }

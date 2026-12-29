@@ -1,12 +1,12 @@
 # Publishing versions
 
-Use **GitHub Actions → Publish version → Run workflow** to publish a new tagged version. The workflow updates the version, current documentation, the bilingual README and catalogue in one release commit, then creates the tag at that exact commit. Every existing tag and its documentation remain intact. README.md contains separate English and Spanish sections. Older tags keep their original documentation.
+Use **GitHub Actions → Publish version → Run workflow** to publish a new tagged version. The workflow updates the version, current documentation, the bilingual README and catalogue in one release commit, then creates the tag at that exact commit. Every existing tag and its documentation remain intact. From v1.5.0 onward, releases remain supported and downloadable; a new release never withdraws the preceding one. README.md contains separate English and Spanish sections. Older tags keep their original documentation.
 
 ## Run the workflow
 
 1. Merge the changes intended for the release into `main` and review them. Open the repository's [Actions page](https://github.com/aviejobueno/audit-openspec-drift/actions/workflows/publish-version.yml).
 2. Select **Publish version**, then **Run workflow**. Select the **main** branch.
-3. Enter the exact next version, including `v`, and a one-line English release summary. Use the next minor version for an improvement, the next major version for a large change, or the next patch version for a bug fix. The workflow rejects reused versions and skipped increments.
+3. Enter the exact next version, including `v`, a one-line English release summary, English release notes and their Spanish translation. Explain changes, impact and upgrade instructions using prose or lists without level 1–3 headings; the publisher adds the version heading. Use the next minor version for an improvement, the next major version for a large change, or the next patch version for a bug fix. The workflow rejects reused versions and skipped increments.
 4. Leave **dry_run** enabled to test and preview the proposed release without publishing. This prepares a local commit and tag only on the temporary runner. Download the **release-preview** artifact to inspect the patch.
 5. To publish, run the workflow with the same version and summary and disable **dry_run**. It prepares the current `main` revision again, validates it and publishes `main` and the annotated tag in one atomic Git push.
 6. Confirm the green run, the updated [README](README.md), the [version catalogue](VERSIONS.md) and the tag's two guides. The prepared version and dry-run setting appear in the run summary.
@@ -26,7 +26,8 @@ For a manual run on main, the publication job then:
 - Serializes release jobs so two versions cannot publish at once.
 - Checks for a clean checkout, valid version, unused tag and a valid catalogue.
 - Updates the skill metadata, the current bilingual README, both current guides, review protocol and tool specification to the selected version.
-- Adds the release to releases.json without changing existing entries.
+- Adds the release to releases.json without changing existing entries or withdrawing existing supported releases.
+- Adds the supplied English and Spanish notes to guide section 11 and preserves previous history entries and policy anchors. Preparation rejects missing notes or missing history blocks before changing release files.
 - Regenerates VERSIONS.md, the English and Spanish README banners and support notices in the README and both guides.
 - Creates one release commit and its annotated tag locally.
 - Revalidates OpenSpec, catalogue consistency and all tests against the prepared version.
@@ -50,13 +51,15 @@ The workflow requires GitHub Actions to be enabled and permission to run it. Que
 
 The same implementation is available for trusted local work. Start on a clean main branch synchronized with origin/main, with Git, Node.js, PowerShell 7 and a compatible stable OpenSpec >= 2.3.0 available (2.3.0 is the reference used by the full publication suite).
 
-Set `RELEASE_VERSION` and `RELEASE_SUMMARY` in your environment, then run `node scripts/publish-version.mjs prepare`. This modifies the current release files, creates a local commit and tag, and records the preparation state inside the Git directory. Run `node scripts/update-versions.mjs check`, `openspec validate --all --strict --json` and `node --test` before publishing. The explicit `node scripts/publish-version.mjs publish` command performs the atomic push. Local publication is intended for maintainers who run those validations themselves. The GitHub workflow performs them automatically.
+Set `RELEASE_VERSION`, `RELEASE_SUMMARY`, `RELEASE_NOTES_EN` and `RELEASE_NOTES_ES` in your environment, then run `node scripts/publish-version.mjs prepare`. This modifies the current release files, creates a local commit and tag, and records the preparation state inside the Git directory. Run `node scripts/update-versions.mjs check`, `openspec validate --all --strict --json` and `node --test` before publishing. The explicit `node scripts/publish-version.mjs publish` command performs the atomic push. Local publication is intended for maintainers who run those validations themselves. The GitHub workflow performs them automatically.
 
-For support-status changes, use [Declare a version obsolete](#declare-a-version-obsolete).
+For support-status changes, use [Historical support-status tools](#historical-support-status-tools).
 
-## Declare a version obsolete
+## Historical support-status tools
 
-Use [GitHub Actions → Declare version obsolete](https://github.com/aviejobueno/audit-openspec-drift/actions/workflows/obsolete-version.yml) to change support status. This workflow changes main only. It never creates, moves or deletes a version tag and never edits the documents inside existing tags.
+The retained legacy tools reject v1.5.0 and every later version. The catalogue validator also rejects an obsolete status for that protected range. They exist only for historical entries before v1.5.0.
+
+Use [GitHub Actions → Legacy support status (before v1.5.0)](https://github.com/aviejobueno/audit-openspec-drift/actions/workflows/obsolete-version.yml) to change support status. This workflow changes main only. It never creates, moves or deletes a version tag and never edits the documents inside existing tags.
 
 1. Select **Run workflow** on **main**.
 2. Enter **version**, the exact supported tag to declare obsolete.

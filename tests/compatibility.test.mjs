@@ -94,3 +94,24 @@ test('a CLI version change inside an adapter stops before accepting its batch',t
   assert.equal(existsSync(join(f.dir,'batches/B0001.json')),false);
   assert.equal(f.git('status','--porcelain','--untracked-files=no'),'');
 });
+
+test('a rejected old CLI creates no backup and the same unused ID can be retried',t=>{
+  const f=fixture(t);
+  const first=f.run(['audit','--id','check'],{TEST_CLI_VERSION:'2.2.9'});
+  assert.equal(first.status,1);assert.match(first.stderr,/Minimum required version/);
+  assert.equal(existsSync(join(f.dir,'tracked-baseline')),false);
+  const retry=f.run(['audit','--id','check']);assert.equal(retry.status,0,retry.stderr);
+  assert.equal(JSON.parse(retry.stdout).id,'check');
+});
+test('a failed initialization preserves backups and gives an actionable retry error',t=>{
+  const f=fixture(t);
+  const first=f.run(['audit','--id','check'],{TEST_CLI_BROKEN:'context'});
+  assert.equal(first.status,1);assert.match(first.stderr,/incompatible/);
+  assert.equal(existsSync(join(f.dir,'plan.json')),false);
+  const backup=join(f.dir,'tracked-baseline/0'),before=readFileSync(backup);
+  const retry=f.run(['audit','--id','check']);
+  assert.equal(retry.status,1);assert.match(retry.stderr,/incomplete initialization.*new --id/);
+  assert.doesNotMatch(retry.stderr,/EEXIST/);assert.deepEqual(readFileSync(backup),before);
+  const fresh=f.run(['audit','--id','another']);assert.equal(fresh.status,0,fresh.stderr);
+  assert.equal(f.git('status','--porcelain','--untracked-files=no'),'');
+});

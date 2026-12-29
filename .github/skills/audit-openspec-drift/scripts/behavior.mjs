@@ -84,13 +84,19 @@ export function normalizeCases(rows, source, runner, exitCode) {
       // A passed case cannot tell us which conditional branches ran.
       const block = lines.slice(range.first - 1, range.last).join('\n');
       const conditional = /\b(?:if|for|while|switch|catch|return|skipIf|runIf)\b|&&|\|\||\/\*/.test(block);
+      // A passed case does not prove that a nested function/callback was invoked.
+      // Keep these layouts inconclusive until the reviewer has a supported direct assertion.
+      const body=block.slice(block.indexOf('{')+1);
+      const nested = /=>|\b(?:function|class|delegate)\b/.test(body) ||
+        /(?:^|[{};,])\s*(?:async\s+)?[A-Za-z_$][\w$]*\s*\([^;\n]*\)\s*\{/m.test(body) ||
+        (dotnet && /^\s*(?!(?:await|return|throw|using)\b)(?:(?:static|async)\s+)*(?:[\w.<>,?\[\]]+\s+)+\w+\s*\([^;\n]*\)\s*(?:\{|=>)/m.test(body));
       for (let n = range.first; n <= range.last; n++) {
         const line = lines[n - 1];
         if (/^\s*(?:\/\/|\/\*|\*)/.test(line)) continue;
         const assertion = dotnet
           ? /\b(?:Assert\.\w+|Should\(\)\.\w+)\s*\(/
           : /\bexpect\s*\(.+\)\s*\.(?:(?:not|resolves|rejects)\.)?to\w+\s*\(/;
-        if (!assertion.test(line) || (status === 'passed' && conditional)) continue;
+        if (!assertion.test(line) || (status === 'passed' && (conditional || nested))) continue;
         // Reject commented, multiple or constant-only checks on a single line.
         const position = line.search(assertion);
         const prefix = line.slice(0, position);

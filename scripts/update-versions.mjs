@@ -10,6 +10,8 @@ const compare = (a,b) => {
   const x = a.slice(1).split('.').map(Number), y = b.slice(1).split('.').map(Number);
   return y[0]-x[0] || y[1]-x[1] || y[2]-x[2];
 };
+export const retainedFromVersion='v1.5.0';
+export const retainedRelease=tag=>tagPattern.test(tag) && compare(tag,retainedFromVersion)<=0;
 const text = value => typeof value === 'string' && value.trim() && value.length < 2000 && !/[\r\n|<>]/.test(value);
 const exact = (value,keys) => value && typeof value === 'object' && !Array.isArray(value) &&
   Object.keys(value).length === keys.length && keys.every(key => Object.hasOwn(value,key));
@@ -23,6 +25,8 @@ export function validateCatalogue(data) {
     if (!exact(item,['tag','status','summary','replacement','reason']) || !tagPattern.test(item.tag) ||
         seen.has(item.tag) || !['supported','obsolete'].includes(item.status) || !text(item.summary))
       throw Error('Invalid or duplicate version.');
+    if (retainedRelease(item.tag) && item.status !== 'supported')
+      throw Error('Releases from v1.5.0 onward must remain supported and downloadable; they cannot be declared obsolete.');
     seen.add(item.tag);
     if (item.status === 'supported' && (item.reason !== null || item.replacement !== null))
       throw Error('Supported versions cannot have a withdrawal reason or replacement.');
@@ -54,15 +58,15 @@ export function renderCatalogue(data) {
     `**Latest supported version — [${data.latest}](${base}/tree/${data.latest})**\n\n` +
     `Choose a supported version, download its ZIP or clone its exact tag, and use that version's installer and documentation. main is the development branch.\n\n` +
     `| Version | Status | Installation package | Documentation for that version |\n| --- | --- | --- | --- |\n${rows.join('\n')}\n\n` +
-    `## Obsolete versions\n\n` +
+    `## Historical obsolete versions (before v1.5.0)\n\n` +
     (obsolete.length ? obsolete.map(v => `- **${v.tag}** — ${v.reason} Use **${v.replacement}**. Documentation remains available through the table above.`).join('\n')
       : 'No versions are currently declared obsolete.') + '\n\n' +
     `Obsolete versions have no download link in this catalogue and must not be selected for new installations. Their tags and documentation are retained for historical reference. GitHub public tags still expose source archives and Git history, so this catalogue cannot technically prevent retrieval of that source.\n\n` +
     `## How versions are maintained\n\n` +
-    `The source of truth is [releases.json](releases.json). Tags identify immutable source snapshots. Support status is maintained separately on main, without changing tags or their documentation.\n\n` +
+    `The source of truth is [releases.json](releases.json). Tags identify immutable source snapshots. From v1.5.0 onward, every published release remains supported and downloadable. The latest release is recommended; earlier retained releases remain available with their own documentation. Historical obsolescence decisions before v1.5.0 are retained. Tags and their documentation are never changed.\n\n` +
     `Use **GitHub Actions → Publish version → Run workflow** on main. Enter the exact next version and an English summary. Leave dry_run enabled to preview, or disable it to publish. The workflow prepares and validates one commit containing the updated skill version, README, both guides and catalogue, creates its annotated tag and atomically publishes both refs.\n\n` +
     `See [Publishing versions](RELEASING.md) for the steps, permissions, failure handling and local maintainer commands. The MAJOR.MINOR.PATCH policy is explained in the [publication procedure](RELEASING.md#run-the-workflow). Existing tags and their documentation are never rewritten.\n\n` +
-    `To declare a version obsolete, use **GitHub Actions → Declare version obsolete → Run workflow** on main. Select the version, a supported replacement and a reason. Use dry_run for a preview. The workflow updates support status, removes the catalogue download link, recalculates latest and preserves all tags and their guides. See [the obsolescence procedure](RELEASING.md#declare-a-version-obsolete).\n\n` +
+    `The legacy support-status tools reject v1.5.0 and every later release. New publications retain all existing supported versions. Each new release includes English and Spanish upgrade notes in guide section 11.\n\n` +
     `The check command verifies that each tag exists and contains README.md, both guides and the skill metadata with the matching version. It writes no files into your application.\n`;
 }
 

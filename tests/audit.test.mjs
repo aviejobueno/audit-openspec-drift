@@ -446,3 +446,21 @@ test('installer requires the selected release and a clean matching tag', t => {
   git('-c','user.name=Release QA','-c','user.email=qa@localhost','commit','-qm','Different HEAD');
   assert.notEqual(install(selectedRelease,'-Update').status,0);
 });
+
+test('passed cases cannot promote assertions in recognizable nested helpers or callbacks', () => {
+  const row={test:'runs',method:'runs',status:'passed',failureLine:0};
+  for(const body of [
+    '  const later = () => {\n    expect(value).toBe(true);\n  };',
+    '  function later() {\n    expect(value).toBe(true);\n  }',
+    '  const helper = { check() {\n    expect(value).toBe(true);\n  } };',
+    '  Promise.resolve().then(() => {\n    expect(value).toBe(true);\n  });'
+  ]) {
+    const source="test('runs', () => {\n"+body+'\n});';
+    const result=normalizeCases([row],source,'vitest',0)[0];
+    assert.equal(result.outcome,'inconclusive');assert.deepEqual(result.assertions,[]);
+  }
+  const direct=normalizeCases([row],"test('runs', () => {\n  expect(value).toBe(true);\n});",'vitest',0)[0];
+  assert.equal(direct.outcome,'pass');
+  const localFunction='public void runs()\n{\n  void Later() {\n    Assert.True(value);\n  }\n}';
+  assert.equal(normalizeCases([row],localFunction,'dotnet',0)[0].outcome,'inconclusive');
+});

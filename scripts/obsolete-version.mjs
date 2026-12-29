@@ -2,7 +2,7 @@
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { validateCatalogue, maintain } from './update-versions.mjs';
+import { validateCatalogue, maintain, retainedRelease } from './update-versions.mjs';
 import { releaseGit as git, gitOutput as output, requireCleanMain } from './publish-version.mjs';
 
 const pattern = /^v(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/;
@@ -22,6 +22,7 @@ export function obsoleteCatalogue(input,{version,replacement,reason}) {
   const entry = data.versions.find(v => v.tag === version);
   if (!entry) throw Error('The selected version is not in the catalogue.');
   if (entry.status === 'obsolete') throw Error('The selected version is already obsolete.');
+  if (retainedRelease(version)) throw Error('Releases from v1.5.0 onward are protected and cannot be declared obsolete.');
   if (!data.versions.some(v => v.tag === replacement && v.status === 'supported'))
     throw Error('The replacement must exist and remain supported.');
   Object.assign(entry,{status:'obsolete',replacement,reason:reason.trim()});

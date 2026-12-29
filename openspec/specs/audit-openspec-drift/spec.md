@@ -237,21 +237,21 @@ The skill SHALL write clear, concise and coherent reports in the recorded output
 - **AND** source text remains escaped so paragraph formatting does not introduce executable markup or unintended links
 
 ### Requirement: Skill release identity
-The skill SHALL identify its current release as v1.5.0 using metadata.version in SKILL.md. The installer, controller, audit plan and reports SHALL expose that release independently of the OpenSpec CLI version and audit run ID.
+The skill SHALL identify its current release as v1.5.1 using metadata.version in SKILL.md. The installer, controller, audit plan and reports SHALL expose that release independently of the OpenSpec CLI version and audit run ID.
 
 #### Scenario: Identify the installed release
 - **WHEN** a developer runs the controller with --version
-- **THEN** it prints audit-openspec-drift v1.5.0 without creating audit files
+- **THEN** it prints audit-openspec-drift v1.5.1 without creating audit files
 
 #### Scenario: Record the first audit
 - **WHEN** the developer starts the first historical audit with baseline-01
-- **THEN** the plan and reports record skillVersion as 1.5.0
+- **THEN** the plan and reports record skillVersion as 1.5.1
 - **AND** the plan schema starts at format 1
 
 #### Scenario: Install a selected release
-- **WHEN** a developer requests installation with -Release v1.5.0
-- **THEN** the installer verifies that the source metadata identifies version 1.5.0 before writing files
-- **AND** a Git source checkout must match the v1.5.0 tag with unchanged managed source files
+- **WHEN** a developer requests installation with -Release v1.5.1
+- **THEN** the installer verifies that the source metadata identifies version 1.5.1 before writing files
+- **AND** a Git source checkout must match the v1.5.1 tag with unchanged managed source files
 - **AND** a mismatch stops installation
 
 ### Requirement: OpenSpec minimum version and runtime compatibility
@@ -271,3 +271,33 @@ The controller SHALL require stable OpenSpec >= 2.3.0, check consumed CLI/JSON i
 - **WHEN** a compatible validator reports an invalid Spec
 - **THEN** that source problem remains an audit warning instead of a version incompatibility
 - **AND** changing the installed OpenSpec version later stops further review until the recorded version is restored or a new run is started
+
+### Requirement: Conservative assertion candidates
+The controller SHALL keep a passed case inconclusive when recognizable nested functions or callbacks prevent its source assertions from proving direct execution. It SHALL preserve the existing requirements for captured failing assertions and repeated failures.
+
+#### Scenario: An assertion exists in an uncalled helper
+- **WHEN** a passed case contains an assertion inside a recognizable nested function
+- **THEN** that source assertion alone cannot establish a passing behavioral result
+
+### Requirement: Incomplete initialization diagnostics
+The controller SHALL reject unsupported OpenSpec versions before creating tracked-file backups and explain a prior incomplete initialization without overwriting its backups.
+
+#### Scenario: A prerequisite is corrected before a plan exists
+- **WHEN** an unsupported CLI prevents initialization before backups exist
+- **THEN** the same unused run ID can be retried after correcting the prerequisite
+
+#### Scenario: A failed attempt already has backups but no plan
+- **WHEN** a new audit request encounters an existing baseline backup folder without a plan
+- **THEN** the controller explains the incomplete initialization and asks for a new ID while preserving existing artifacts
+
+### Requirement: Retained releases and bilingual release history
+The catalogue and publication tools SHALL retain supported releases covered by the retention policy, preserve existing tags and historical guide entries, and require English and Spanish notes for every new publication.
+
+#### Scenario: A correction release is published
+- **WHEN** a new patch release is prepared with both translations
+- **THEN** its notes are added to both guides and earlier history entries keep their original version numbers
+- **AND** preceding protected releases retain their download links and documentation
+
+#### Scenario: A protected release is selected for obsolescence
+- **WHEN** a catalogue edit or legacy support-status operation attempts to retire a protected release
+- **THEN** validation rejects the change before public files or tags are altered

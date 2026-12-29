@@ -120,6 +120,8 @@ function operate(id,dir,scope) {
     const prepared=join(dir,'localization.json');
     const locale=configuredLocalization(existsSync(prepared)?recover(prepared):undefined);
     if (scope) checkScope(realpathSync.native('.'),scope);
+    requireCleanAuditRoot(realpathSync.native('.'));
+    checkVersion(); // Reject unsupported tools before creating tracked-file backups.
     const protection=captureBaseline(realpathSync.native('.'),dir);
     const plan=createPlan(id,Number(options.get('--batch-size')||8),options.get('--store')||'',locale,scope);
     plan.gitProtection=protection;

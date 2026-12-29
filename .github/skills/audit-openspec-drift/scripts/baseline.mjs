@@ -63,6 +63,7 @@ export function captureBaseline(root, dir) {
   if (git(root,'status','--porcelain=v1','--untracked-files=no') !== '') throw Error('The branch has tracked or staged changes. Start with a clean branch.');
   const entries = tracked(root);
   const folder=join(dir,'tracked-baseline');
+  if (existsSync(folder)) throw Error('This run has an incomplete initialization and no saved plan. Preserve its existing artifacts and start with a new --id. Do not delete baseline backups to force a retry.');
   mkdirSync(folder,{mode:0o700});
   const files=entries.map((entry,index) => {
     const file=safePath(root,entry.path), st=lstatSync(file);
