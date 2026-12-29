@@ -1,0 +1,16 @@
+// Shared output storage. Every caller supplies paths below the ignored audit root.
+import {closeSync,existsSync,fsyncSync,linkSync,lstatSync,mkdirSync,openSync,readFileSync,renameSync,unlinkSync,writeFileSync} from 'node:fs';
+import {createHash,randomUUID} from 'node:crypto';
+import {resolve,join} from 'node:path';
+import {spawnSync} from 'node:child_process';
+import {hostname} from 'node:os';
+export const json=value=>JSON.stringify(value,null,2)+'\n';
+export function directory(path,create=false){if(create&&!existsSync(path))mkdirSync(path,{mode:0o700});if(!existsSync(path)||!lstatSync(path).isDirectory())throw Error('Missing directory or disallowed link at '+path);}
+export function read(path){if(!lstatSync(path).isFile()||lstatSync(path).isSymbolicLink())throw Error('Expected a regular file at '+path);return readFileSync(path,'utf8');}
+export function atomicWrite(path,text,exclusive=false){const temp=path+'.'+randomUUID()+'.tmp',fd=openSync(temp,'wx',0o600);try{try{writeFileSync(fd,text);fsyncSync(fd);}finally{closeSync(fd);}if(exclusive)linkSync(temp,path);else renameSync(temp,path);}finally{if(existsSync(temp))unlinkSync(temp);}}
+export function publish(path,data){atomicWrite(path,json({checksum:createHash('sha256').update(json(data)).digest('hex'),data}),true);}
+export function recover(path){const {checksum,data}=JSON.parse(read(path));if(!data||createHash('sha256').update(json(data)).digest('hex')!==checksum)throw Error('Incomplete or modified file. Restore the original copy of '+path);return data;}
+export function lock(dir,name='run.lock.json'){const path=join(dir,name);if(existsSync(path)){const previous=JSON.parse(read(path));if(previous.host!==hostname()||!Number.isSafeInteger(previous.pid)||previous.pid<=0)throw Error('Check the run lock at '+path);let alive=true;try{process.kill(previous.pid,0);}catch(e){if(e.code==='ESRCH')alive=false;}if(alive)throw Error('Another process is working on this audit repository.');unlinkSync(path);}const token=json({host:hostname(),pid:process.pid,token:randomUUID()});atomicWrite(path,token,true);return()=>{if(existsSync(path)&&read(path)===token)unlinkSync(path);};}
+export function outputRoot(create=false){if(create){const tracked=spawnSync('git',['--no-optional-locks','ls-files','-z','--','.audit-openspec-runs'],{encoding:'utf8',windowsHide:true});if(tracked.status===0&&tracked.stdout)throw Error('Audit output must not be tracked by Git.');}const root=resolve('.audit-openspec-runs');directory(root,create);const ignore=join(root,'.gitignore');if(!existsSync(ignore)&&create)atomicWrite(ignore,'*\n',true);if(!read(ignore).split(/\r?\n/).includes('*'))throw Error('Audit output needs its local * ignore rule.');return root;}
+export function outputPath(reference,create=false){if(typeof reference!=='string'||!reference||/[\\:\x00-\x1f]/.test(reference)||reference.startsWith('/'))throw Error('Use an audit-root-relative output path with forward slashes.');let dir=outputRoot(create);for(const part of reference.split('/')){if(!part||part==='.'||part==='..')throw Error('Invalid audit output path.');dir=join(dir,part);directory(dir,create);}return dir;}
+export function identifier(value){if(typeof value!=='string'||! /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,80}$/.test(value))throw Error('Use an ID with letters, numbers, hyphens and underscores.');return value;}

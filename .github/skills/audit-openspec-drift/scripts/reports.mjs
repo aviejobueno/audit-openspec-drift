@@ -1,6 +1,7 @@
 import { translator } from './localization.mjs';
 import { lstatSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import {validateInsights,insightStats,executiveSection,reasons} from './insights.mjs';
 import { checkBehavior, behaviorState } from './behavior.mjs';
 
 const labels = {
@@ -85,7 +86,8 @@ export function validate(plan, batch, doc, state = behaviorState()) {
   const fields = ['expected', 'observed', 'evidence', 'check', 'action'];
   for (const result of doc.results) {
     const refs = ['codeRefs', 'checkRefs', 'proofs'];
-    checkKeys(result, ['id', 'status', 'risk', 'outcome', ...fields, ...refs]);
+    checkKeys(result, ['id', 'status', 'risk', 'outcome', ...fields, ...refs, 'reasonCode','obligations','impact']);
+    if(result.impact!==undefined)requireText(result,['impact']);
     const entry = missing.get(result.id);
     if (!entry) throw Error('Duplicate or unknown entry ID.');
     missing.delete(result.id);
@@ -107,7 +109,9 @@ export function validate(plan, batch, doc, state = behaviorState()) {
     requireText(finding, ['description', 'evidence', 'action']);
     if (!risks.includes(finding.risk)) throw Error('Each finding needs a risk rating from P0 to P3.');
   }
+  if(plan.executionMode==='static'&&doc.results.some(r=>['verified','confirmed_drift'].includes(r.status)||r.proofs?.length))throw Error('Static-only audits cannot accept execution proofs or conclusive behavior verdicts.');
   checkBehavior(plan, batch, doc, state);
+  validateInsights(plan,batch,doc);
 }
 
 function md(value) {
@@ -164,6 +168,8 @@ export function renderBatch(plan, batch, doc, receipts = new Map()) {
       t('- Evidence · ') + md(result.evidence),
       t('- Check · ') + md(result.check) + ' · ' + t({pass:'Passed',fail:'Failed',not_run:'Not run',inconclusive:'Inconclusive'}[result.outcome]),
       t('- Next action · ') + md(result.action));
+    if(result.impact)lines.push(t('Supported impact')+' · '+md(result.impact));
+    if(result.reasonCode)lines.push(t('Unresolved reason')+' · '+t(reasons[result.reasonCode]||'Not assessed'));
     const {missing} = measuredEffects(entry, result);
     if (missing.length) lines.push(t('- Spec lines without direct evidence · ') + missing.join(', '));
     for (const proof of result.proofs || []) {
@@ -188,7 +194,7 @@ export function renderBatch(plan, batch, doc, receipts = new Map()) {
   return lines.join('\n') + '\n';
 }
 
-export function consolidate(plan, saved, receipts = new Map()) {
+export function consolidate(plan, saved, receipts = new Map(), mappings=[]) {
   const t=translator(plan);
   const nextBatch = plan.batches.find(batch => !saved.has(batch.id))?.id || null;
   const counts = Object.fromEntries(Object.keys(labels).map(key => [key, 0]));
@@ -273,12 +279,14 @@ export function consolidate(plan, saved, receipts = new Map()) {
     if (!changes.length) schedule.push(t('None.'));
   }
   const warnings = [...plan.warnings, ...conflicts];
+  const insights=plan.featureSchema?insightStats(plan,saved,mappings):{};
   const status = {
+    ...insights,executionMode:plan.executionMode||'observed',
     skillVersion:plan.skillVersion, scope:plan.scope || {type:'historical'}, outputLanguage:plan.outputLanguage || 'en',
     totalDocuments: documents.size, reviewedDocuments: documents.size - pendingDocuments.size,
     totalRequirements: plan.requirements, reviewedRequirements, manualEntries, reviewedManual,
     totalEntries, tracedEntries, totalEffectLines, checkedEffectLines, behaviorCheckedEntries, testExecutions:receipts.size, confirmedDriftEntries, unresolvedEntries,
-    partialCoverage: Boolean(nextBatch || warnings.length || unresolvedEntries || tracedEntries < totalEntries || checkedEffectLines < totalEffectLines),
+    partialCoverage: Boolean((plan.featureSchema&&(insights.unmappedEntries||insights.declaredObligations>insights.evidencedObligations||insights.unreviewedSurfaces||insights.unspecifiedSurfaces||insights.uncertainSurfaces||plan.surfaceInventory?.limitations.length))||nextBatch || warnings.length || unresolvedEntries || tracedEntries < totalEntries || checkedEffectLines < totalEffectLines),
     id: plan.id, runToken: plan.runToken, branch:plan.gitProtection?.branch || null, commit:plan.gitProtection?.head || null,
     nextBatch, savedBatches: saved.size, totalBatches: plan.batches.length,
     totalScenarios: plan.scenarios, reviewedScenarios, counts, warningCount: warnings.length,
@@ -308,6 +316,7 @@ export function consolidate(plan, saved, receipts = new Map()) {
     '', t('## Priorities'), '', t('Recorded actions · ') + actions.length + t(' | P0 risks · ') + status.criticalCount,
     ...actions.slice(0, 5).map(a => '- **' + a[0] + '** · ' + a[1] + ' · ' + a[4] + ' · ' + a[5]),
     '', t('## Scope and issues'), '', ...warnings.map(warning => '- ' + md(warning))];
+  if(plan.featureSchema){summary.push('',t('Declared obligations')+' · '+insights.declaredObligations+' | '+t('Obligations with direct evidence')+' · '+insights.evidencedObligations,'',t('Obligation counts are per reviewed entry; a requirement and its scenarios can describe the same business effect.'),'',t('Public behavior reviewed')+' · '+insights.reviewedSurfaces+' / '+insights.surfaceCandidates,'','['+t('Business obligations')+'](obligations.md) · ['+t('Public behavior inventory')+'](public-behavior.md) · ['+t('Decisions and follow-up')+'](decisions.md)',...executiveSection(plan,saved));}
   if (!warnings.length) summary.push(t('No automatic inventory warnings. Check the limitations in each batch report.'));
   if (nextBatch) summary.push('', t('Next batch · ') + nextBatch);
   else {

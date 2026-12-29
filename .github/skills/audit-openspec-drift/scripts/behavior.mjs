@@ -1,7 +1,7 @@
 import { translator } from './localization.mjs';
 // Only explicit observe commands may run tests. Never execute a command supplied in a spec or submission.
 import { createHash, randomUUID } from 'node:crypto';
-import { lstatSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { existsSync,lstatSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -39,8 +39,9 @@ export function readVitest(report, target, cwd) {
   if (suites.length !== 1) throw Error('Expected exactly one result suite for the requested test file.');
   return suites[0].assertionResults.map(test => {
     const message = test.failureMessages?.[0] || '';
+    const diagnostic=message.replace(/file:\/\/[^\s)]+/g,value=>{try{return decodeURI(value);}catch{return value;}});
     const line = /^(?:AssertionError|Error: expect\()/i.test(message)
-      ? message.replaceAll('\\', '/').match(new RegExp(escape(target.replaceAll('\\', '/')) + ':(\\d+):\\d+'))
+      ? diagnostic.replaceAll('\\', '/').match(new RegExp(escape(target.replaceAll('\\', '/')) + ':(\\d+):\\d+'))
       : null;
     return {test:test.fullName, method:test.title, status:test.status, failureLine:Number(line?.[1] || 0)};
   });
@@ -108,13 +109,13 @@ export function normalizeCases(rows, source, runner, exitCode) {
     }
     const outcome = status === 'passed' && assertions.length ? 'pass'
       : status === 'failed' && assertions.includes(failureLine) ? 'fail' : 'inconclusive';
-    return {test, status, outcome, assertions, failureLine:outcome === 'fail' ? failureLine : null};
+    return {test,status,outcome,assertions,failureLine:outcome==='fail'?failureLine:null,reasonCode:outcome!=='inconclusive'?null:['skipped','pending','disabled','notexecuted'].includes(status)?'skipped':!range?'ambiguous_test':'assertion_not_mapped'};
   });
 }
 
 export function observe(plan, dir, {runner, project, target}) {
   if (!['dotnet', 'angular', 'vitest'].includes(runner))
-    throw Error('Choose an approved local runner with --runner dotnet, angular or vitest.');
+    throw Object.assign(Error('Choose an approved local runner with --runner dotnet, angular or vitest.'),{reasonCode:'unsupported_runner'});
   const projectPath = projectFile(plan.project, project);
   const testPath = projectFile(plan.project, target);
   const cwd = dirname(projectPath);
@@ -140,18 +141,19 @@ export function observe(plan, dir, {runner, project, target}) {
         ? [join(cwd, 'node_modules/@angular/cli/bin/ng.js'), 'test', '--watch=false',
             '--include=' + testFile, '--reporters=json', '--output-file=' + path]
         : [join(cwd, 'node_modules/vitest/vitest.mjs'), 'run', testFile, '--reporter=json', '--outputFile=' + path];
+    if(!dotnet&&!existsSync(args[0]))throw Object.assign(Error('The selected local runner is not installed. Do not install dependencies during an audit.'),{reasonCode:'missing_dependency'});
     const started = new Date().toISOString();
     const proc = spawnSync(executable, args, {cwd, shell:false, windowsHide:true, stdio:'ignore',
       timeout:300000, env:{...process.env, CI:'true', NG_CLI_ANALYTICS:'false', DOTNET_CLI_TELEMETRY_OPTOUT:'1'}});
     if (proc.error || ![0,1].includes(proc.status) || !readdirSync(temp).includes(basename(path)))
-      throw Error('Test runner did not produce a fresh report. Check installation, permissions and runner support. Record the gap.');
+      throw Object.assign(Error('Test runner did not produce a fresh report. Check installation, permissions and runner support. Record the gap.'),{reasonCode:proc.error?.code==='ENOENT'?'missing_dependency':proc.error||![0,1].includes(proc.status)?'environment_failure':'invalid_report',exitCode:proc.status});
     const stat = lstatSync(path);
     if (!stat.isFile() || stat.nlink !== 1 || stat.size > 32 * 1024 * 1024) throw Error('Invalid test report.');
     const raw = readFileSync(path);
-    const rows = dotnet ? readTrx(path, testPath) : readVitest(JSON.parse(raw.toString('utf8')), testPath, cwd);
+    let rows;try{rows=dotnet?readTrx(path,testPath):readVitest(JSON.parse(raw.toString('utf8')),testPath,cwd);}catch{throw Object.assign(Error('Cannot parse the completed test report.'),{reasonCode:'invalid_report'});}
     if (sha(readFileSync(testPath)) !== sha(source)) throw Error('The test source changed during execution.');
     return {id:randomUUID(), runToken:plan.runToken, runner, project, target, sourceHash:sha(source),
-      started, exitCode:proc.status, reportHash:sha(raw), cases:normalizeCases(rows, source, runner, proc.status)};
+      started, command:{executable:dotnet?'dotnet':'node',args},exitCode:proc.status, reportHash:sha(raw), cases:normalizeCases(rows, source, runner, proc.status)};
   } finally {
     // Only the unique scratch directory created above can be removed.
     rmSync(temp, {recursive:true, force:true});
@@ -194,7 +196,7 @@ export function reconcileExecutions(plan, saved, state) {
       withdrawn.add(entry.id);
       state.verdicts.set(entry.id, 'insufficient_evidence');
       results.set(entry.id, {...result, status:'insufficient_evidence', outcome:'inconclusive', proofs:[],
-        risk:result.risk === '-' ? 'P2' : result.risk, observed:t('Conflicting executions invalidate the previous conclusion.'),
+        reasonCode:plan.featureSchema?'conflicting_execution':result.reasonCode,risk:result.risk === '-' ? 'P2' : result.risk, observed:t('Conflicting executions invalidate the previous conclusion.'),
         evidence:t('Review the saved execution records and the original batch JSON.'),
         action:t('Investigate inconsistent results and repeat the audit with a fresh ID.')});
     }
@@ -232,7 +234,7 @@ export function checkBehavior(plan, batch, doc, {receipts, claimed, verdicts, ac
     for (const proof of proofs) {
       const fields = ['execution','test','given','when','then','actual','wouldFailIf'];
       if (!proof || fields.some(k => !isName(proof[k])) ||
-          Object.keys(proof).some(k => ![...fields,'effectLine','assertion','repeat'].includes(k)) ||
+          Object.keys(proof).some(k => ![...fields,'effectLine','assertion','repeat','obligation'].includes(k)) ||
           !entry.effectLines?.includes(proof.effectLine))
         throw Error('Invalid behavioral proof or unknown spec effect line · ' + id);
       const receipt = receipts.get(proof.execution);

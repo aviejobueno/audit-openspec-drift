@@ -1,6 +1,7 @@
 // Run from the repository root with Node.js and OpenSpec 2.3.0 on PATH.
 // Exercise the shipped specification in temporary workspaces, never a user's files.
 import test from 'node:test';
+import {pathToFileURL} from 'node:url';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -463,4 +464,11 @@ test('passed cases cannot promote assertions in recognizable nested helpers or c
   assert.equal(direct.outcome,'pass');
   const localFunction='public void runs()\n{\n  void Later() {\n    Assert.True(value);\n  }\n}';
   assert.equal(normalizeCases([row],localFunction,'dotnet',0)[0].outcome,'inconclusive');
+});
+
+test('Vitest failure locations accept encoded file URLs for spaced paths',()=>{
+ const target=resolve('a spaced folder/audit.spec.ts');
+ const message='Error: expect(value).toBe(true)\n at '+pathToFileURL(target).href+':7:3';
+ const rows=readVitest({testResults:[{name:target,assertionResults:[{fullName:'case',title:'case',status:'failed',failureMessages:[message]}]}]},target,process.cwd());
+ assert.equal(rows[0].failureLine,7);
 });

@@ -3,12 +3,12 @@ name: audit-openspec-drift
 user-invocable: false
 description: Audit OpenSpec requirements against implementation and tests with an AI coding agent. Use for full historical audits, resuming saved batches, investigating drift, reviewing a capability or pull request, and checking an active change or migration.
 metadata:
-  version: "1.5.1"
+  version: "1.6.0"
 ---
 
 # Audit OpenSpec drift
 
-Skill release **v1.5.1**. Read the version from `metadata.version` in this file. This release requires stable OpenSpec >= 2.3.0. Later versions must pass the runtime checks of the consumed CLI/JSON contract; future compatibility is not guaranteed. A contract failure stops the saved audit with a version-specific incompatibility error. Never bypass it with a manual audit presented as a completed saved run. The actual CLI version is saved in the plan and must remain unchanged when resuming. Start the first historical audit with `baseline-01`.
+Skill release **v1.6.0**. Read the version from `metadata.version` in this file. This release requires stable OpenSpec >= 2.3.0. Later versions must pass the runtime checks of the consumed CLI/JSON contract; future compatibility is not guaranteed. A contract failure stops the saved audit with a version-specific incompatibility error. Never bypass it with a manual audit presented as a completed saved run. The actual CLI version is saved in the plan and must remain unchanged when resuming. Start the first historical audit with `baseline-01`.
 
 Find where the implemented product diverges from the current requirements in `openspec/specs/`. Work at the project root with GitHub Copilot in agent mode, Codex or Claude Code. Establish the intended behavior, what the reviewed revision actually does and what remains unproven. Preserve product code, configuration, specifications, archives and history. Propose corrections separately.
 
@@ -23,6 +23,10 @@ The installed `audit-openspec-drift.prompt.md` is the user entry point; this cor
 Start a historical audit only at the Git repository root on an attached branch with a commit and no tracked or staged changes. The controller records that branch, commit and a private copy of every supported Git-tracked file under the run directory. Before every batch and test, require the same branch and commit and the tracked baseline. The controller checks and restores tracked files after tests and before saving a batch; if it restores changes, repeat the affected work and do not treat its result as evidence. Stop if branch, commit, index, backup integrity or restoration cannot be verified. Never switch branches, reset, stage, commit, push or remove untracked files during an audit. Untracked and ignored files are outside this restoration guarantee.
 
 Only Git-tracked specifications are part of the committed audit. Record excluded untracked specification documents as a coverage limitation. The audit assumes nobody else changes the same local checkout while it runs: detected tracked changes will be restored and their previous contents kept in the audit recovery folder. The backup may contain confidential source, so protect the entire run directory. This is post-execution recovery, not write prevention or a sandbox: files can change temporarily, and external services and files outside the tracked baseline are not restored. Run only trusted, authorized tests in approved environments with synthetic data; do not use production or real Azure resources. If any protection is unavailable, stop rather than claim success.
+
+## Extended review tools
+
+Read [features.md](references/features.md) for doctor, frozen execution modes, obligation/proof mapping, public-behavior review, completed-audit comparison, Product decisions and local action export. These are explicit prompt requests; do not turn a status, comparison or decision request into a new audit. Keep the existing evidence and baseline rules. A static audit never runs project tests or adapters. For every new result, declare the business obligations and its unresolved reason; conclusive proofs must identify each obligation. Review heuristic public-behavior candidates, add missed tracked entry points and record their relationship to Specs. Apply the report-writing standard to all new narrative fields. Saved decisions never alter original findings or establish compliance.
 
 ## Output language
 

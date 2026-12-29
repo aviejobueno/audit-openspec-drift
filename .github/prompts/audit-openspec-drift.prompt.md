@@ -2,8 +2,20 @@
 name: audit-openspec-drift
 agent: agent
 description: Audit OpenSpec requirements against implementation and tests
-argument-hint: <baseline-NN | spec TARGET [RUN_ID] | change TARGET [RUN_ID] | resume RUN_ID [spec TARGET | change TARGET] | status RUN_ID [spec TARGET | change TARGET]>
+argument-hint: <doctor [REPORT_ID] | [static] baseline-NN | [static] spec TARGET [RUN_ID] | [static] change TARGET [RUN_ID] | resume RUN_ID [spec TARGET | change TARGET] | status RUN_ID [spec TARGET | change TARGET] | compare BEFORE AFTER COMPARISON_ID | decide RUN_ID [spec TARGET | change TARGET] | export RUN_ID [spec TARGET | change TARGET]>
 ---
+
+## Herramientas de revisión y política de ejecución
+
+Estas rutas son explícitas y tienen prioridad sobre la sección de auditoría histórica:
+
+- `doctor [REPORT_ID]`: carga el núcleo y `references/features.md`; ejecuta solo `doctor`, con `--id REPORT_ID` si se solicita guardar el diagnóstico. Explica `ready`, `ready_with_limitations` o `blocked`. No ejecutes pruebas ni inicies una auditoría. Sin ID no guardes un informe; para un idioma sin catálogo integrado traduce language-template y envía el catálogo por stdin a `doctor --catalog stdin`. Para un idioma sin catálogo integrado y con ID, prepara antes el catálogo con `prepare-language --area diagnostics --id REPORT_ID`.
+- `static` antes de `baseline-NN`, `spec` o `change`: inicia ese alcance con `audit --mode static`. Continúa sus lotes e informes, pero no ejecutes pruebas por ninguna vía. El modo no se puede cambiar al reanudar. Las conclusiones de comportamiento permanecen provisionales.
+- `compare BEFORE AFTER COMPARISON_ID`: ejecuta únicamente `compare --before BEFORE --after AFTER --id COMPARISON_ID`. BEFORE y AFTER son carpetas relativas a `.audit-openspec-runs/`, por ejemplo `baseline-01` o `specs/booking/review-01`. Exige dos auditorías terminadas del mismo proyecto y un ID de comparación libre. No reanudes las auditorías, cambies la rama ni vuelvas a ejecutar pruebas. Para un idioma sin catálogo integrado prepara `--area comparisons` con el mismo ID.
+- `decide RUN_ID [spec TARGET | change TARGET]`: utiliza `decide` con el selector guardado. Pide la decisión, el destino y el motivo si no están claros. Obtén cualquier responsable o acción de la petición del usuario; no los inventes. Envía el JSON descrito en features.md. Una opinión de falso positivo no borra el hallazgo ni mejora su evidencia.
+- `export RUN_ID [spec TARGET | change TARGET]`: ejecuta solo `export-actions` con ese alcance. Genera propuestas de tareas en Markdown dentro de la salida; no publiques incidencias ni envíes mensajes a servicios externos.
+
+En toda auditoría nueva, desglosa las obligaciones de cada requisito y escenario, incluso si hay varios efectos en una línea. Envía `reasonCode`, `obligations` y el ID `obligation` de cada prueba concluyente según features.md. Revisa y clasifica los candidatos de comportamiento público con `surfaces`; añade los que falten mediante `additions`. La estructura no demuestra por sí sola comprensión completa. Aplica la calidad de redacción exigida en el núcleo a todos los informes nuevos.
 
 ## Selección del alcance
 

@@ -14,10 +14,10 @@ export function readSettings() {
   return {schemaVersion:1,outputLanguage:canonicalLanguage(settings.outputLanguage)};
 }
 const links=value=>[...value.matchAll(/\]\(([^)]*)\)/g)].map(match=>match[1]);
-export function validateLocalization(input,language) {
+export function validateLocalization(input,language,{legacy=false}={}) {
   if(!input || typeof input!=='object' || Array.isArray(input) || Object.keys(input).some(key=>!['language','messages'].includes(key)) || canonicalLanguage(input.language)!==canonicalLanguage(language))throw Error('The translation language must match the installed output language.');
   const messages=input.messages,english=englishMessages();
-  if(!messages || typeof messages!=='object' || Array.isArray(messages) || Object.keys(messages).sort().join()!==Object.keys(english).sort().join())throw Error('Provide exactly every message ID from language-template; do not omit or add messages.');
+  if(!messages || typeof messages!=='object' || Array.isArray(messages) || (legacy?Object.keys(messages).some(id=>!Object.hasOwn(english,id)):Object.keys(messages).sort().join()!==Object.keys(english).sort().join()))throw Error('Provide exactly every message ID from language-template; do not omit or add messages.');
   for(const [id,value] of Object.entries(messages)) {
     const original=english[id];
     if(typeof value!=='string' || !value.trim() || value.length>6000 || /[\x00-\x1f<>`\\]/.test(value) || /!\[|https?:|javascript:/i.test(value) ||

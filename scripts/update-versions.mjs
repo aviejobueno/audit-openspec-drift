@@ -22,11 +22,12 @@ export function validateCatalogue(data) {
     throw Error('Invalid release catalogue.');
   const seen = new Set();
   for (const item of data.versions) {
-    if (!exact(item,['tag','status','summary','replacement','reason']) || !tagPattern.test(item.tag) ||
+    if (!(exact(item,['tag','status','summary','replacement','reason'])||exact(item,['tag','status','summary','replacement','reason','notes'])) || !tagPattern.test(item.tag) ||
         seen.has(item.tag) || !['supported','obsolete'].includes(item.status) || !text(item.summary))
       throw Error('Invalid or duplicate version.');
     if (retainedRelease(item.tag) && item.status !== 'supported')
       throw Error('Releases from v1.5.0 onward must remain supported and downloadable; they cannot be declared obsolete.');
+    if(Object.hasOwn(item,'notes')&&(!exact(item.notes,['en','es'])||!['en','es'].every(lang=>typeof item.notes[lang]==='string'&&item.notes[lang].trim()&&item.notes[lang].length<=16000&&!/^#{1,3}\s/m.test(item.notes[lang]))))throw Error('Release notes require English and Spanish prose or lists.');
     seen.add(item.tag);
     if (item.status === 'supported' && (item.reason !== null || item.replacement !== null))
       throw Error('Supported versions cannot have a withdrawal reason or replacement.');
@@ -53,6 +54,7 @@ export function renderCatalogue(data) {
     return `| ${v.tag} | ${status} | ${download} | ${docs} |`;
   });
   const obsolete = versions.filter(v => v.status === 'obsolete');
+  const history=versions.filter(v=>v.notes).map(v=>'### '+v.tag+'\n\n[English guide]('+base+'/blob/'+v.tag+'/audit-openspec-drift-guide-en.md) · [Guía en español]('+base+'/blob/'+v.tag+'/audit-openspec-drift-guide-es.md)\n\n#### English\n\n'+v.notes.en+'\n\n#### Español\n\n'+v.notes.es).join('\n\n');
   return `# Versions\n\n` +
     `[Open the current catalogue](${base}/blob/main/VERSIONS.md). A copy viewed inside a tag records the catalogue at that revision. Consult main for current support status.\n\n` +
     `**Latest supported version — [${data.latest}](${base}/tree/${data.latest})**\n\n` +
@@ -62,11 +64,12 @@ export function renderCatalogue(data) {
     (obsolete.length ? obsolete.map(v => `- **${v.tag}** — ${v.reason} Use **${v.replacement}**. Documentation remains available through the table above.`).join('\n')
       : 'No versions are currently declared obsolete.') + '\n\n' +
     `Obsolete versions have no download link in this catalogue and must not be selected for new installations. Their tags and documentation are retained for historical reference. GitHub public tags still expose source archives and Git history, so this catalogue cannot technically prevent retrieval of that source.\n\n` +
+    `## Release history and upgrade notes\n\n${history || 'No detailed release notes recorded.'}\n\n` +
     `## How versions are maintained\n\n` +
     `The source of truth is [releases.json](releases.json). Tags identify immutable source snapshots. From v1.5.0 onward, every published release remains supported and downloadable. The latest release is recommended; earlier retained releases remain available with their own documentation. Historical obsolescence decisions before v1.5.0 are retained. Tags and their documentation are never changed.\n\n` +
     `Use **GitHub Actions → Publish version → Run workflow** on main. Enter the exact next version and an English summary. Leave dry_run enabled to preview, or disable it to publish. The workflow prepares and validates one commit containing the updated skill version, README, both guides and catalogue, creates its annotated tag and atomically publishes both refs.\n\n` +
     `See [Publishing versions](RELEASING.md) for the steps, permissions, failure handling and local maintainer commands. The MAJOR.MINOR.PATCH policy is explained in the [publication procedure](RELEASING.md#run-the-workflow). Existing tags and their documentation are never rewritten.\n\n` +
-    `The legacy support-status tools reject v1.5.0 and every later release. New publications retain all existing supported versions. Each new release includes English and Spanish upgrade notes in guide section 11.\n\n` +
+    `The legacy support-status tools reject v1.5.0 and every later release. New publications retain all existing supported versions. Each new release includes English and Spanish upgrade notes in this catalogue; guides link here.\n\n` +
     `The check command verifies that each tag exists and contains README.md, both guides and the skill metadata with the matching version. It writes no files into your application.\n`;
 }
 

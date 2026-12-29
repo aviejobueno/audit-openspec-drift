@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync, readFileSync, writeFileSync, copyFileSync, mkdirSy
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
-import { allowedVersions, prepare, publish, updateReleaseText, addReleaseNotes } from '../scripts/publish-version.mjs';
+import { allowedVersions, prepare, publish, updateReleaseText, withReleaseNotes } from '../scripts/publish-version.mjs';
 
 const current = JSON.parse(readFileSync('releases.json','utf8'));
 const highest = current.versions.map(v => v.tag).sort((a,b) => {
@@ -59,10 +59,11 @@ test('preparation preserves old documentation and publishes main and its new tag
   assert.equal(data.versions.find(v=>v.tag===current.latest).status,'supported');
   for(const lang of ['en','es']) {
     const document=readFileSync(join(checkout,'audit-openspec-drift-guide-'+lang+'.md'),'utf8');
-    const original=readFileSync('audit-openspec-drift-guide-'+lang+'.md','utf8').match(/<!-- release-history:start -->([\s\S]*?)<!-- release-history:end -->/)[1].trim();
-    assert.ok(document.includes(original),'Historical notes must remain byte-for-byte unchanged.');
-    assert.ok(document.includes('### '+next));
+    assert.ok(!document.includes('## 11.'));
+    assert.ok(document.includes('VERSIONS.md#release-history-and-upgrade-notes'));
   }
+  assert.deepEqual(data.versions.find(v=>v.tag===current.latest).notes,current.versions.find(v=>v.tag===current.latest).notes);
+  assert.ok(readFileSync(join(checkout,'VERSIONS.md'),'utf8').includes(notes.notesEn));
   assert.ok(readFileSync(join(checkout,'VERSIONS.md'),'utf8').includes('/archive/refs/tags/'+current.latest+'.zip'));
   assert.match(readFileSync(join(checkout,'VERSIONS.md'),'utf8'),new RegExp(next.replaceAll('.','\\.')));
   assert.ok(readFileSync(join(checkout,'audit-openspec-drift-guide-en.md'),'utf8').includes("$Release = '"+next+"'"));
@@ -111,10 +112,8 @@ test('release history and retention policy keep their original version numbers',
   const updated=updateReleaseText(source,'1.5.0','v1.5.1');
   assert.ok(updated.startsWith('Current v1.5.1; unrelated v1x5x0'));
   assert.ok(updated.includes('From v1.5.0 onward'));
-  const withNotes=addReleaseNotes(updated,'v1.5.1','Fix a demonstrated fault.');
-  assert.ok(withNotes.includes('### v1.5.0\nOriginal behavior.'));
-  assert.ok(withNotes.includes('### v1.5.1\n\nFix a demonstrated fault.'));
-  assert.throws(()=>addReleaseNotes(withNotes,'v1.5.1','Duplicate'),/already exist/);
+  assert.deepEqual(withReleaseNotes('v1.5.1','Fix a demonstrated fault.','Corrige un fallo demostrado.'),{en:'Fix a demonstrated fault.',es:'Corrige un fallo demostrado.'});
+  assert.throws(()=>withReleaseNotes('v1.5.1','## Invalid heading','Traducción'),/English and Spanish/);
 });
 test('missing bilingual notes fail before any release files change',t=>{
   const {checkout,git}=fixture(t),before=git(checkout,'rev-parse','HEAD');

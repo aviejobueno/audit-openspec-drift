@@ -44,14 +44,9 @@ function validNotes(value) {
   return typeof value==='string' && value.trim().length>0 && value.length<=16000 &&
     !/[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(value) && !/^#{1,3}\s/m.test(value) && !/<!--\s*release-history:/i.test(value);
 }
-export function addReleaseNotes(source,version,notes) {
-  if (!pattern.test(version || '') || !validNotes(notes)) throw Error('Provide English and Spanish release notes; use prose or lists without level 1-3 headings.');
-  const marker=/<!-- release-history:start -->([\s\S]*?)<!-- release-history:end -->/g;
-  const matches=[...source.matchAll(marker)];
-  if (matches.length!==1) throw Error('Each guide needs exactly one release-history block.');
-  const history=matches[0][1].trim();
-  if (history.split('\n').some(line=>line.trim()==='### '+version)) throw Error('Release notes for '+version+' already exist.');
-  return source.replace(marker,()=>`<!-- release-history:start -->\n\n### ${version}\n\n${notes.trim()}\n\n${history}\n\n<!-- release-history:end -->`);
+export function withReleaseNotes(version,notesEn,notesEs) {
+  if(!pattern.test(version||'')||!validNotes(notesEn)||!validNotes(notesEs))throw Error('Provide English and Spanish release notes; use prose or lists without level 1-3 headings.');
+  return {en:notesEn.trim(),es:notesEs.trim()};
 }
 
 export function prepare(root,{version,summary,notesEn,notesEs}) {
@@ -76,16 +71,15 @@ export function prepare(root,{version,summary,notesEn,notesEs}) {
   const base = output(root,'rev-parse','HEAD');
   if (output(root,'rev-parse','origin/main') !== base)
     throw Error('Start from the fetched origin/main revision before preparing a release.');
+  const notes=withReleaseNotes(version,notesEn,notesEs);
   // Prepare all document updates before writing any file.
   const updated=original.map(([file,text])=>{
     let next=updateReleaseText(text,old,version);
-    if(file==='audit-openspec-drift-guide-en.md') next=addReleaseNotes(next,version,notesEn);
-    if(file==='audit-openspec-drift-guide-es.md') next=addReleaseNotes(next,version,notesEs);
     return [file,next];
   });
   for(const [file,text] of updated) writeFileSync(resolve(root,file),text);
   catalogue.latest = version;
-  catalogue.versions.push({tag:version,status:'supported',summary:summary.trim(),replacement:null,reason:null});
+  catalogue.versions.push({tag:version,status:'supported',summary:summary.trim(),replacement:null,reason:null,notes});
   writeFileSync(resolve(root,'releases.json'),JSON.stringify(catalogue,null,2)+'\n');
   maintain(root,'render');
   const changed = [...files,'releases.json','VERSIONS.md'];

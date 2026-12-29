@@ -58,6 +58,13 @@ export function validateCliOutput(version, args, value) {
   if (!valid) throw compatibilityError(version,command,'Expected root.path as a nonempty string and ' + (args[0]==='list' ? (args.includes('--specs') ? 'specs[] with string id and nonnegative integer requirementCount.' : 'changes[] with string name.') : args[0]==='validate' ? 'items[] with string id/type and boolean valid.' : args[0]==='show' ? 'a string id and requirements[] with string name and scenarios[] containing string name.' : 'a JSON object for the resolved context.') + ' Fields are missing or have an unsupported type.');
   return value;
 }
+export function readOpenSpec(version,args,store='') {
+  let raw;
+  try {raw=cli([...args,'--json',...(store?['--store',store]:[])],args[0]==='validate');}
+  catch(error){throw compatibilityError(version,'openspec '+args.join(' '),'Check installation, project configuration and permissions. '+error.message);}
+  let value;try{value=JSON.parse(raw);}catch{throw compatibilityError(version,'openspec '+args.join(' '),'The command returned invalid JSON.');}
+  return validateCliOutput(version,args,value);
+}
 function git(cwd, ...args) {
   const r = spawnSync('git',['--no-optional-locks',...args],{...stdio,cwd});
   return r.status === 0 ? r.stdout : null;

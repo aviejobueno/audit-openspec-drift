@@ -7,7 +7,7 @@
 Audit OpenSpec Drift is a reusable AI coding skill that helps teams find gaps between the behavior agreed in their OpenSpec specifications and the software they have implemented. These discrepancies are called **drift**.
 
 <!-- release-status:start -->
-Recommended release: **v1.5.1**.
+Recommended release: **v1.6.0**.
 <!-- release-status:end -->
 
 <!-- obsolete-notices:start -->
@@ -22,12 +22,12 @@ Recommended release: **v1.5.1**.
 
 Historical, selected-Spec and selected-change audits are launched through an installed prompt. The core is hidden from direct skill invocation; client-specific entry points are explained in the guides.
 
-The result is a set of clear audit reports for Product, Engineering and QA: what should happen, what was found, why it matters, what evidence supports it and what action comes next. Reviews are saved in batches so an interrupted audit can resume. Product fixes and specification changes follow a separate workflow.
+The result is a set of clear audit reports for Product, Engineering and QA: what should happen, what was found, why it matters, what evidence supports it and what action comes next. Reviews are saved in batches so an interrupted audit can resume. Additional tools assess project readiness, map business obligations and public behavior, support saved static-only reviews, compare audits, and record decisions or export local task proposals. Product fixes and specification changes follow a separate workflow.
 
 Requires **stable OpenSpec 2.3.0 or later**, with runtime checks for the CLI functions it needs; incompatible versions stop the audit with a clear error. Supports installation for **GitHub Copilot, Codex and Claude Code** on **Windows, macOS and Linux**. The guide explains requirements, safeguards and validation limits.
 
 <!-- release-policy:start -->
-Releases from **v1.5.0 onward** remain available. See the [version catalogue](VERSIONS.md) and [release history and upgrade notes](audit-openspec-drift-guide-en.md#11-release-history-and-upgrade-notes).
+Releases from **v1.5.0 onward** remain available. See the [version catalogue](VERSIONS.md) and [release history and upgrade notes](VERSIONS.md#release-history-and-upgrade-notes).
 <!-- release-policy:end -->
 
 ### Learn more
@@ -47,7 +47,7 @@ Use the [complete English guide](audit-openspec-drift-guide-en.md) for all setup
 Audit OpenSpec Drift es una Skill reutilizable para agentes de programación con IA que ayuda a detectar diferencias entre el comportamiento acordado en las especificaciones OpenSpec y el software implementado. Estas discrepancias se llaman **derivas** o **drift**.
 
 <!-- release-status-es:start -->
-Versión recomendada: **v1.5.1**.
+Versión recomendada: **v1.6.0**.
 <!-- release-status-es:end -->
 
 <!-- obsolete-notices-es:start -->
@@ -62,12 +62,12 @@ Versión recomendada: **v1.5.1**.
 
 Las auditorías históricas, de una Spec o de un cambio se lanzan mediante un prompt instalado. El núcleo queda oculto para su invocación directa como Skill; las guías explican el punto de entrada de cada cliente.
 
-El resultado son informes de auditoría claros para Producto, Ingeniería y Calidad: qué debería ocurrir, qué se ha encontrado, por qué importa, qué evidencia lo respalda y qué acción corresponde tomar. Las revisiones se guardan por lotes para poder reanudar una auditoría interrumpida. Las correcciones del producto y los cambios de especificaciones siguen un flujo independiente.
+El resultado son informes de auditoría claros para Producto, Ingeniería y Calidad: qué debería ocurrir, qué se ha encontrado, por qué importa, qué evidencia lo respalda y qué acción corresponde tomar. Las revisiones se guardan por lotes para poder reanudar una auditoría interrumpida. Las herramientas adicionales evalúan la preparación, desglosan obligaciones y comportamiento público, permiten revisiones solo estáticas guardadas, comparan auditorías y registran decisiones o exportan propuestas de tareas locales. Las correcciones del producto y los cambios de especificaciones siguen un flujo independiente.
 
 Requiere **OpenSpec estable 2.3.0 o posterior**, con comprobaciones de las funciones del CLI que necesita; las versiones incompatibles detienen la auditoría con un error claro. Ofrece opciones de instalación para **GitHub Copilot, Codex y Claude Code** en **Windows, macOS y Linux**. La guía explica los requisitos, las medidas de protección y los límites de validación.
 
 <!-- release-policy-es:start -->
-Las versiones desde **v1.5.0** siguen disponibles. Consulta el [catálogo de versiones](VERSIONS.md) y el [historial e instrucciones de actualización](audit-openspec-drift-guide-es.md#11-historial-de-versiones-e-instrucciones-de-actualización).
+Las versiones desde **v1.5.0** siguen disponibles. Consulta el [catálogo de versiones](VERSIONS.md) y el [historial e instrucciones de actualización](VERSIONS.md#release-history-and-upgrade-notes).
 <!-- release-policy-es:end -->
 
 ### Para saber más

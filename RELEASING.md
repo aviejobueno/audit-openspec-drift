@@ -27,7 +27,7 @@ For a manual run on main, the publication job then:
 - Checks for a clean checkout, valid version, unused tag and a valid catalogue.
 - Updates the skill metadata, the current bilingual README, both current guides, review protocol and tool specification to the selected version.
 - Adds the release to releases.json without changing existing entries or withdrawing existing supported releases.
-- Adds the supplied English and Spanish notes to guide section 11 and preserves previous history entries and policy anchors. Preparation rejects missing notes or missing history blocks before changing release files.
+- Stores the supplied English and Spanish notes in releases.json and renders them in VERSIONS.md, preserving previous entries and policy anchors. Preparation rejects missing notes before changing release files.
 - Regenerates VERSIONS.md, the English and Spanish README banners and support notices in the README and both guides.
 - Creates one release commit and its annotated tag locally.
 - Revalidates OpenSpec, catalogue consistency and all tests against the prepared version.

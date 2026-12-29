@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { canonicalLanguage } from './.github/skills/audit-openspec-drift/scripts/localization.mjs';
 const repository=dirname(fileURLToPath(import.meta.url));
-const files=['SKILL.md','references/historical.md','references/multitenant.md','scripts/audit.mjs','scripts/baseline.mjs','scripts/behavior.mjs','scripts/plan.mjs','scripts/read_trx.py','scripts/reports.mjs','scripts/localization.mjs','scripts/scope.mjs','locales/en.json','locales/es.json','settings.json'];
+const files=['SKILL.md','references/historical.md','references/multitenant.md','references/features.md','scripts/audit.mjs','scripts/baseline.mjs','scripts/behavior.mjs','scripts/plan.mjs','scripts/read_trx.py','scripts/reports.mjs','scripts/localization.mjs','scripts/scope.mjs','scripts/storage.mjs','scripts/insights.mjs','scripts/commands.mjs','locales/en.json','locales/es.json','settings.json'];
 const layouts={
   copilot:{core:'.github/skills/audit-openspec-drift',prompt:'.github/prompts/audit-openspec-drift.prompt.md'},
   codex:{core:'.agents/audit-openspec-drift',prompt:'.agents/prompts/audit-openspec-drift.prompt.md'},

@@ -237,21 +237,21 @@ The skill SHALL write clear, concise and coherent reports in the recorded output
 - **AND** source text remains escaped so paragraph formatting does not introduce executable markup or unintended links
 
 ### Requirement: Skill release identity
-The skill SHALL identify its current release as v1.5.1 using metadata.version in SKILL.md. The installer, controller, audit plan and reports SHALL expose that release independently of the OpenSpec CLI version and audit run ID.
+The skill SHALL identify its current release as v1.6.0 using metadata.version in SKILL.md. The installer, controller, audit plan and reports SHALL expose that release independently of the OpenSpec CLI version and audit run ID.
 
 #### Scenario: Identify the installed release
 - **WHEN** a developer runs the controller with --version
-- **THEN** it prints audit-openspec-drift v1.5.1 without creating audit files
+- **THEN** it prints audit-openspec-drift v1.6.0 without creating audit files
 
 #### Scenario: Record the first audit
 - **WHEN** the developer starts the first historical audit with baseline-01
-- **THEN** the plan and reports record skillVersion as 1.5.1
+- **THEN** the plan and reports record skillVersion as 1.6.0
 - **AND** the plan schema starts at format 1
 
 #### Scenario: Install a selected release
-- **WHEN** a developer requests installation with -Release v1.5.1
-- **THEN** the installer verifies that the source metadata identifies version 1.5.1 before writing files
-- **AND** a Git source checkout must match the v1.5.1 tag with unchanged managed source files
+- **WHEN** a developer requests installation with -Release v1.6.0
+- **THEN** the installer verifies that the source metadata identifies version 1.6.0 before writing files
+- **AND** a Git source checkout must match the v1.6.0 tag with unchanged managed source files
 - **AND** a mismatch stops installation
 
 ### Requirement: OpenSpec minimum version and runtime compatibility
@@ -291,13 +291,73 @@ The controller SHALL reject unsupported OpenSpec versions before creating tracke
 - **THEN** the controller explains the incomplete initialization and asks for a new ID while preserving existing artifacts
 
 ### Requirement: Retained releases and bilingual release history
-The catalogue and publication tools SHALL retain supported releases covered by the retention policy, preserve existing tags and historical guide entries, and require English and Spanish notes for every new publication.
+The catalogue and publication tools SHALL retain supported releases covered by the retention policy, preserve existing tags and historical catalogue entries, and require English and Spanish notes for every new publication.
 
 #### Scenario: A correction release is published
 - **WHEN** a new patch release is prepared with both translations
-- **THEN** its notes are added to both guides and earlier history entries keep their original version numbers
+- **THEN** its English and Spanish notes are added to VERSIONS.md and earlier history entries keep their original version numbers
 - **AND** preceding protected releases retain their download links and documentation
 
 #### Scenario: A protected release is selected for obsolescence
 - **WHEN** a catalogue edit or legacy support-status operation attempts to retire a protected release
 - **THEN** validation rejects the change before public files or tags are altered
+
+### Requirement: Readiness diagnostic
+The controller SHALL inspect prerequisites without executing application tests or editing tracked files, return ready, ready_with_limitations or blocked, and optionally save localized diagnostic reports under the ignored audit root.
+
+#### Scenario: Assess a project before auditing
+- **WHEN** a user explicitly requests doctor with an unused report ID
+- **THEN** the controller records tool, baseline, installation, language, test-layout and capacity checks in a separate diagnostic folder
+- **AND** readiness does not establish product compliance
+
+### Requirement: Structured obligations and unresolved reasons
+New audits SHALL record declared business obligations and reason codes for unresolved evidence. Verification SHALL require direct passing proofs for every declared obligation and detected effect line. The agent SHALL split compound outcomes and review completeness rather than infer it from line counts.
+
+#### Scenario: Two outcomes occur on one source line
+- **WHEN** a scenario requires two separately declared effects
+- **THEN** a verified result needs distinct direct assertions covering both obligations
+- **AND** an unresolved legacy-shaped submission remains explicitly unmapped
+
+### Requirement: Saved static-only execution policy
+The controller SHALL freeze observed or static execution mode in each new plan. A static audit SHALL retain reports and recovery progress while rejecting observations, adapters and conclusive behavior verdicts.
+
+#### Scenario: Continue a static review
+- **WHEN** a static audit is resumed or submitted
+- **THEN** its execution policy remains static and project tests cannot be invoked through the controller
+
+### Requirement: Review public behavior explicitly
+New plans SHALL record heuristic public-behavior candidates. Reviewers SHALL classify candidates against in-scope entries, add missed tracked locations and preserve earlier mapping events. Unreviewed, uncertain and unspecified behavior SHALL remain visible as limitations.
+
+#### Scenario: Review an unrecognized entry point
+- **WHEN** a reviewer adds a valid tracked source candidate and records a classification
+- **THEN** the current public-behavior report includes it without replacing the original plan or previous reviews
+
+### Requirement: Compare completed saved audits
+The controller SHALL compare completed format-1 audits of the same project in a separate localized output folder, using source identities and preserved text rather than sequential IDs. Changed rules, ambiguous matches and missing evidence SHALL not be called demonstrated fixes.
+
+#### Scenario: A discrepancy loses its execution evidence
+- **WHEN** an earlier confirmed discrepancy has insufficient evidence in the later completed audit
+- **THEN** the comparison reports that it was not reconfirmed and does not declare it resolved
+- **AND** both original audit submissions remain unchanged
+
+### Requirement: Product summary and decision history
+The summary SHALL explain expected and observed behavior, supported impact, evidence and next decisions. Explicit user clarifications and follow-up decisions SHALL be appended separately without altering original conclusions or inventing owners.
+
+#### Scenario: Product challenges a finding
+- **WHEN** a valid decision and rationale target an existing audit entry
+- **THEN** an immutable decision record and a readable decision log are produced
+- **AND** the original verdict and execution evidence remain unchanged
+
+### Requirement: Export local task proposals
+The controller SHALL export accepted findings as local Markdown task proposals with evidence and report links. Export SHALL not create remote issues or modify application files.
+
+#### Scenario: Hand over a completed review
+- **WHEN** the user explicitly requests task export
+- **THEN** proposals are written only under the run output folder for separate approval
+
+### Requirement: Diagnostic evidence and repository coordination
+Failed observations SHALL produce separate diagnostic attempts and normalized cases SHALL expose unresolved reason codes. Diagnostics SHALL not substitute for direct behavior proofs. Baseline-sensitive controller operations SHALL coordinate across run IDs in the same repository.
+
+#### Scenario: A test environment fails
+- **WHEN** an approved observation cannot produce a usable result
+- **THEN** a diagnostic reason is stored separately without adding passing or failing business evidence
