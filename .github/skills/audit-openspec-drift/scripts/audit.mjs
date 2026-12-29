@@ -195,10 +195,11 @@ function operate(id,dir,scope) {
       if (changed.length) throw Error('Tracked files changed during the batch and were restored. Review the recovery folder and repeat the batch.');
     } else verifyBaseline(p.project,dir,p.gitProtection);
   } else verifyBaseline(p.project,dir,p.gitProtection);
-  checkVersion();
+  checkVersion(p.version);
   checkBaseline(p);
   const next=()=>p.batches[data.size];
   function guarded(phase, fn) {
+    checkVersion(p.version);
     verifyBaseline(p.project,dir,p.gitProtection);
     checkBaseline(p);
     publish(pending,{runToken:p.runToken,phase});
@@ -208,6 +209,7 @@ function operate(id,dir,scope) {
     unlinkSync(pending);
     if (changed.length) throw Error('Tracked files changed during execution and were restored. The result is inconclusive: '+changed.join(', '));
     if (failure) throw failure;
+    checkVersion(p.version);
     return result;
   }
   if (command === 'observe') {
@@ -228,6 +230,7 @@ function operate(id,dir,scope) {
     let d;
     try { d=JSON.parse(response); } catch { throw Error('Invalid JSON response. The batch is still pending.'); }
     validate(p,l,d,{...state,accept:true});
+    checkVersion(p.version);
     checkBaseline(p);
     publish(join(batchDir,l.id+'.json'),d);
     data.set(l.id,d);

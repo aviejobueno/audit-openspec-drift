@@ -68,7 +68,7 @@ A selected Spec or change audit SHALL use the same behavioral-evidence and track
 - **THEN** the controller refuses to create report contents for that request
 
 ### Requirement: Historical inventory
-The controller SHALL inventory current capabilities in OpenSpec 2.3.0, identify active changes and archived context separately, and plan review batches by capability.
+The controller SHALL inventory current capabilities in compatible stable OpenSpec versions >= 2.3.0, identify active changes and archived context separately, and plan review batches by capability.
 
 #### Scenario: Plan a complete audit
 - **WHEN** an audit starts on a project with readable specifications
@@ -237,19 +237,37 @@ The skill SHALL write clear, concise and coherent reports in the recorded output
 - **AND** source text remains escaped so paragraph formatting does not introduce executable markup or unintended links
 
 ### Requirement: Skill release identity
-The skill SHALL identify its current release as v1.4.0 using metadata.version in SKILL.md. The installer, controller, audit plan and reports SHALL expose that release independently of the OpenSpec CLI version and audit run ID.
+The skill SHALL identify its current release as v1.5.0 using metadata.version in SKILL.md. The installer, controller, audit plan and reports SHALL expose that release independently of the OpenSpec CLI version and audit run ID.
 
 #### Scenario: Identify the installed release
 - **WHEN** a developer runs the controller with --version
-- **THEN** it prints audit-openspec-drift v1.4.0 without creating audit files
+- **THEN** it prints audit-openspec-drift v1.5.0 without creating audit files
 
 #### Scenario: Record the first audit
 - **WHEN** the developer starts the first historical audit with baseline-01
-- **THEN** the plan and reports record skillVersion as 1.4.0
+- **THEN** the plan and reports record skillVersion as 1.5.0
 - **AND** the plan schema starts at format 1
 
 #### Scenario: Install a selected release
-- **WHEN** a developer requests installation with -Release v1.4.0
-- **THEN** the installer verifies that the source metadata identifies version 1.4.0 before writing files
-- **AND** a Git source checkout must match the v1.4.0 tag with unchanged managed source files
+- **WHEN** a developer requests installation with -Release v1.5.0
+- **THEN** the installer verifies that the source metadata identifies version 1.5.0 before writing files
+- **AND** a Git source checkout must match the v1.5.0 tag with unchanged managed source files
 - **AND** a mismatch stops installation
+
+### Requirement: OpenSpec minimum version and runtime compatibility
+The controller SHALL require stable OpenSpec >= 2.3.0, check consumed CLI/JSON interfaces, allow extra fields and record the actual version. It SHALL stop with an actionable version-specific error for unsupported versions or incompatible interfaces. Resumed reviews SHALL retain their recorded CLI version. Offline status and rebuilding SHALL not require OpenSpec.
+
+#### Scenario: Compatible later version
+- **WHEN** a stable OpenSpec version later than 2.3.0 returns the required compatible command responses
+- **THEN** the controller can create an audit plan and records that actual version in the plan and Markdown reports
+- **AND** extra JSON fields do not cause rejection
+
+#### Scenario: Unsupported or incompatible version
+- **WHEN** OpenSpec is older than 2.3.0, is not a recognized stable semantic version, or a required CLI interface is incompatible
+- **THEN** the controller stops planning or accepting further batches and explains the installed version, minimum or failing interface and recovery action
+- **AND** it does not disguise a failed contract check as a successful partial audit
+
+#### Scenario: Invalid source and unchanged execution version
+- **WHEN** a compatible validator reports an invalid Spec
+- **THEN** that source problem remains an audit warning instead of a version incompatibility
+- **AND** changing the installed OpenSpec version later stops further review until the recorded version is restored or a new run is started

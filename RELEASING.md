@@ -17,6 +17,8 @@ Installing this automation does not publish a new skill version. The current sup
 
 Checkout uses the SHA-256 Git object format of this repository. The workflow initializes Git with that format and uses the current checkout action.
 
+The multiplatform workflow additionally tests the required CLI contract and audit/baseline behavior with both OpenSpec 2.3.0 and 2.5.0 on Windows, macOS and Linux. It does not certify future versions or interactive agent sessions.
+
 The **Validate on Windows** job runs on pushes to main, pull requests and manual runs. It installs Node.js 22.20.0 and OpenSpec 2.3.0, validates OpenSpec documents and the version catalogue, and runs all repository tests with PowerShell 7 on a Windows runner.
 
 For a manual run on main, the publication job then:
@@ -46,7 +48,7 @@ The workflow requires GitHub Actions to be enabled and permission to run it. Que
 
 ## Local maintainer commands
 
-The same implementation is available for trusted local work. Start on a clean main branch synchronized with origin/main, with Git, Node.js, PowerShell 7 and OpenSpec 2.3.0 available.
+The same implementation is available for trusted local work. Start on a clean main branch synchronized with origin/main, with Git, Node.js, PowerShell 7 and a compatible stable OpenSpec >= 2.3.0 available (2.3.0 is the reference used by the full publication suite).
 
 Set `RELEASE_VERSION` and `RELEASE_SUMMARY` in your environment, then run `node scripts/publish-version.mjs prepare`. This modifies the current release files, creates a local commit and tag, and records the preparation state inside the Git directory. Run `node scripts/update-versions.mjs check`, `openspec validate --all --strict --json` and `node --test` before publishing. The explicit `node scripts/publish-version.mjs publish` command performs the atomic push. Local publication is intended for maintainers who run those validations themselves. The GitHub workflow performs them automatically.
 

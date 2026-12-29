@@ -2,24 +2,25 @@
 
 [English](audit-openspec-drift-guide-en.md) · [Descripción del proyecto](README.md#español) · [Catálogo de versiones](VERSIONS.md)
 
-Esta guía explica cómo preparar, ejecutar e interpretar una auditoría histórica de un proyecto OpenSpec. Está dirigida a los equipos de Producto, Ingeniería y Calidad. Los ejemplos de instalación usan PowerShell 7 en Windows; también se incluye una alternativa multiplataforma. Esta guía describe la Skill **v1.4.0** con OpenSpec **2.3.0**.
+Esta guía explica cómo preparar, ejecutar e interpretar una auditoría histórica de un proyecto OpenSpec. Está dirigida a los equipos de Producto, Ingeniería y Calidad. Los ejemplos de instalación usan PowerShell 7 en Windows; también se incluye una alternativa multiplataforma. Esta guía describe la Skill **v1.5.0** con OpenSpec estable **2.3.0 o posterior**, sujeto a las comprobaciones de compatibilidad que se explican más adelante.
 
 [Prepara el proyecto](#1-prepara-el-proyecto-y-las-herramientas) · [Parámetros del prompt](#5-inicia-el-agente-y-solicita-la-auditoría) · [Flujo de la auditoría](#cómo-se-desarrolla-una-auditoría-completa) · [Comprueba el cierre](#8-confirma-la-finalización-y-lee-los-informes) · [Interpreta la salida](#9-lee-e-interpreta-la-salida-de-la-auditoría)
 
 <!-- obsolete-notices:start -->
-Versiones admitidas actualmente: **v1.4.0**.
+Versiones admitidas actualmente: **v1.5.0**.
 
 > [!WARNING]
 > Versiones obsoletas. Consulta el [catálogo vigente](https://github.com/aviejobueno/audit-openspec-drift/blob/main/VERSIONS.md).
-> - **v1.3.2 está obsoleta.** Versión recomendada: **v1.4.0**. Motivo registrado: Superseded by v1.4.0 with installed prompt entry points, explicit output-language selection and saved bounded Spec/change audits.
-> - **v1.3.1 está obsoleta.** Versión recomendada: **v1.4.0**. Motivo registrado: Superseded by v1.3.2, which documents tagged ZIP installation and exposes the original Git checkout verification error.
-> - **v1.3.0 está obsoleta.** Versión recomendada: **v1.4.0**. Motivo registrado: Superseded by v1.3.1, which fixes misleading installer errors for missing option values and removes hidden PowerShell session dependencies from installation instructions.
-> - **v1.2.0 está obsoleta.** Versión recomendada: **v1.4.0**. Motivo registrado: Superseded by v1.3.0, which requires clear report writing and preserves readable narrative structure.
-> - **v1.1.2 está obsoleta.** Versión recomendada: **v1.4.0**. Motivo registrado: Superseded by v1.2.0 with branch, commit and tracked-file recovery checks.
-> - **v1.1.1 está obsoleta.** Versión recomendada: **v1.4.0**. Motivo registrado: Only v1.2.0 is supported; upgrade for branch, commit and tracked-file recovery checks.
-> - **v1.1.0 está obsoleta.** Versión recomendada: **v1.4.0**. Motivo registrado: Only v1.2.0 is supported; upgrade for branch, commit and tracked-file recovery checks.
-> - **v1.0.1 está obsoleta.** Versión recomendada: **v1.4.0**. Motivo registrado: Superseded by v1.1.0 with cross-platform installation and Python TRX processing.
-> - **v1.0.0 está obsoleta.** Versión recomendada: **v1.4.0**. Motivo registrado: Superseded by v1.0.1, which fixes Windows path resolution when comparing the project root with the OpenSpec root.
+> - **v1.4.0 está obsoleta.** Versión recomendada: **v1.5.0**. Motivo registrado: Superseded by v1.5.0, which supports compatible stable OpenSpec versions from 2.3.0 onward and stops with clear CLI incompatibility errors.
+> - **v1.3.2 está obsoleta.** Versión recomendada: **v1.5.0**. Motivo registrado: Superseded by v1.4.0 with installed prompt entry points, explicit output-language selection and saved bounded Spec/change audits.
+> - **v1.3.1 está obsoleta.** Versión recomendada: **v1.5.0**. Motivo registrado: Superseded by v1.3.2, which documents tagged ZIP installation and exposes the original Git checkout verification error.
+> - **v1.3.0 está obsoleta.** Versión recomendada: **v1.5.0**. Motivo registrado: Superseded by v1.3.1, which fixes misleading installer errors for missing option values and removes hidden PowerShell session dependencies from installation instructions.
+> - **v1.2.0 está obsoleta.** Versión recomendada: **v1.5.0**. Motivo registrado: Superseded by v1.3.0, which requires clear report writing and preserves readable narrative structure.
+> - **v1.1.2 está obsoleta.** Versión recomendada: **v1.5.0**. Motivo registrado: Superseded by v1.2.0 with branch, commit and tracked-file recovery checks.
+> - **v1.1.1 está obsoleta.** Versión recomendada: **v1.5.0**. Motivo registrado: Only v1.2.0 is supported; upgrade for branch, commit and tracked-file recovery checks.
+> - **v1.1.0 está obsoleta.** Versión recomendada: **v1.5.0**. Motivo registrado: Only v1.2.0 is supported; upgrade for branch, commit and tracked-file recovery checks.
+> - **v1.0.1 está obsoleta.** Versión recomendada: **v1.5.0**. Motivo registrado: Superseded by v1.1.0 with cross-platform installation and Python TRX processing.
+> - **v1.0.0 está obsoleta.** Versión recomendada: **v1.5.0**. Motivo registrado: Superseded by v1.0.1, which fixes Windows path resolution when comparing the project root with the OpenSpec root.
 <!-- obsolete-notices:end -->
 
 ## Entiende el resultado antes de empezar
@@ -36,7 +37,7 @@ Elige un agente autorizado para la primera auditoría. El instalador y el lector
 
 Abre la raíz de la aplicación que contiene `openspec/specs/`. Usa una cuenta, un modelo y un entorno autorizados para el proyecto; un informe local no implica que el modelo procese el código en tu equipo. Acordad las pruebas locales autorizadas y los datos ficticios antes de pedir al agente que las ejecute. Las pruebas pueden necesitar las herramientas y dependencias ya instaladas del proyecto.
 
-Las siguientes comprobaciones usan PowerShell **7 o posterior** (`pwsh`) en la raíz del proyecto. Úsalo también para los envíos de lotes en UTF-8 del agente; Windows PowerShell 5.1 no es el entorno documentado para esos envíos. También necesitas Git, Node.js 22.20.0 o posterior y OpenSpec 2.3.0. Python 3 es necesario para leer informes TRX de .NET VSTest; el controlador llama a `python` en Windows y a `python3` en macOS/Linux.
+Las siguientes comprobaciones usan PowerShell **7 o posterior** (`pwsh`) en la raíz del proyecto. Úsalo también para los envíos de lotes en UTF-8 del agente; Windows PowerShell 5.1 no es el entorno documentado para esos envíos. También necesitas Git, Node.js 22.20.0 o posterior y OpenSpec estable 2.3.0 o posterior. Python 3 es necesario para leer informes TRX de .NET VSTest; el controlador llama a `python` en Windows y a `python3` en macOS/Linux.
 
 ```powershell
 $Project = (Get-Location).Path
@@ -49,7 +50,7 @@ openspec --version
 python --version
 ```
 
-La ruta debe ser la raíz de la aplicación, la comprobación de carpeta debe devolver `True` y OpenSpec debe mostrar `2.3.0`. Si ya instalaste la Skill, revisa la carpeta correspondiente antes de sustituir sus archivos gestionados del núcleo y del prompt. Guarda aparte cualquier personalización. `git status --short` muestra cambios sin confirmar, pero no identifica personalizaciones ya confirmadas en Git.
+La ruta debe ser la raíz de la aplicación, la comprobación de carpeta debe devolver `True` y OpenSpec debe mostrar una versión estable igual o posterior a `2.3.0`. Si ya instalaste la Skill, revisa la carpeta correspondiente antes de sustituir sus archivos gestionados del núcleo y del prompt. Guarda aparte cualquier personalización. `git status --short` muestra cambios sin confirmar, pero no identifica personalizaciones ya confirmadas en Git.
 
 | Agente | Carpeta del núcleo | Archivo prompt |
 | --- | --- | --- |
@@ -57,9 +58,24 @@ La ruta debe ser la raíz de la aplicación, la comprobación de carpeta debe de
 | Codex | `.agents/audit-openspec-drift/` | `.agents/prompts/audit-openspec-drift.prompt.md` |
 | Claude Code | `.claude/skills/audit-openspec-drift/` | `.claude/prompts/audit-openspec-drift.prompt.md` |
 
+### Entiende la compatibilidad con OpenSpec
+
+**2.3.0 es la versión mínima, no la única permitida.** Puedes usar versiones estables como 2.3.1, 2.5.0 o una versión principal posterior si mantienen las interfaces que necesita esta Skill. Se rechazan las versiones anteriores a 2.3.0, las preliminares como `2.4.0-rc.1` y los textos de versión no reconocidos. Un número superior, por sí solo, no garantiza compatibilidad.
+
+Al iniciar una auditoría nueva, el controlador:
+
+1. Lee la versión instalada de OpenSpec y comprueba el mínimo.
+2. Comprueba que `context`, los inventarios de Specs y de cambios activos y archivados, la validación estricta y los detalles de las Specs aplicables puedan devolver los campos JSON que utiliza la auditoría. Se aceptan campos adicionales; los campos ausentes, los tipos modificados, el JSON no válido o los comandos necesarios no disponibles detienen la planificación.
+3. Registra la versión real de OpenSpec en `plan.json` y en los metadatos de los informes Markdown. Nunca identifica un CLI posterior como si fuera 2.3.0.
+4. Exige esa misma versión antes de continuar la revisión, ejecutar pruebas o aceptar lotes. Si cambias OpenSpec durante una auditoría, recupera su versión registrada para reanudarla o inicia otra auditoría con un ID nuevo. `status` y `rebuild` pueden leer o regenerar los informes existentes sin OpenSpec; no demuestran compatibilidad ni reanudan la revisión.
+
+Por ejemplo, si una versión posterior cambia el formato de una respuesta necesaria, el terminal muestra un error que comienza por `OpenSpec 3.0.0 is incompatible with Audit OpenSpec Drift`, identifica el comando afectado y explica que la auditoría se ha detenido. Después de ese error no se revisa ni acepta ningún lote. Un intento interrumpido puede dejar su carpeta de salida y las copias de referencia; eso no constituye una auditoría terminada. Si un comando no puede ejecutarse, comprueba también la configuración del proyecto, la instalación del CLI y los permisos antes de atribuirlo a la versión. Una Spec no válida señalada por un validador que funciona es un problema del documento que hay que investigar, no una versión incompatible de OpenSpec.
+
+Para Producto, esto significa que **la auditoría se detiene cuando sus herramientas no pueden aportar datos fiables; no convierte un fallo técnico en una afirmación de que el producto cumple.** Lee el error completo, utiliza una versión estable compatible de OpenSpec >= 2.3.0 o una Skill actualizada y vuelve a empezar con un ID libre. No pidas al agente que eluda el controlador. No se actualiza ni rebaja automáticamente el CLI. Las comprobaciones cubren las interfaces utilizadas, no todas las funciones de OpenSpec ni el significado de todas las respuestas futuras.
+
 ## 2. Descarga la versión elegida
 
-Una etiqueta fija la versión de la Skill y su documentación. Consulta el [catálogo vigente](https://github.com/aviejobueno/audit-openspec-drift/blob/main/VERSIONS.md) antes de elegir una versión admitida; las obsoletas se conservan para consulta histórica. Este recorrido utiliza **v1.4.0**.
+Una etiqueta fija la versión de la Skill y su documentación. Consulta el [catálogo vigente](https://github.com/aviejobueno/audit-openspec-drift/blob/main/VERSIONS.md) antes de elegir una versión admitida; las obsoletas se conservan para consulta histórica. Este recorrido utiliza **v1.5.0**.
 
 Utiliza el **ZIP de la etiqueta exacta de la versión** como origen habitual de la instalación. Contiene los archivos versionados sin los datos internos de una copia Git. Antes de copiar, el instalador compara la versión solicitada con los metadatos de la Skill y comprueba los archivos de origen gestionados. No necesita lanzar Git para verificar un ZIP descargado. Esto evita problemas al comprobar una copia Git durante la instalación; la auditoría sigue necesitando Git para proteger su referencia inicial.
 
@@ -70,7 +86,7 @@ Copia el bloque completo siguiente en PowerShell 7. Descarga desde GitHub el ZIP
 ```powershell
 & {
     $ErrorActionPreference = 'Stop'
-    $Release = 'v1.4.0'
+    $Release = 'v1.5.0'
     $DownloadRoot = Join-Path ([System.IO.Path]::GetTempPath()) "audit-openspec-drift-$Release-zip"
     $Source = Join-Path $DownloadRoot ("audit-openspec-drift-" + $Release.Substring(1))
     $Archive = "$DownloadRoot.zip"
@@ -90,9 +106,9 @@ Copia el bloque completo siguiente en PowerShell 7. Descarga desde GitHub el ZIP
 }
 ```
 
-La salida muestra `Selected release: v1.4.0` y la **Source folder** extraída que contiene `Install-Skill.mjs`. El ZIP tiene una carpeta superior llamada `audit-openspec-drift-1.4.0`; por eso la carpeta de origen está un nivel por debajo del destino de extracción. El paso 3 calcula de nuevo la misma ruta de forma independiente, por lo que también funciona en un terminal nuevo.
+La salida muestra `Selected release: v1.5.0` y la **Source folder** extraída que contiene `Install-Skill.mjs`. El ZIP tiene una carpeta superior llamada `audit-openspec-drift-1.5.0`; por eso la carpeta de origen está un nivel por debajo del destino de extracción. El paso 3 calcula de nuevo la misma ruta de forma independiente, por lo que también funciona en un terminal nuevo.
 
-Si resulta más sencillo descargar desde el navegador o lo exige la política de tu empresa, descarga el [ZIP de v1.4.0](https://github.com/aviejobueno/audit-openspec-drift/archive/refs/tags/v1.4.0.zip), extráelo fuera de la aplicación y abre la carpeta extraída que contiene `Install-Skill.mjs`. Copia la ruta absoluta de esa carpeta en `$Source` en el paso 3. Utiliza la descarga de la etiqueta exacta en lugar del ZIP de `main` del menú Code, cuyo contenido puede cambiar.
+Si resulta más sencillo descargar desde el navegador o lo exige la política de tu empresa, descarga el [ZIP de v1.5.0](https://github.com/aviejobueno/audit-openspec-drift/archive/refs/tags/v1.5.0.zip), extráelo fuera de la aplicación y abre la carpeta extraída que contiene `Install-Skill.mjs`. Copia la ruta absoluta de esa carpeta en `$Source` en el paso 3. Utiliza la descarga de la etiqueta exacta en lugar del ZIP de `main` del menú Code, cuyo contenido puede cambiar.
 
 Como alternativa avanzada puedes utilizar una copia Git limpia de la etiqueta exacta. Asigna su raíz a `$Source` en el paso 3. En una copia Git, el instalador también comprueba HEAD, la etiqueta de versión y el estado de los archivos gestionados. Conserva sus datos `.git`. Si falla la comprobación, el instalador muestra el comando fallido y el diagnóstico de Git antes de copiar archivos; utiliza la vía admitida del ZIP etiquetado si tu entorno no permite verificar la copia Git.
 
@@ -123,7 +139,7 @@ Copia el bloque completo, desde `& {` hasta su `}` de cierre. Mantén primero `$
 & {
     $ErrorActionPreference = 'Stop'
     $Project = (Get-Location).Path
-    $Release = 'v1.4.0'
+    $Release = 'v1.5.0'
     $Agent = 'copilot'
     $Language = 'es-ES'
     $Source = Join-Path ([System.IO.Path]::GetTempPath()) ("audit-openspec-drift-$Release-zip/audit-openspec-drift-" + $Release.Substring(1))
@@ -157,7 +173,7 @@ Copia el bloque completo, desde `& {` hasta su `}` de cierre. Mantén primero `$
 }
 ```
 
-En la simulación debes ver `Preview ...` sin escrituras en el destino. Después de aplicar debes ver `Installed ...`, `audit-openspec-drift v1.4.0` y el idioma de salida elegido. Resuelve los errores antes de auditar. Revisa y confirma la instalación mediante el procedimiento habitual del equipo antes de fijar la referencia limpia de la auditoría.
+En la simulación debes ver `Preview ...` sin escrituras en el destino. Después de aplicar debes ver `Installed ...`, `audit-openspec-drift v1.5.0` y el idioma de salida elegido. Resuelve los errores antes de auditar. Revisa y confirma la instalación mediante el procedimiento habitual del equipo antes de fijar la referencia limpia de la auditoría.
 
 **Actualización de una instalación Codex existente:** con `--update`, el instalador mueve la carpeta antigua `.agents/skills/audit-openspec-drift/` a `.agents/audit-openspec-drift/` y conserva los archivos personalizados que contenga. Así el núcleo queda fuera de las Skills descubribles de Codex. La simulación informa del movimiento sin realizarlo. Si ya existen ambas carpetas, la instalación se detiene para revisarlas en lugar de fusionarlas o eliminarlas. Confirma el movimiento junto con el resto de la actualización.
 
@@ -172,8 +188,8 @@ Cada plan conserva su idioma y catálogo. Cambiar la configuración instalada af
 En macOS o Linux, entra en la carpeta extraída de la versión, sustituye la ruta de la aplicación, el agente y el idioma, y ejecuta primero la simulación:
 
 ```sh
-node Install-Skill.mjs --project "/absolute/path/to/project" --release v1.4.0 --agent codex --language es-ES --update --dry-run
-node Install-Skill.mjs --project "/absolute/path/to/project" --release v1.4.0 --agent codex --language es-ES --update
+node Install-Skill.mjs --project "/absolute/path/to/project" --release v1.5.0 --agent codex --language es-ES --update --dry-run
+node Install-Skill.mjs --project "/absolute/path/to/project" --release v1.5.0 --agent codex --language es-ES --update
 ```
 
 Ejecuta el segundo comando después de revisar la simulación. PowerShell 7 también permite ejecutar los mismos bloques en los tres sistemas. El instalador opcional `Install-Skill.ps1`, solo para Copilot, exige `-ProjectPath`, `-Release` y `-Language`; `-Update` sustituye archivos gestionados y `-WhatIf` simula mediante el mismo instalador Node.
@@ -203,7 +219,7 @@ Investiga los documentos que falten y los avisos de validación. Validar la estr
 
 `baseline-01` es un ejemplo de identificador. Para una auditoría nueva, el último comando debe devolver `False`. Si devuelve `True`, elige otro identificador libre y sustitúyelo de forma coherente en el prompt, los comandos y las rutas. No permitas que varios agentes trabajen simultáneamente sobre la misma ejecución. Usa identificadores diferentes para auditorías independientes; una ejecución interrumpida puede reanudarse a partir del estado guardado sobre la misma referencia.
 
-### Qué ocurre con los archivos versionados en v1.4.0
+### Qué ocurre con los archivos versionados en v1.5.0
 
 La referencia es la rama y el commit locales, no el último commit remoto. Que otro desarrollador actualice `origin/main` no interrumpe la auditoría mientras tu rama y commit locales no cambien.
 
@@ -451,7 +467,7 @@ El diagrama muestra el avance correcto. Un fallo de validación, un cambio de re
 
 | Fase | Qué sucede y para qué sirve |
 | --- | --- |
-| Iniciar y proteger la referencia | El agente comprueba que el identificador solicitado esté libre y llama a `audit --id baseline-01 --batch-size 8` mediante el controlador instalado. El controlador comprueba OpenSpec 2.3.0, la raíz y la referencia Git y guarda copias de los archivos versionados. Un identificador existente se rechaza; reanudar exige una petición explícita independiente. |
+| Iniciar y proteger la referencia | El agente comprueba que el identificador solicitado esté libre y llama a `audit --id baseline-01 --batch-size 8` mediante el controlador instalado. El controlador comprueba la versión mínima y las interfaces necesarias del CLI de OpenSpec, la raíz y la referencia Git y guarda copias de los archivos versionados. Un identificador existente se rechaza; reanudar exige una petición explícita independiente. |
 | Crear el inventario y los lotes | El controlador compara el inventario del CLI con los archivos `.md` y `.markdown` versionados, de forma recursiva e incluidos los documentos complementarios. Los escenarios reconocidos y los requisitos completos reciben identificadores independientes; los problemas del texto generan entradas manuales o avisos. Cada documento se divide en lotes de hasta ocho entradas, con los escenarios antes de su requisito. Las capacidades se ordenan con indicios de prioridad basados en sus nombres y se añade un lote final (entre capacidades en una histórica y limitado al destino en una acotada). El agente debe comprobar igualmente que no falte nada. |
 | Investigar la siguiente tarea | El controlador devuelve `action: review` y las entradas concretas. El agente lee la especificación original, sigue la implementación y las pruebas existentes, revisa excepciones y efectos prohibidos y busca comportamientos públicos sin una regla correspondiente. Un extracto de la tarea puede estar abreviado; nunca sustituye la lectura completa de la fuente. |
 | Capturar ejecuciones adecuadas | Cuando una prueba existente y autorizada puede demostrar un efecto, el agente llama a `observe` con su ejecutor, proyecto y archivo de prueba. Esto no hace avanzar el lote. El controlador ejecuta el destino, interpreta el resultado y guarda un registro normalizado de la ejecución. Un fallo relevante para la regla debe repetirse en otra ejecución. Si no hay una prueba adecuada, la revisión continúa dejando explícita la falta de evidencia. |
@@ -714,6 +730,7 @@ El repositorio contiene la documentación de versiones, instaladores, Skill y pr
 | `.github/prompts/audit-openspec-drift.prompt.md` | Lanzador canónico basado en la petición proporcionada; se instala con la ruta del núcleo de cada agente. |
 | `settings.json`, `scripts/localization.mjs`, `locales/en.json`, `locales/es.json` | Idioma de salida guardado, validación de catálogos y traducciones incorporadas dentro de la Skill. |
 | `scripts/scope.mjs` | Selectores seguros de Spec/cambio y rutas de salida agrupadas dentro de la Skill. |
+| `tests/compatibility.test.mjs` | Comprobaciones de versión mínima de OpenSpec, respuestas incompatibles del CLI, versión registrada y continuación segura. |
 | `tests/language.test.mjs`, `tests/prompt.test.mjs`, `tests/scoped.test.mjs` | Comprobaciones de persistencia del idioma, instalación/migración del prompt y generación de informes acotados. |
 | `references/historical.md`, `references/multitenant.md` | Protocolo de lotes y recuperación y guía de revisión multitenant dentro de la Skill. |
 | `scripts/audit.mjs`, `scripts/baseline.mjs`, `scripts/plan.mjs` | Controlador de auditoría, protección de archivos versionados y planificación del inventario dentro de la Skill. |

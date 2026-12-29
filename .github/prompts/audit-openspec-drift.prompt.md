@@ -19,6 +19,8 @@ El texto que sigue al comando es el alcance. No es un comando del terminal.
 
 Con un alcance válido, lee y sigue `.github/skills/audit-openspec-drift/SKILL.md` y utiliza su controlador. La sección «Auditoría histórica completa» se aplica **solo** al modo `baseline-NN`; sustituye `baseline-01` por el ID recibido en todas las referencias. No elijas idioma a partir de este prompt: utiliza la configuración instalada para una auditoría nueva y el `outputLanguage` guardado para continuar una existente.
 
+El controlador exige OpenSpec estable 2.3.0 o posterior y comprueba su contrato de comandos y JSON. Si informa de una versión no admitida o incompatible, detente, explica el error y no continúes revisando ni guardando lotes por otra vía. No cambies la versión de OpenSpec durante una ejecución guardada.
+
 ## Auditoría de una Spec o un cambio
 
 Con `spec` o `capability`, usa el controlador con `audit --spec TARGET`.

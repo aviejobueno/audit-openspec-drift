@@ -17,6 +17,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [windows-latest, macos-latest, ubuntu-latest]
+        openspec: ['2.3.0', '2.5.0']
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v6
@@ -28,10 +29,10 @@ jobs:
           python-version: '3.12'
       - name: Test agent installation paths
         run: node --test tests/multiplatform.test.mjs tests/prompt.test.mjs
-      - name: Install OpenSpec 2.3.0
-        run: npm install --global @fission-ai/openspec@2.3.0
+      - name: Install OpenSpec ${{ matrix.openspec }}
+        run: npm install --global "@fission-ai/openspec@${{ matrix.openspec }}"
       - name: Test tracked-file restoration
-        run: node --test tests/baseline.test.mjs tests/language.test.mjs tests/scoped.test.mjs
+        run: node --test tests/compatibility.test.mjs tests/baseline.test.mjs tests/language.test.mjs tests/scoped.test.mjs
       - name: Test legacy PowerShell installer
         if: runner.os == 'Windows'
         run: node --test --test-name-pattern="installer requires" tests/audit.test.mjs

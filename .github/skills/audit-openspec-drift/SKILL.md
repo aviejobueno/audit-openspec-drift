@@ -3,12 +3,12 @@ name: audit-openspec-drift
 user-invocable: false
 description: Audit OpenSpec requirements against implementation and tests with an AI coding agent. Use for full historical audits, resuming saved batches, investigating drift, reviewing a capability or pull request, and checking an active change or migration.
 metadata:
-  version: "1.4.0"
+  version: "1.5.0"
 ---
 
 # Audit OpenSpec drift
 
-Skill release **v1.4.0**. Read the version from `metadata.version` in this file. This release targets OpenSpec 2.3.0. Start the first historical audit with `baseline-01`.
+Skill release **v1.5.0**. Read the version from `metadata.version` in this file. This release requires stable OpenSpec >= 2.3.0. Later versions must pass the runtime checks of the consumed CLI/JSON contract; future compatibility is not guaranteed. A contract failure stops the saved audit with a version-specific incompatibility error. Never bypass it with a manual audit presented as a completed saved run. The actual CLI version is saved in the plan and must remain unchanged when resuming. Start the first historical audit with `baseline-01`.
 
 Find where the implemented product diverges from the current requirements in `openspec/specs/`. Work at the project root with GitHub Copilot in agent mode, Codex or Claude Code. Establish the intended behavior, what the reviewed revision actually does and what remains unproven. Preserve product code, configuration, specifications, archives and history. Propose corrections separately.
 
@@ -49,7 +49,7 @@ Use the returned `id` and `controllerArgs` on every later operation, including l
 ## Reconstruct the applicable requirements
 
 1. Read project instructions. Identify the schema, installed CLI version, code revision, spec revision and uncommitted changes. Record gaps in history. Attribute drift to an upgrade only when timing and causal evidence support it.
-2. Check local CLI help. When supported, inspect `openspec context --json`, `openspec list --specs --json` and `openspec list --json`. Use the resolved root, complete capability path and selected store. Keep different stores separate. In a historical review, cross-check every physical Markdown path recursively against the plan, even when the CLI reports a clean inventory. Use `openspec validate --all --strict --json` for document checks and flag unrelated issues separately. If the CLI fails, report partial coverage based on readable documents. Never claim a saved run if the controller failed.
+2. Check local CLI help. When supported, inspect `openspec context --json`, `openspec list --specs --json` and `openspec list --json`. Use the resolved root, complete capability path and selected store. Keep different stores separate. In a historical review, cross-check every physical Markdown path recursively against the plan, even when the CLI reports a clean inventory. Use `openspec validate --all --strict --json` for document checks and flag unrelated issues separately. If the CLI version is too old, a prerelease, unrecognized or incompatible with the required contract, stop and explain the controller error. Command failures also require checking project configuration, installation and permissions; do not assume every failure proves a version regression. Do not review or save a batch after a compatibility error. Invalid Spec validation results remain coverage warnings when the CLI contract itself is usable. Never claim a saved run if the controller failed.
 3. Read the source Markdown, including headings, conditions and exceptions. JSON may omit titles. Compare the inventory with discovered documents. Use existing identifiers or cite the path, requirement and scenario. Preserve headings. Flag duplicates, missing scenarios and conflicting rules. Investigate an unexpectedly empty inventory before drawing conclusions.
 4. For historical work, review all current capabilities even when there are no active changes. Include older code, inventory gaps and public behavior. Do not sample. Treat archived decisions as context. Older changes can be superseded. Avoid counting historical deltas twice or reconstructing the specs from code alone.
 5. For an active change or pull request, identify the base, reviewed revision, intended result and existing obligations outside the diff. Trace shared components and consumers. Inspect `openspec status --change <id> --json` and relevant artifacts when available. Use an existing `openspec-verify-change` report without starting a workflow that may modify the project.

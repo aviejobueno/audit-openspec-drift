@@ -18,12 +18,45 @@ function cli(args, allowFailure = false) {
   const r = spawnSync(win ? 'cmd.exe' : 'openspec', win ? ['/d','/c','openspec',...args] : args,
     { ...stdio, env:{...process.env,OPENSPEC_TELEMETRY:'0',OPENSPEC_NO_UPDATE_CHECK:'1'} });
   if (r.error || (r.status !== 0 && !(allowFailure && r.status === 1)))
-    throw Error('Failed to run openspec ' + args[0] + '. Check the CLI, project root and permissions.');
+    throw Error('Failed to run openspec ' + args[0] + '. Check the CLI, project root and permissions. ' + (r.error?.message || r.stderr?.trim() || 'Exit code ' + r.status));
   return r.stdout.trim();
 }
-export function checkVersion() {
-  const version = cli(['--version']);
-  if (version !== '2.3.0') throw Error('Expected OpenSpec 2.3.0 on PATH. Found ' + version);
+export const minimumOpenSpecVersion = '2.3.0';
+export function requireSupportedVersion(version) {
+  // Stable SemVer only: a prerelease is not evidence that the final contract exists.
+  const match = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/.exec(version);
+  if (!match) throw Error('Unsupported OpenSpec version "' + version + '". A stable semantic version >= ' + minimumOpenSpecVersion + ' is required; prerelease and unrecognized versions are not supported.');
+  const parts=match.slice(1,4).map(Number);
+  if (!parts.every(Number.isSafeInteger) || parts[0]<2 || (parts[0]===2 && parts[1]<3))
+    throw Error('OpenSpec ' + version + ' is not supported. Minimum required version: ' + minimumOpenSpecVersion + '. Upgrade OpenSpec before starting the audit.');
+  return version;
+}
+export function checkVersion(expected) {
+  const version = requireSupportedVersion(cli(['--version']));
+  if (expected && version !== expected)
+    throw Error('OpenSpec version changed during this audit: recorded ' + expected + ', installed ' + version + '. Restore the recorded version to resume, or start a new run ID.');
+  return version;
+}
+export function compatibilityError(version, command, detail) {
+  return Error('OpenSpec ' + version + ' is incompatible with Audit OpenSpec Drift: ' + command + ' does not provide the required CLI contract. ' + detail + ' Audit stopped; no batch will be reviewed or accepted. Use a compatible stable OpenSpec version >= ' + minimumOpenSpecVersion + ' (2.3.0 is the reference version), or update the skill.');
+}
+export function validateCliOutput(version, args, value) {
+  const command='openspec '+args.join(' ')+' --json';
+  const object=x=>x!==null && typeof x==='object' && !Array.isArray(x);
+  const array=(xs,test)=>Array.isArray(xs) && xs.every(test);
+  const text=x=>typeof x==='string';
+  const count=x=>Number.isSafeInteger(x) && x>=0;
+  const warnings=value?.warnings===undefined || array(value.warnings,object);
+  const root=object(value?.root) && text(value.root.path) && value.root.path.length>0;
+  let valid=object(value) && root && warnings;
+  if (args[0]==='list') valid &&= args.includes('--specs')
+    ? array(value.specs,x=>object(x) && text(x.id) && x.id.length>0 && count(x.requirementCount))
+    : array(value.changes,x=>object(x) && text(x.name) && x.name.length>0);
+  else if (args[0]==='validate') valid &&= array(value.items,x=>object(x) && text(x.id) && text(x.type) && typeof x.valid==='boolean');
+  else if (args[0]==='show') valid &&= text(value.id) && array(value.requirements,x=>object(x) && text(x.name) && array(x.scenarios,y=>object(y) && text(y.name)));
+  else if (args[0]!=='context') valid=false;
+  if (!valid) throw compatibilityError(version,command,'Expected root.path as a nonempty string and ' + (args[0]==='list' ? (args.includes('--specs') ? 'specs[] with string id and nonnegative integer requirementCount.' : 'changes[] with string name.') : args[0]==='validate' ? 'items[] with string id/type and boolean valid.' : args[0]==='show' ? 'a string id and requirements[] with string name and scenarios[] containing string name.' : 'a JSON object for the resolved context.') + ' Fields are missing or have an unsupported type.');
+  return value;
 }
 function git(cwd, ...args) {
   const r = spawnSync('git',['--no-optional-locks',...args],{...stdio,cwd});
@@ -285,30 +318,39 @@ function collectChangeDocuments(project,scope,warn,t) {
 
 export function createPlan(id, batchSize, store, localization = configuredLocalization(), scope = null) {
   const t=translator({localization});
-  checkVersion();
+  const version=checkVersion();
   const extra = store ? ['--store', store] : [];
-  const read = (...args) => JSON.parse(cli([...args, '--json', ...extra], args[0] === 'validate'));
+  const read = (...args) => {
+    let raw;
+    try { raw=cli([...args, '--json', ...extra], args[0] === 'validate'); }
+    catch (error) {
+      throw compatibilityError(version,'openspec '+args.join(' '),
+        'The required command could not be executed. Check project configuration, CLI installation and permissions as well as version compatibility. '+error.message);
+    }
+    let value;
+    try { value=JSON.parse(raw); }
+    catch { throw compatibilityError(version,'openspec '+args.join(' ')+' --json','The command returned invalid JSON.'); }
+    return validateCliOutput(version,args,value);
+  };
   const project = realpathSync.native('.');
-  const specRoot = realpathSync.native(read('context').root.path);
+  function resolvedRoot(value, command) {
+    try { return realpathSync.native(value.root.path); }
+    catch { throw compatibilityError(version,'openspec '+command,'The returned project root cannot be resolved. Check project configuration and permissions.'); }
+  }
+  const specRoot = resolvedRoot(read('context'), 'context');
   if (project !== specRoot) throw Error('External or separate OpenSpec stores are not supported by tracked-file restoration.');
   if (!store && project !== specRoot && existsSync(join(project, 'openspec', 'specs')))
     throw Error('OpenSpec resolved a different root. Select the intended project or specify --store.');
   const initial = snapshot(project, specRoot);
   const warnings = new Set();
   const warn = text => warnings.add(text);
-  function tryRead(...args) {
-    let value;
-    try {
-      value = read(...args);
-    } catch {
-      warn(t('CLI unavailable for ') + args.join(' ') + t('. Review the original sources manually.'));
-      return null;
-    }
-    if (value?.root?.path && realpathSync.native(value.root.path) !== specRoot)
-      throw Error('The CLI returned an inconsistent spec root. Check the selected store.');
+  function checkedRead(...args) {
+    const value=read(...args);
+    if (resolvedRoot(value,args.join(' ')) !== specRoot)
+      throw compatibilityError(version,'openspec '+args.join(' '),'The command returned an inconsistent project root.');
     return value;
   }
-  const inventory = tryRead('list', '--specs');
+  const inventory = checkedRead('list', '--specs');
   if (!Array.isArray(inventory?.specs) || inventory.warnings?.length)
     warn(t('Check the CLI spec inventory against files on disk.'));
   const allListed = new Map((inventory?.specs || []).map(s => [s.id, s.requirementCount]));
@@ -317,13 +359,13 @@ export function createPlan(id, batchSize, store, localization = configuredLocali
   const listed=new Map([...allListed].filter(([id]) => trackedSpecs.has('openspec/specs/' + id + '/spec.md')));
   const docs = scope?.type==='change'?collectChangeDocuments(project,scope,warn,t):collectDocuments(specRoot, listed, warn, trackedSpecs, t, scope);
   function changes(archived) {
-    const list = tryRead('list', ...(archived ? ['--archived'] : []));
+    const list = checkedRead('list', ...(archived ? ['--archived'] : []));
     if (!Array.isArray(list?.changes) || list.warnings?.length)
       warn(t('Check the ') + (archived ? t('archived') : t('active')) + t(' change inventory.'));
     return (list?.changes || []).map(change => change.name).sort();
   }
   const activeChanges = changes(false), archivedChanges = changes(true);
-  const validation = tryRead('validate', '--all', '--strict');
+  const validation = checkedRead('validate', '--all', '--strict');
   if (!Array.isArray(validation?.items)) warn(t('Cannot read CLI validation results.'));
   for (const item of validation?.items || [])
     if (!item.valid && (!scope || item.type==='config' || (scope.type==='spec' && item.type==='spec' && scope.path==='openspec/specs/'+item.id+'/spec.md') || (scope.type==='change' && item.type==='change' && scope.path.endsWith('/'+item.id)))) warn(t('Strict validation failed · ') + item.type + ' ' + item.id);
@@ -352,7 +394,9 @@ export function createPlan(id, batchSize, store, localization = configuredLocali
       const parsed = scan(lines, note, t);
       const reqs = parsed.requirements;
       if (canonical) {
-        const shown = capability.startsWith('-') ? null : tryRead('show', capability, '--type', 'spec', '--no-interactive');
+        // A malformed source document is an audit finding, not proof of an incompatible CLI.
+        const sourceInvalid=validation.items.some(item=>item.type==='spec' && item.id===capability && !item.valid);
+        const shown = capability.startsWith('-') || sourceInvalid ? null : checkedRead('show', capability, '--type', 'spec', '--no-interactive');
         if (shown?.id !== capability || listed.get(capability) !== reqs.length ||
             !equivalentOutline(reqs, shown?.requirements)) {
           note(t('CLI and physical headings disagree. Check the entire document.'));
@@ -393,7 +437,7 @@ export function createPlan(id, batchSize, store, localization = configuredLocali
   }
   batches.push({id:'final-review', capability:t(scope?.type==='change'?'Change review':scope?'Spec review':'Cross-capability review'), entries:[]});
   const plan = {
-    format:1, skillVersion, scope:scope || {type:'historical'}, outputLanguage:localization.language, localization, id, runToken:randomUUID(), createdAt:new Date().toISOString(), version:'2.3.0', project, specRoot,
+    format:1, skillVersion, scope:scope || {type:'historical'}, outputLanguage:localization.language, localization, id, runToken:randomUUID(), createdAt:new Date().toISOString(), version, cliContract:1, project, specRoot,
     store, batchSize, baseline:initial, activeChanges, archivedChanges, warnings:[...warnings],
     capabilities:docs.filter(doc => doc.canonical).length, documents:docs.length, requirements, scenarios, batches
   };

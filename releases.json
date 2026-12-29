@@ -1,74 +1,81 @@
 {
   "schemaVersion": 1,
-  "latest": "v1.4.0",
+  "latest": "v1.5.0",
   "versions": [
     {
       "tag": "v1.0.0",
       "status": "obsolete",
       "summary": "Initial release for historical OpenSpec drift audits with GitHub Copilot, Windows and OpenSpec 2.3.0.",
-      "replacement": "v1.4.0",
+      "replacement": "v1.5.0",
       "reason": "Superseded by v1.0.1, which fixes Windows path resolution when comparing the project root with the OpenSpec root."
     },
     {
       "tag": "v1.0.1",
       "status": "obsolete",
       "summary": "Fix canonical Windows path resolution when comparing the project and OpenSpec roots.",
-      "replacement": "v1.4.0",
+      "replacement": "v1.5.0",
       "reason": "Superseded by v1.1.0 with cross-platform installation and Python TRX processing."
     },
     {
       "tag": "v1.1.0",
       "status": "obsolete",
       "summary": "Cross-platform installation for Copilot, Codex and Claude Code with Python TRX parsing",
-      "replacement": "v1.4.0",
+      "replacement": "v1.5.0",
       "reason": "Only v1.2.0 is supported; upgrade for branch, commit and tracked-file recovery checks."
     },
     {
       "tag": "v1.1.1",
       "status": "obsolete",
       "summary": "Correct the repository file map in versioned documentation.",
-      "replacement": "v1.4.0",
+      "replacement": "v1.5.0",
       "reason": "Only v1.2.0 is supported; upgrade for branch, commit and tracked-file recovery checks."
     },
     {
       "tag": "v1.1.2",
       "status": "obsolete",
       "summary": "Complete historical audit guidance for Copilot, Codex and Claude Code.",
-      "replacement": "v1.4.0",
+      "replacement": "v1.5.0",
       "reason": "Superseded by v1.2.0 with branch, commit and tracked-file recovery checks."
     },
     {
       "tag": "v1.2.0",
       "status": "obsolete",
       "summary": "Add branch and commit checks with recovery of Git-tracked files during audits.",
-      "replacement": "v1.4.0",
+      "replacement": "v1.5.0",
       "reason": "Superseded by v1.3.0, which requires clear report writing and preserves readable narrative structure."
     },
     {
       "tag": "v1.3.0",
       "status": "obsolete",
       "summary": "Plain-English reports for Product and technical readers with mandatory editorial checks and readable narrative structure.",
-      "replacement": "v1.4.0",
+      "replacement": "v1.5.0",
       "reason": "Superseded by v1.3.1, which fixes misleading installer errors for missing option values and removes hidden PowerShell session dependencies from installation instructions."
     },
     {
       "tag": "v1.3.1",
       "status": "obsolete",
       "summary": "Fix missing installer option values and provide self-contained, tested installation instructions for fresh PowerShell sessions.",
-      "replacement": "v1.4.0",
+      "replacement": "v1.5.0",
       "reason": "Superseded by v1.3.2, which documents tagged ZIP installation and exposes the original Git checkout verification error."
     },
     {
       "tag": "v1.3.2",
       "status": "obsolete",
       "summary": "Use tagged ZIP downloads for installation and preserve detailed Git checkout verification diagnostics.",
-      "replacement": "v1.4.0",
+      "replacement": "v1.5.0",
       "reason": "Superseded by v1.4.0 with installed prompt entry points, explicit output-language selection and saved bounded Spec/change audits."
     },
     {
       "tag": "v1.4.0",
-      "status": "supported",
+      "status": "obsolete",
       "summary": "Install a prompt entry point with a hidden core, mandatory output language and saved Spec/change audit reports.",
+      "replacement": "v1.5.0",
+      "reason": "Superseded by v1.5.0, which supports compatible stable OpenSpec versions from 2.3.0 onward and stops with clear CLI incompatibility errors."
+    },
+    {
+      "tag": "v1.5.0",
+      "status": "supported",
+      "summary": "Accept stable OpenSpec versions from 2.3.0 with runtime CLI compatibility checks and actual version tracking.",
       "replacement": null,
       "reason": null
     }

@@ -398,9 +398,9 @@ test('release records a separate skill version and version lookup creates no aud
   assert.equal(command('audit').skillVersion,skillVersion);
   assert.equal(plan().skillVersion,skillVersion);
   assert.equal(plan().format,1);
-  assert.equal(plan().version,'2.3.0');
+  assert.match(plan().version,/^\d+\.\d+\.\d+/);
   assert.equal(command('status').skillVersion,skillVersion);
-  assert.ok(readFileSync(join(run,'summary.md'),'utf8').includes('Skill '+selectedRelease+' · OpenSpec 2.3.0'));
+  assert.ok(readFileSync(join(run,'summary.md'),'utf8').includes('Skill '+selectedRelease+' · OpenSpec '+plan().version));
 });
 
 test('installer requires the selected release and a clean matching tag', t => {
