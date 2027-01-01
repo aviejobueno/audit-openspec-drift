@@ -48,6 +48,24 @@ test('release selection implements exactly major, minor and patch increments', (
   assert.throws(() => allowedVersions('v01.0.0'),/Invalid/);
 });
 
+test('an exact next patch already recorded in development metadata can be prepared and published', t => {
+  const {checkout,remote,git}=fixture(t),version=allowedVersions(current.latest)[2];
+  const metadata=join(checkout,'.github/skills/audit-openspec-drift/SKILL.md');
+  const old=readFileSync(metadata,'utf8').match(/^  version: "([0-9.]+)"/m)[1];
+  for(const file of ['README.md','audit-openspec-drift-guide-en.md','audit-openspec-drift-guide-es.md','.github/skills/audit-openspec-drift/SKILL.md','.github/skills/audit-openspec-drift/references/historical.md','openspec/specs/audit-openspec-drift/spec.md'])
+    writeFileSync(join(checkout,file),updateReleaseText(readFileSync(join(checkout,file),'utf8'),old,version));
+  // Rendering keeps the recommendation on the last published tag until preparation.
+  const render=spawnSync(process.execPath,['scripts/update-versions.mjs','render'],{cwd:checkout,encoding:'utf8'});assert.equal(render.status,0,render.stderr);
+  git(checkout,'add','.');
+  const changed=spawnSync('git',['diff','--cached','--quiet'],{cwd:checkout});
+  if(changed.status===1){git(checkout,'-c','user.name=Test','-c','user.email=test@localhost','commit','-qm','Prepare development metadata');git(checkout,'push','origin','main');}
+  else assert.equal(changed.status,0);
+  const state=prepare(checkout,{...notes,version,summary:'Fix test sensitivity evidence'});
+  assert.equal(git(checkout,'rev-parse',version+'^{commit}'),state.commit);
+  assert.equal(JSON.parse(readFileSync(join(checkout,'releases.json'),'utf8')).latest,version);
+  assert.equal(publish(checkout).commit,state.commit);assert.equal(git(remote,'rev-parse',version+'^{commit}'),state.commit);
+});
+
 test('preparation preserves old documentation and publishes main and its new tag together', t => {
   const {checkout,remote,git}=fixture(t);
   const previous=git(remote,'show',current.latest+':audit-openspec-drift-guide-es.md');

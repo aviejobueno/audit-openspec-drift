@@ -34,7 +34,7 @@ jobs:
       - name: Install OpenSpec ${{ matrix.openspec }}
         run: npm install --global "@fission-ai/openspec@${{ matrix.openspec }}"
       - name: Test tracked-file restoration
-        run: node --test tests/features.test.mjs tests/compatibility.test.mjs tests/baseline.test.mjs tests/language.test.mjs tests/scoped.test.mjs
+        run: node --test tests/features.test.mjs tests/mutations.test.mjs tests/compatibility.test.mjs tests/baseline.test.mjs tests/language.test.mjs tests/scoped.test.mjs
       - name: Test legacy PowerShell installer
         if: runner.os == 'Windows'
         run: node --test --test-name-pattern="installer requires" tests/audit.test.mjs

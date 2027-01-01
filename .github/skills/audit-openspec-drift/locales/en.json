@@ -245,5 +245,11 @@
   "m246": "Controller is outside the installed project layout",
   "m247": "Supported impact",
   "m248": "Impact has not been established.",
-  "m249": "Obligation counts are per reviewed entry; a requirement and its scenarios can describe the same business effect."
+  "m249": "Obligation counts are per reviewed entry; a requirement and its scenarios can describe the same business effect.",
+  "m250": "Mutation checks",
+  "m251": "A killed mutation demonstrates detection of the specific introduced defect, not every possible defect.",
+  "m252": "Mutation detected",
+  "m253": "Mutation survived",
+  "m254": "Mutation inconclusive",
+  "m255": "Missing mutation evidence"
 }

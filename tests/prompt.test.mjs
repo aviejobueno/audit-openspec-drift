@@ -20,6 +20,7 @@ test('each agent receives a hidden core and an installed prompt that resolves it
   assert.match(readFileSync(join(f.project,core,'SKILL.md'),'utf8'),/^user-invocable: false\s*$/m);
   const text=readFileSync(join(f.project,prompt),'utf8');assert.ok(text.includes(core+'/SKILL.md'));
   assert.ok(existsSync(join(f.project,core,'scripts/scope.mjs')));
+  assert.ok(existsSync(join(f.project,core,'scripts/mutations.mjs')));
   assert.equal(JSON.parse(readFileSync(join(f.project,core,'settings.json'),'utf8')).outputLanguage,'es');
  }
  assert.equal(existsSync(join(f.project,'.agents/skills/audit-openspec-drift/SKILL.md')),false);

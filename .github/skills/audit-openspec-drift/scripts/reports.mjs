@@ -110,8 +110,8 @@ export function validate(plan, batch, doc, state = behaviorState()) {
     if (!risks.includes(finding.risk)) throw Error('Each finding needs a risk rating from P0 to P3.');
   }
   if(plan.executionMode==='static'&&doc.results.some(r=>['verified','confirmed_drift'].includes(r.status)||r.proofs?.length))throw Error('Static-only audits cannot accept execution proofs or conclusive behavior verdicts.');
-  checkBehavior(plan, batch, doc, state);
   validateInsights(plan,batch,doc);
+  checkBehavior(plan, batch, doc, state);
 }
 
 function md(value) {
@@ -183,6 +183,7 @@ export function renderBatch(plan, batch, doc, receipts = new Map()) {
         t('- Test · ') + md(proof.test) + ' · ' + md(receipt.target) + ':' + proof.assertion,
         '- [' + t('Execution') + '](../evidence/' + proof.execution + '.json)' +
           (proof.repeat ? ' · [' + t('Repeated failure') + '](../evidence/' + proof.repeat + '.json)' : t(' · Passed')));
+      if(proof.mutation)lines.push('- [' + t('Mutation detected') + '](../mutations/' + proof.mutation + '.json)');
     }
   }
   lines.push('', t('## Additional findings'), '');

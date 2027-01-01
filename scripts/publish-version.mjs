@@ -65,7 +65,8 @@ export function prepare(root,{version,summary,notesEn,notesEs}) {
     throw Error('Choose the next major, minor or patch version after ' + highest + '.');
   const entry = resolve(root,'.github/skills/audit-openspec-drift/SKILL.md');
   const old = readFileSync(entry,'utf8').match(/^  version: "([0-9.]+)"\s*$/m)?.[1];
-  if (!old || !catalogue.versions.some(v => v.tag === 'v'+old)) throw Error('The source skill version must be in the catalogue.');
+  if (!old || (!catalogue.versions.some(v => v.tag === 'v'+old) && !allowedVersions(highest).includes('v'+old)))
+    throw Error('The source skill version must be published or an exact next development version.');
   const original = files.map(file => [file,readFileSync(resolve(root,file),'utf8')]);
   if (!original.every(([,text]) => text.includes(old))) throw Error('Current release documentation is incomplete.');
   const base = output(root,'rev-parse','HEAD');

@@ -13,13 +13,17 @@ Use **GitHub Actions → Publish version → Run workflow** to publish a new tag
 
 Installing this automation does not publish a new skill version. The current supported version remains in [releases.json](releases.json) until a publication completes successfully. A dry run also leaves that public catalogue unchanged.
 
+The source metadata may already contain the exact next development version (for example 1.6.1 while the published catalogue still recommends v1.6.0). Preparation accepts that state and publishes the selected next version normally. Keep pending changes in [RELEASE_NOTES.md](RELEASE_NOTES.md); supply their English and Spanish text to the workflow so publication records it in releases.json and VERSIONS.md. Do not add a downloadable catalogue entry before its tag is prepared and validated.
+
 ## What runs automatically
 
 Checkout uses the SHA-256 Git object format of this repository. The workflow initializes Git with that format and uses the current checkout action.
 
 The multiplatform workflow additionally tests the required CLI contract and audit/baseline behavior with both OpenSpec 2.3.0 and 2.5.0 on Windows, macOS and Linux. It does not certify future versions or interactive agent sessions.
 
-The **Validate on Windows** job runs on pushes to main, pull requests and manual runs. It installs Node.js 22.20.0 and OpenSpec 2.3.0, validates OpenSpec documents and the version catalogue, and runs all repository tests with PowerShell 7 on a Windows runner.
+The **Validate on Windows**, **Validate on Linux** and **Validate on MacOS** jobs run on pushes to main, pull requests and manual runs. All three install Node.js 22.20.0 and OpenSpec 2.3.0, validate OpenSpec documents and the version catalogue, and run all repository tests. The Linux and macOS jobs also select Python 3.12 and run the Python TRX-reader tests. GitHub-hosted Ubuntu and macOS include PowerShell for the installer integration tests. Publication waits for all three jobs to succeed.
+
+Require the exact check names **Validate on Windows**, **Validate on Linux** and **Validate on MacOS** in the main branch ruleset under **Require status checks to pass**. Workflow dependencies gate publication; the repository ruleset makes the same checks mandatory before a pull request can merge. These settings are managed in GitHub and are not installed into target projects.
 
 For a manual run on main, the publication job then:
 

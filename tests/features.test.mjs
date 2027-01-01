@@ -35,7 +35,9 @@ function review(task){return {runToken:task.runToken,batchId:task.batchId,review
 function mapSurface(f,task,status='mapped'){if(task.surfaceCandidates.length)f.ok(['surfaces',...task.controllerArgs],{runToken:task.runToken,mappings:task.surfaceCandidates.map(s=>({surfaceId:s.id,status,entryIds:status==='mapped'?task.entries.map(e=>e.id):[],explanation:'Reviewed against cancellation behavior in this audit.'}))});}
 function completeUnresolved(f,id,mode='observed'){let task=f.ok(['audit','--id',id,'--mode',mode]);mapSurface(f,task);while(task.action!=='complete')task=f.ok(['save',...task.controllerArgs],review(task));return task;}
 function proofs(entry,receipt,repeat){return (repeat?['refund']:['refund','capacity']).map(name=>({execution:receipt.id,test:name,assertion:name==='refund'?3:6,effectLine:entry.effectLines[0],obligation:name,given:'A booking exists.',when:'Cancel it.',then:'Apply the required cancellation effect.',actual:repeat?'The expected refund assertion failed.':'The expected effect passed.',wouldFailIf:'The cancellation effect did not happen.',...(repeat?{repeat:repeat.id}:{})}));}
-function conclusive(f,id,failing=false){let task=f.ok(['audit','--id',id]);mapSurface(f,task);const receipt=f.ok(['observe',...task.controllerArgs,'--runner','vitest','--project','package.json','--target','booking.test.js']);const repeat=failing?f.ok(['observe',...task.controllerArgs,'--runner','vitest','--project','package.json','--target','booking.test.js']):null;const data=review(task);for(const r of data.results){const e=task.entries.find(e=>e.id===r.id);Object.assign(r,{status:failing?'confirmed_drift':'verified',risk:failing?'P1':'-',outcome:failing?'fail':'pass',reasonCode:null,codeRefs:[{path:'src/behavior.js',line:1,symbol:'refund'}],checkRefs:[{path:'booking.test.js',line:3,symbol:'refund'},{path:'booking.test.js',line:6,symbol:'capacity'}],proofs:proofs(e,receipt,repeat)});}task=f.ok(['save',...task.controllerArgs],data);return f.ok(['save',...task.controllerArgs],review(task));}
+const runnerArgs=['--runner','vitest','--project','package.json','--target','booking.test.js'];
+function mutationRequest(entry,receipt,name='refund',overrides={}){return {entry:entry.id,obligation:name,effectLine:entry.effectLines[0],execution:receipt.id,test:name,assertion:name==='refund'?3:6,path:'src/behavior.js',line:name==='refund'?1:2,condition:'true',reason:'Negating this result removes the required cancellation effect.',supportPaths:['node_modules'],...overrides};}
+function conclusive(f,id,failing=false){let task=f.ok(['audit','--id',id]);mapSurface(f,task);const receipt=f.ok(['observe',...task.controllerArgs,...runnerArgs]);const repeat=failing?f.ok(['observe',...task.controllerArgs,...runnerArgs]):null;const data=review(task);for(const r of data.results){const e=task.entries.find(e=>e.id===r.id),evidence=proofs(e,receipt,repeat);if(!failing)for(const proof of evidence){const mutation=f.ok(['mutate',...task.controllerArgs,...runnerArgs],mutationRequest(e,receipt,proof.obligation));assert.equal(mutation.outcome,'killed',JSON.stringify({diagnostic:mutation.diagnostic,before:mutation.before?.cases,first:mutation.first?.cases,second:mutation.second?.cases,after:mutation.after?.cases}));proof.mutation=mutation.id;}Object.assign(r,{status:failing?'confirmed_drift':'verified',risk:failing?'P1':'-',outcome:failing?'fail':'pass',reasonCode:null,codeRefs:[{path:'src/behavior.js',line:1,symbol:'refund'},{path:'src/behavior.js',line:2,symbol:'capacity'}],checkRefs:[{path:'booking.test.js',line:3,symbol:'refund'},{path:'booking.test.js',line:6,symbol:'capacity'}],proofs:evidence});}task=f.ok(['save',...task.controllerArgs],data);return f.ok(['save',...task.controllerArgs],review(task));}
 
 test('doctor explains readiness in the configured language without running project tests',t=>{
  const f=fixture(t,'es');const before=f.git('rev-parse','HEAD');const report=f.ok(['doctor','--id','ready']);assert.notEqual(report.readiness,'blocked');assert.equal(report.outputLanguage,'es');assert.ok(report.testProjects.some(p=>p.runner==='vitest'));
@@ -56,6 +58,37 @@ test('every declared obligation requires a distinct direct assertion before veri
  const f=fixture(t);const done=conclusive(f,'verified');assert.equal(done.counts.verified,1);assert.equal(done.declaredObligations,4);assert.equal(done.evidencedObligations,4);
  const task=f.ok(['audit','--id','missing']);const receipt=f.ok(['observe',...task.controllerArgs,'--runner','vitest','--project','package.json','--target','booking.test.js']);const data=review(task),r=data.results[0];Object.assign(r,{status:'verified',risk:'-',outcome:'pass',reasonCode:null,codeRefs:[{path:'src/behavior.js',line:1,symbol:'refund'}],checkRefs:[{path:'booking.test.js',line:3,symbol:'refund'}],proofs:proofs(task.entries[0],receipt).slice(0,1)});let result=f.run(['save',...task.controllerArgs],data);assert.equal(result.status,1);assert.match(result.stderr,/Every declared business obligation/);
  r.proofs.push({...r.proofs[0],obligation:'capacity'});result=f.run(['save',...task.controllerArgs],data);assert.equal(result.status,1);assert.match(result.stderr,/One assertion cannot establish two/);
+});
+test('verification requires executed mutations for each obligation and survives read-only status and rebuild',t=>{
+ const f=fixture(t,'es'),task=f.ok(['audit','--id','mutations']),receipt=f.ok(['observe',...task.controllerArgs,...runnerArgs]);
+ const data=review(task);
+ for(const r of data.results){const e=task.entries.find(e=>e.id===r.id);Object.assign(r,{status:'verified',risk:'-',outcome:'pass',reasonCode:null,codeRefs:[{path:'src/behavior.js',line:1,symbol:'refund'},{path:'src/behavior.js',line:2,symbol:'capacity'}],checkRefs:[{path:'booking.test.js',line:3,symbol:'refund'},{path:'booking.test.js',line:6,symbol:'capacity'}],proofs:proofs(e,receipt)});}
+ const missing=f.run(['save',...task.controllerArgs],data);assert.equal(missing.status,1);assert.match(missing.stderr,/matching killed mutation/);
+ const original=readFileSync(join(f.project,'src/behavior.js'));
+ for(const r of data.results)for(const proof of r.proofs){const entry=task.entries.find(e=>e.id===r.id),record=f.ok(['mutate',...task.controllerArgs,...runnerArgs],mutationRequest(entry,receipt,proof.obligation));assert.equal(record.outcome,'killed');proof.mutation=record.id;}
+ assert.deepEqual(readFileSync(join(f.project,'src/behavior.js')),original);assert.equal(f.git('status','--porcelain','--untracked-files=no'),'');
+ assert.equal(f.ok(['observe',...task.controllerArgs,...runnerArgs]).conflictingCases,0);
+ const next=f.ok(['save',...task.controllerArgs],data);f.ok(['save',...next.controllerArgs],review(next));
+ const before=readFileSync(join(f.dir('mutations'),'batches/B0001.json'));
+ assert.equal(f.ok(['status',...task.controllerArgs]).counts.verified,1);f.ok(['rebuild',...task.controllerArgs]);
+ assert.deepEqual(readFileSync(join(f.dir('mutations'),'batches/B0001.json')),before);
+ assert.match(readFileSync(join(f.dir('mutations'),'mutations.md'),'utf8'),/Comprobaciones por mutación/);
+ assert.match(readFileSync(join(f.dir('mutations'),'batches/B0001.md'),'utf8'),/Mutación detectada/);
+});
+test('a surviving mutation is retained separately and cannot establish verification or drift',t=>{
+ const f=fixture(t),task=f.ok(['audit','--id','survivor']),receipt=f.ok(['observe',...task.controllerArgs,...runnerArgs]),entry=task.entries[0];
+ // Break capacity but cite the refund assertion: both mutation runs still pass that assertion.
+ const record=f.ok(['mutate',...task.controllerArgs,...runnerArgs],mutationRequest(entry,receipt,'refund',{line:2}));
+ assert.equal(record.outcome,'survived');assert.equal(f.ok(['observe',...task.controllerArgs,...runnerArgs]).conflictingCases,0);
+ const data=review(task),r=data.results[0];r.status='verified';r.risk='-';r.outcome='pass';r.reasonCode=null;r.codeRefs=[{path:'src/behavior.js',line:2,symbol:'capacity'}];r.checkRefs=[{path:'booking.test.js',line:3,symbol:'refund'},{path:'booking.test.js',line:6,symbol:'capacity'}];r.proofs=proofs(entry,receipt).map(proof=>({...proof,mutation:record.id}));
+ const rejected=f.run(['save',...task.controllerArgs],data);assert.equal(rejected.status,1);assert.match(rejected.stderr,/matching killed mutation/);
+ const unresolved=review(task);unresolved.results[0].reasonCode='mutation_survived';f.ok(['save',...task.controllerArgs],unresolved);
+ assert.equal(f.ok(['status',...task.controllerArgs]).counts.confirmed_drift,0);
+});
+test('static audits reject mutations before running a test',t=>{
+ const f=fixture(t),task=f.ok(['audit','--id','static-mutation','--mode','static']);
+ const result=f.run(['mutate',...task.controllerArgs,...runnerArgs],{});assert.equal(result.status,1);assert.match(result.stderr,/Static-only/);
+ assert.equal(existsSync(join(f.dir('static-mutation'),'mutations')),false);
 });
 test('surface review is explicit, scoped and preserves previous mapping records',t=>{
  const f=fixture(t),task=f.ok(['audit','--id','surfaces','--spec','booking']);assert.equal(task.surfaceCandidates.length,1);mapSurface(f,task,'uncertain');let status=f.ok(['status',...task.controllerArgs]);assert.equal(status.uncertainSurfaces,1);mapSurface(f,task);status=f.ok(['status',...task.controllerArgs]);assert.equal(status.reviewedSurfaces,1);assert.equal(status.uncertainSurfaces,0);assert.equal(readdirSync(join(f.dir('specs/booking/surfaces'),'surface-reviews')).length,2);
