@@ -327,6 +327,17 @@ The catalogue and publication tools SHALL retain supported releases covered by t
 - **WHEN** a catalogue edit or legacy support-status operation attempts to retire a protected release
 - **THEN** validation rejects the change before public files or tags are altered
 
+#### Scenario: Publish through a protected main branch
+- **WHEN** an approved publication is prepared for a branch protected by pull request and status-check rules
+- **THEN** the workflow pushes a separate release branch and opens a pull request instead of updating main directly
+- **AND** the release pull request runs the required checks using a local-only candidate tag without publishing it
+- **AND** after the pull request is merged the workflow creates the release tag at the actual merged commit without replacing an existing different tag
+
+#### Scenario: A release tag cannot be created
+- **WHEN** a merged release cannot be tagged because of a permission error, incompatible catalogue or conflicting tag
+- **THEN** the tagging job fails without force-updating the tag
+- **AND** maintainers can investigate and rerun the tagging job after correcting the cause
+
 ### Requirement: Readiness diagnostic
 The controller SHALL inspect prerequisites without executing application tests or editing tracked files, return ready, ready_with_limitations or blocked, and optionally save localized diagnostic reports under the ignored audit root.
 

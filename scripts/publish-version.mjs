@@ -101,15 +101,14 @@ export function publish(root) {
   const state = JSON.parse(readFileSync(statePath(root),'utf8'));
   if (state.schemaVersion !== 1 || !pattern.test(state.version) || !/^[a-f0-9]{40,64}$/.test(state.commit) ||
       !/^[a-f0-9]{40,64}$/.test(state.base)) throw Error('Invalid prepared release state.');
-  if (output(root,'rev-parse','HEAD') !== state.commit ||
-      output(root,'rev-parse',state.version+'^{commit}') !== state.commit ||
-      output(root,'rev-parse','HEAD^') !== state.base)
-    throw Error('Prepared commit, tag and baseline must match.');
+  if (output(root,'rev-parse','HEAD') !== state.commit || output(root,'rev-parse',state.version+'^{commit}') !== state.commit ||
+      output(root,'rev-parse','HEAD^') !== state.base) throw Error('Prepared commit, tag and baseline must match.');
   maintain(root,'check');
-  // An existing tag or a concurrent change on main rejects the entire push.
-  // No force option is used and no previously published tag is changed.
-  git(root,['push','--atomic','origin','HEAD:refs/heads/main','refs/tags/'+state.version]);
-  return state;
+  if (output(root,'rev-parse','origin/main') !== state.base) throw Error('main changed. Start preparation again.');
+  const branch = 'release/' + state.version;
+  // The tag exists locally for validation only. The remote tag is created after PR merge.
+  git(root,['-c','push.followTags=false','push','origin','HEAD:refs/heads/'+branch]);
+  return {...state,branch};
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
