@@ -174,7 +174,7 @@ jobs:
           git show --binary --format=fuller HEAD | Set-Content -LiteralPath $patch -Encoding utf8
           "Prepared version $env:RELEASE_VERSION. Dry run is $env:DRY_RUN." | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
       - name: Upload preview
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: release-preview
           path: ${{ runner.temp }}/release-preview.patch
