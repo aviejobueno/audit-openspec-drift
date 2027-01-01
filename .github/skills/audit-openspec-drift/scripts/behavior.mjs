@@ -5,6 +5,7 @@ import { existsSync,lstatSync, mkdtempSync, readFileSync, readdirSync, rmSync } 
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { checkMutationProof } from './mutations.mjs';
 
 const sha = data => createHash('sha256').update(data).digest('hex');
 const isName = name => typeof name === 'string' && name.trim() && name.length <= 512 && !/[\x00-\x1f]/.test(name);
@@ -163,7 +164,7 @@ export function observe(plan, dir, {runner, project, target}) {
 // Evidence is read from the controller's own receipts. A submission cannot set
 // the measured outcome, substitute a suite exit code, or name an arbitrary log.
 export function behaviorState() {
-  return {receipts:new Map(), claimed:new Map(), verdicts:new Map(), outcomes:new Map(), conflicts:new Set()};
+  return {receipts:new Map(), mutations:new Map(), claimed:new Map(), verdicts:new Map(), outcomes:new Map(), conflicts:new Set()};
 }
 
 const targetKey = target => process.platform === 'win32' ? target.toLowerCase() : target;
@@ -205,7 +206,7 @@ export function reconcileExecutions(plan, saved, state) {
   return view;
 }
 
-export function checkBehavior(plan, batch, doc, {receipts, claimed, verdicts, accept, conflicts}) {
+export function checkBehavior(plan, batch, doc, {receipts, mutations, claimed, verdicts, accept, conflicts}) {
   function remember(path, result, entry) {
     verdicts.set(result.id, result.status);
     for (const proof of result.proofs || []) {
@@ -234,7 +235,7 @@ export function checkBehavior(plan, batch, doc, {receipts, claimed, verdicts, ac
     for (const proof of proofs) {
       const fields = ['execution','test','given','when','then','actual','wouldFailIf'];
       if (!proof || fields.some(k => !isName(proof[k])) ||
-          Object.keys(proof).some(k => ![...fields,'effectLine','assertion','repeat','obligation'].includes(k)) ||
+          Object.keys(proof).some(k => ![...fields,'effectLine','assertion','repeat','obligation','mutation'].includes(k)) ||
           !entry.effectLines?.includes(proof.effectLine))
         throw Error('Invalid behavioral proof or unknown spec effect line · ' + id);
       const receipt = receipts.get(proof.execution);
@@ -246,6 +247,7 @@ export function checkBehavior(plan, batch, doc, {receipts, claimed, verdicts, ac
         throw Error('Test file changed after execution · ' + id);
       if (accept && conflicts.has(caseKey(receipt, proof.test)))
         throw Error('Conflicting executions. Record inconclusive evidence · ' + id);
+      checkMutationProof(plan, result, entry, proof, receipt, mutations);
       if (item.outcome === 'fail') {
         const second = receipts.get(proof.repeat);
         if (!second || second.id === receipt.id || second.runToken !== plan.runToken ||

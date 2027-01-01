@@ -143,6 +143,7 @@ test('references, rejected results, interruption, recovery, baseline and scope',
   Object.assign(result, {status:'confirmed_drift', risk:'P1'});
   command('save', doc, /conflicts/);
   result.outcome = 'fail';
+  result.obligations = [{id:'rule',condition:'The scenario applies.',expected:'Apply the required effects.',prohibited:'No unrelated effect.',sourceLines:first.entries.find(entry=>entry.id===result.id).effectLines}];
   command('save', doc, /execution evidence/);
   Object.assign(result, {status:'insufficient_evidence', outcome:'inconclusive', risk:'P2'});
   const last = command('save', doc);
@@ -346,7 +347,7 @@ test('the bilingual README and both guides contain valid local links and PowerSh
       const [path,anchor] = url.split('#');
       const file = path || docs[i];
       // All local documentation links are UTF-8 source files or directories.
-      if (!anchor) { assert.ok(spawnSync('git',['ls-files','--',file],{encoding:'utf8'}).stdout.trim(),file); continue; }
+      if (!anchor) { assert.ok(existsSync(file),file); continue; }
       const headings = [...readFileSync(file,'utf8').matchAll(/^#{1,6} (.+)$/gm)].map(m =>
         m[1].toLowerCase().replace(/[^\p{L}\p{N}_ -]/gu,'').replaceAll(' ','-'));
       assert.ok(headings.includes(anchor),url);

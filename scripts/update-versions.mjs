@@ -64,7 +64,7 @@ export function renderCatalogue(data) {
     (obsolete.length ? obsolete.map(v => `- **${v.tag}** — ${v.reason} Use **${v.replacement}**. Documentation remains available through the table above.`).join('\n')
       : 'No versions are currently declared obsolete.') + '\n\n' +
     `Obsolete versions have no download link in this catalogue and must not be selected for new installations. Their tags and documentation are retained for historical reference. GitHub public tags still expose source archives and Git history, so this catalogue cannot technically prevent retrieval of that source.\n\n` +
-    `## Release history and upgrade notes\n\n${history || 'No detailed release notes recorded.'}\n\n` +
+    `## Release history and upgrade notes\n\nChanges prepared on main for the next release are documented in [development release notes](RELEASE_NOTES.md) until publication.\n\n${history || 'No detailed release notes recorded.'}\n\n` +
     `## How versions are maintained\n\n` +
     `The source of truth is [releases.json](releases.json). Tags identify immutable source snapshots. From v1.5.0 onward, every published release remains supported and downloadable. The latest release is recommended; earlier retained releases remain available with their own documentation. Historical obsolescence decisions before v1.5.0 are retained. Tags and their documentation are never changed.\n\n` +
     `Use **GitHub Actions → Publish version → Run workflow** on main. Enter the exact next version and an English summary. Leave dry_run enabled to preview, or disable it to publish. The workflow prepares and validates one commit containing the updated skill version, README, both guides and catalogue, creates its annotated tag and atomically publishes both refs.\n\n` +

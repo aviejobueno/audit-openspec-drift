@@ -39,6 +39,8 @@ Obsolete versions have no download link in this catalogue and must not be select
 
 ## Release history and upgrade notes
 
+Changes prepared on main for the next release are documented in [development release notes](RELEASE_NOTES.md) until publication.
+
 ### v1.6.0
 
 [English guide](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.6.0/audit-openspec-drift-guide-en.md) · [Guía en español](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.6.0/audit-openspec-drift-guide-es.md)

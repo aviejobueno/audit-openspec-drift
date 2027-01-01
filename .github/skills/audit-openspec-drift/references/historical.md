@@ -1,6 +1,6 @@
 # Historical audit and recovery
 
-The current skill release is **v1.6.0**. Start the first audit with `baseline-01`. To identify the installed release, run `node $Controller --version` in PowerShell or `node "$CONTROLLER" --version` in a POSIX shell. The plan and reports record `skillVersion`.
+The current skill release is **v1.6.1**. Start the first audit with `baseline-01`. To identify the installed release, run `node $Controller --version` in PowerShell or `node "$CONTROLLER" --version` in a POSIX shell. The plan and reports record `skillVersion`.
 
 Use this protocol for saved historical and bounded Spec/change audits. Review batches using GitHub Copilot in agent mode, Codex or Claude Code from the application root on Windows, macOS or Linux. The Node.js controller requires stable OpenSpec >= 2.3.0 on PATH. It checks the required context, inventories, validation and applicable Spec detail JSON interfaces; a later version with an incompatible interface stops with a clear error naming the version and command. Extra JSON fields are allowed. Spec validation failures remain audit warnings, not version incompatibilities. The actual CLI version is recorded in plan.json and Markdown metadata and must stay unchanged when resuming. Do not bypass these errors or switch OpenSpec versions within a run. Status/rebuild remain offline report operations and do not establish CLI compatibility. It creates the plan, validates results, saves progress and returns the next task. You perform the review. Do not start another model or install tools.
 
@@ -64,6 +64,38 @@ The controller records real test results independently from the reviewer's verdi
 | `vitest` | Local `package.json` and a direct Vitest test file. | Runs installed Vitest once with the JSON reporter. Use only if this is the project's own test runner. Preserve Angular's builder when required. |
 
 The supported layouts use directly declared tests and visible assertions. A missing report or unsupported runner leaves the entry open. Do not install a different runner, widen test scope or rewrite source files to get a verdict.
+
+## Prove test sensitivity with isolated mutations
+
+New v1.6.1 runs require mutation evidence for **every verified obligation**, including parent requirements. Older saved runs retain their recorded rules; finish them with their recorded release and start a new ID after updating. A read-only chat review and a static audit never run mutations or claim verified behavior.
+
+After an approved passing `observe`, invoke `node "$CONTROLLER" mutate --id RUN_ID --runner RUNNER --project PROJECT --target TARGET` (PowerShell: `node $Controller mutate ...`) with the same scope selectors and test selection. Supply this JSON on stdin, using the actual entry, obligation, original spec effect line and passing execution ID:
+
+```json
+{
+  "entry": "E00001",
+  "obligation": "ownership",
+  "effectLine": 12,
+  "execution": "UUID_FROM_OBSERVE",
+  "test": "rejects another owner's document",
+  "assertion": 18,
+  "path": "src/access.ts",
+  "line": 24,
+  "condition": "owner === actor",
+  "reason": "Inverting ownership permits an actor forbidden by this obligation.",
+  "supportPaths": ["node_modules"]
+}
+```
+
+Select a single-line Boolean expression occurring exactly once on its tracked production source line. Supported source extensions are JavaScript/TypeScript and C#. The controller's fixed `negate_condition` operator replaces that occurrence with `!(condition)`; it accepts no arbitrary patch or shell command. Read the surrounding production code to ensure the expression actually implements the named condition. The controller cannot establish this semantic relationship automatically. Include the same production path and line in the result's `codeRefs`.
+
+Only trusted, approved local tests and synthetic data are allowed, as for `observe`. `supportPaths` explicitly lists existing untracked dependencies or build assets needed by the copies (for example `node_modules` or an existing .NET `obj` directory). Paths cannot overlap tracked files or protected folders. Every copied file is independent: no hard links or shared dependency directories are used. Internal support links are rebound to their targets inside the copied files. Links outside the selected assets, broken links and unsupported files are refused; layouts depending on external linked packages or absolute checkout paths may remain inconclusive. No dependency is installed. Budget disk space and runtime for four complete copies and four test executions, each with the normal five-minute limit. These copies isolate files, not processes or external services; existing environment and test permissions still apply.
+
+The controller copies the tracked baseline and the selected support assets into fresh temporary workspaces for: **original pass → mutation failure → repeated mutation failure → original pass**. It checks tracked snapshot bytes before and after each execution and keeps the selected test source unchanged. Both failures must belong to the same named test at the exact cited assertion. Compilation/setup errors, skipped tests, ambiguous reports, a failing original, inconsistent outcomes or changed tracked snapshot files are inconclusive. Two passing mutant cases mean the mutation survived, even if some other case failed. All temporary workspaces are removed on normal completion, including handled failures; an abruptly terminated process can leave scratch directories under the system temporary folder.
+
+The command saves an immutable `mutations/<id>.json`, separate from normal `evidence/`, with the operator, source hashes and condition, baseline revision, obligation binding and four execution reports/digests. Its `outcome` is `killed`, `survived` or `inconclusive`. Only `killed` can support verification. Add `"mutation": "RETURNED_UUID"` to the corresponding proof. A mutation cannot be borrowed from another entry, obligation, execution, test, assertion or source location. If unavailable, use `mutation_missing`; if it survives use `mutation_survived`; otherwise use `mutation_inconclusive`, with unresolved status and `proofs: []`. A killed mutation demonstrates sensitivity to that specific fault, not every possible defect or semantic completeness. Mutant failures never establish `confirmed_drift` and never create conflicts with passing original executions.
+
+`mutations.md` lists results in the saved output language; batch reports link accepted mutation receipts. `status` only reads saved data and `rebuild` regenerates reports without repeating tests. Do not fabricate or edit mutation receipts.
 
 ## Agent loop
 

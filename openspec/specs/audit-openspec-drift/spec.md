@@ -142,6 +142,31 @@ The skill SHALL compare the initial state, action and observable effects of ever
 - **THEN** the reviewer checks the expectation and attributes the failure to the product before confirming drift
 - **AND** the report links both executions and groups the same failing assertions for a scenario and its parent into one proposed action
 
+### Requirement: Demonstrated test sensitivity
+New v1.6.1 audits SHALL require controller-captured mutation evidence for every verified business obligation. The controller SHALL negate a reviewer-selected production Boolean expression only in independent temporary copies of the recorded baseline and approved existing support assets. The original checkout, test assertions and expectations SHALL remain unchanged.
+
+#### Scenario: A test detects the deliberately broken condition
+- **WHEN** an approved original test passes and the reviewer selects the production condition implementing an in-scope obligation
+- **THEN** the controller runs four independent snapshots: original, mutant, mutant again and original again
+- **AND** accepts the mutation only when both originals pass and both mutants fail at the same named test and exact cited assertion
+- **AND** a verified proof identifies the matching mutation, entry, obligation, original execution, effect line and production reference
+
+#### Scenario: The test passes with the condition negated
+- **WHEN** the same selected assertion passes in both mutant executions
+- **THEN** the mutation is recorded as survived and cannot support verification
+- **AND** the obligation remains unresolved with a specific missing-evidence reason
+
+#### Scenario: A mutation cannot produce reliable evidence
+- **WHEN** copying, compilation, preparation, reporting or original execution fails, outcomes disagree, or tracked snapshot files change during a test
+- **THEN** the mutation is inconclusive and cannot support verification or confirmed drift
+- **AND** mutant failures remain separate from normal execution conflicts and product failures
+
+#### Scenario: Isolated mutation resources and saved evidence
+- **WHEN** a mutation is requested
+- **THEN** the controller copies regular tracked files and explicit existing support paths without shared links and rejects test, configuration, specification and dependency mutation targets
+- **AND** removes its temporary workspaces after completion or a handled error and saves source hashes, the mutation operator and captured execution reports separately
+- **AND** static mode rejects the request before execution, status remains read-only and report reconstruction does not rerun mutations
+
 ### Requirement: Local progress and recovery
 The controller SHALL persist confirmed results separately from generated Markdown reports and resume only against the recorded baseline.
 
@@ -237,21 +262,21 @@ The skill SHALL write clear, concise and coherent reports in the recorded output
 - **AND** source text remains escaped so paragraph formatting does not introduce executable markup or unintended links
 
 ### Requirement: Skill release identity
-The skill SHALL identify its current release as v1.6.0 using metadata.version in SKILL.md. The installer, controller, audit plan and reports SHALL expose that release independently of the OpenSpec CLI version and audit run ID.
+The skill SHALL identify its current release as v1.6.1 using metadata.version in SKILL.md. The installer, controller, audit plan and reports SHALL expose that release independently of the OpenSpec CLI version and audit run ID.
 
 #### Scenario: Identify the installed release
 - **WHEN** a developer runs the controller with --version
-- **THEN** it prints audit-openspec-drift v1.6.0 without creating audit files
+- **THEN** it prints audit-openspec-drift v1.6.1 without creating audit files
 
 #### Scenario: Record the first audit
 - **WHEN** the developer starts the first historical audit with baseline-01
-- **THEN** the plan and reports record skillVersion as 1.6.0
+- **THEN** the plan and reports record skillVersion as 1.6.1
 - **AND** the plan schema starts at format 1
 
 #### Scenario: Install a selected release
-- **WHEN** a developer requests installation with -Release v1.6.0
-- **THEN** the installer verifies that the source metadata identifies version 1.6.0 before writing files
-- **AND** a Git source checkout must match the v1.6.0 tag with unchanged managed source files
+- **WHEN** a developer requests installation with -Release v1.6.1
+- **THEN** the installer verifies that the source metadata identifies version 1.6.1 before writing files
+- **AND** a Git source checkout must match the v1.6.1 tag with unchanged managed source files
 - **AND** a mismatch stops installation
 
 ### Requirement: OpenSpec minimum version and runtime compatibility

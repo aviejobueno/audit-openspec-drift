@@ -13,6 +13,8 @@ Use **GitHub Actions → Publish version → Run workflow** to publish a new tag
 
 Installing this automation does not publish a new skill version. The current supported version remains in [releases.json](releases.json) until a publication completes successfully. A dry run also leaves that public catalogue unchanged.
 
+The source metadata may already contain the exact next development version (for example 1.6.1 while the published catalogue still recommends v1.6.0). Preparation accepts that state and publishes the selected next version normally. Keep pending changes in [RELEASE_NOTES.md](RELEASE_NOTES.md); supply their English and Spanish text to the workflow so publication records it in releases.json and VERSIONS.md. Do not add a downloadable catalogue entry before its tag is prepared and validated.
+
 ## What runs automatically
 
 Checkout uses the SHA-256 Git object format of this repository. The workflow initializes Git with that format and uses the current checkout action.

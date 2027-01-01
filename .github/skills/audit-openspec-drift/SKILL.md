@@ -3,12 +3,12 @@ name: audit-openspec-drift
 user-invocable: false
 description: Audit OpenSpec requirements against implementation and tests with an AI coding agent. Use for full historical audits, resuming saved batches, investigating drift, reviewing a capability or pull request, and checking an active change or migration.
 metadata:
-  version: "1.6.0"
+  version: "1.6.1"
 ---
 
 # Audit OpenSpec drift
 
-Skill release **v1.6.0**. Read the version from `metadata.version` in this file. This release requires stable OpenSpec >= 2.3.0. Later versions must pass the runtime checks of the consumed CLI/JSON contract; future compatibility is not guaranteed. A contract failure stops the saved audit with a version-specific incompatibility error. Never bypass it with a manual audit presented as a completed saved run. The actual CLI version is saved in the plan and must remain unchanged when resuming. Start the first historical audit with `baseline-01`.
+Skill release **v1.6.1**. Read the version from `metadata.version` in this file. This release requires stable OpenSpec >= 2.3.0. Later versions must pass the runtime checks of the consumed CLI/JSON contract; future compatibility is not guaranteed. A contract failure stops the saved audit with a version-specific incompatibility error. Never bypass it with a manual audit presented as a completed saved run. The actual CLI version is saved in the plan and must remain unchanged when resuming. Start the first historical audit with `baseline-01`.
 
 Find where the implemented product diverges from the current requirements in `openspec/specs/`. Work at the project root with GitHub Copilot in agent mode, Codex or Claude Code. Establish the intended behavior, what the reviewed revision actually does and what remains unproven. Preserve product code, configuration, specifications, archives and history. Propose corrections separately.
 
@@ -71,7 +71,9 @@ Cite the spec, implementation and check using precise paths, line numbers and id
 
 Before looking at test results, restate each clause as an observable prediction. Specify initial state, actor, action, required change, forbidden side effects and an input that distinguishes a correct implementation from a plausible defect. Split compound outcomes. Follow the real entry point, including redirects, data access, cache hits, asynchronous work and state after completion when relevant.
 
-For each effect ask **would this exact assertion fail if the required behavior were broken?** Check that the input triggers the specified branch, the assertion reads the required effect, and a mock does not replace the behavior under review. A successful response, matching identifier or Boolean eligibility decision alone cannot establish persistence, isolation or delivery. Test boundaries and relevant negative cases. Never introduce a fault into the product to answer this question.
+For each effect ask **would this exact assertion fail if the required behavior were broken?** Check that the input triggers the specified branch, the assertion reads the required effect, and a mock does not replace the behavior under review. A successful response, matching identifier or Boolean eligibility decision alone cannot establish persistence, isolation or delivery. Test boundaries and relevant negative cases. Never introduce a fault into the original checkout.
+
+For new v1.6.1 runs, demonstrate this with the controller's `mutate` command after a passing `observe`. Select a tracked production Boolean expression that implements the specific obligation and explain why negating it violates the rule. The controller negates only that expression in independent temporary copies; it never changes test expectations. It requires the same test to pass on the original, fail twice at the cited assertion on the mutation, and pass again on the original. Link the returned killed mutation ID in each verified proof. A mutation that survives or fails during compilation/setup is insufficient evidence, never confirmed product drift. If no suitable expression or approved copy environment exists, leave the obligation unresolved. See the [mutation protocol](references/historical.md#prove-test-sensitivity-with-isolated-mutations).
 
 For a historical review, use `observe` as described in the [batch protocol](references/historical.md) for existing approved tests. Only direct, controller-captured results can support a conclusive verdict. If no suitable test exists, record the missing setup, action and precise assertion to add. Do not silently skip an obligation, invent a test result, modify tests, install packages or call live services. A focused read-only review stays in chat. Describe static findings as provisional when no direct execution evidence is available.
 
@@ -81,7 +83,7 @@ Assign one status per scenario and scope. Rate impact separately from confidence
 
 | Status | Evidence and next decision |
 | --- | --- |
-| Verified | A direct passing assertion demonstrates each required effect. The whole requirement also needs all applicable child scenarios verified. |
+| Verified | A direct passing assertion demonstrates each required effect, with a matching killed mutation for each obligation in new v1.6.1 runs. The whole requirement also needs all applicable child scenarios verified. |
 | Confirmed drift | A direct assertion of the agreed rule fails reproducibly. Exclude test defects, intermittent failures and environment errors. Cite both executions and the smallest correction. |
 | Suspected drift | Static evidence suggests a conflict. Specify a check that can confirm or rule it out. |
 | Insufficient evidence | An assertion, execution, environment or traceable path is missing. Identify the missing check without claiming that the implementation is absent. |

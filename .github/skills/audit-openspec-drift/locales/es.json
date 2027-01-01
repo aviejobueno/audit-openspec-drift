@@ -245,5 +245,11 @@
   "m246": "El controlador está fuera de la estructura instalada del proyecto",
   "m247": "Impacto respaldado",
   "m248": "No se ha determinado el impacto.",
-  "m249": "Las obligaciones se cuentan por entrada revisada; un requisito y sus escenarios pueden describir el mismo efecto de negocio."
+  "m249": "Las obligaciones se cuentan por entrada revisada; un requisito y sus escenarios pueden describir el mismo efecto de negocio.",
+  "m250": "Comprobaciones por mutación",
+  "m251": "Una mutación detectada demuestra que se detecta el defecto concreto introducido, no todos los defectos posibles.",
+  "m252": "Mutación detectada",
+  "m253": "La mutación no fue detectada",
+  "m254": "Mutación inconcluyente",
+  "m255": "Falta evidencia de mutación"
 }
