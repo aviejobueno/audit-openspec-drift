@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+    types: [opened, synchronize, reopened, closed]
   workflow_dispatch:
     inputs:
       version:
@@ -37,6 +38,7 @@ permissions:
 
 jobs:
   validate:
+    if: github.event.action != 'closed'
     name: Validate on Windows
     runs-on: windows-latest
     timeout-minutes: 15
@@ -56,6 +58,15 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
           npm.cmd install --global '@fission-ai/openspec@2.3.0'
+      - name: Wait for merged release tag
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: node scripts/wait-release-tag.mjs
+      - name: Create local release preview tag
+        if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'release/v') && github.event.pull_request.head.repo.full_name == github.repository
+        shell: bash
+        env:
+          RELEASE_BRANCH: ${{ github.head_ref }}
+        run: node scripts/release-tag.mjs preview "${RELEASE_BRANCH#release/}"
       - name: Validate specs and catalogue
         shell: pwsh
         run: |
@@ -68,6 +79,7 @@ jobs:
         run: node --test
 
   validate-linux:
+    if: github.event.action != 'closed'
     name: Validate on Linux
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -86,6 +98,15 @@ jobs:
           python-version: '3.12'
       - name: Install OpenSpec 2.3.0
         run: npm install --global '@fission-ai/openspec@2.3.0'
+      - name: Wait for merged release tag
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: node scripts/wait-release-tag.mjs
+      - name: Create local release preview tag
+        if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'release/v') && github.event.pull_request.head.repo.full_name == github.repository
+        shell: bash
+        env:
+          RELEASE_BRANCH: ${{ github.head_ref }}
+        run: node scripts/release-tag.mjs preview "${RELEASE_BRANCH#release/}"
       - name: Validate specs and catalogue
         run: |
           openspec validate --all --strict --json
@@ -96,6 +117,7 @@ jobs:
         run: python3 tests/test_trx_reader.py
 
   validate-macos:
+    if: github.event.action != 'closed'
     name: Validate on MacOS
     runs-on: macos-latest
     timeout-minutes: 15
@@ -114,6 +136,15 @@ jobs:
           python-version: '3.12'
       - name: Install OpenSpec 2.3.0
         run: npm install --global '@fission-ai/openspec@2.3.0'
+      - name: Wait for merged release tag
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: node scripts/wait-release-tag.mjs
+      - name: Create local release preview tag
+        if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'release/v') && github.event.pull_request.head.repo.full_name == github.repository
+        shell: bash
+        env:
+          RELEASE_BRANCH: ${{ github.head_ref }}
+        run: node scripts/release-tag.mjs preview "${RELEASE_BRANCH#release/}"
       - name: Validate specs and catalogue
         run: |
           openspec validate --all --strict --json
@@ -134,6 +165,7 @@ jobs:
       cancel-in-progress: false
     permissions:
       contents: write
+      pull-requests: write
     env:
       OPENSPEC_TELEMETRY: '0'
       OPENSPEC_NO_UPDATE_CHECK: '1'
@@ -174,12 +206,45 @@ jobs:
           git show --binary --format=fuller HEAD | Set-Content -LiteralPath $patch -Encoding utf8
           "Prepared version $env:RELEASE_VERSION. Dry run is $env:DRY_RUN." | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
       - name: Upload preview
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: release-preview
           path: ${{ runner.temp }}/release-preview.patch
           retention-days: 7
-      - name: Publish main and tag together
+      - name: Push release branch and open pull request
         if: ${{ !inputs.dry_run }}
         shell: pwsh
-        run: node scripts/publish-version.mjs publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          node scripts/publish-version.mjs publish
+          gh pr create --base main --head "release/$env:RELEASE_VERSION" --title "Release $env:RELEASE_VERSION" --body "Review the prepared release. Approve workflow runs if GitHub requests it. After the required checks pass and this pull request is merged, Actions creates the release tag."
+
+  tag-release:
+    name: Tag merged release
+    if: github.event_name == 'pull_request' && github.event.action == 'closed' && github.event.pull_request.merged == true && github.event.pull_request.base.ref == 'main' && startsWith(github.event.pull_request.head.ref, 'release/v') && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    concurrency:
+      group: publish-skill-version
+      cancel-in-progress: false
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22.20.0'
+      - name: Create tag at merged commit
+        shell: bash
+        env:
+          RELEASE_BRANCH: ${{ github.event.pull_request.head.ref }}
+          MERGE_SHA: ${{ github.event.pull_request.merge_commit_sha }}
+        run: |
+          git fetch origin main
+          BASE_SHA=$(git rev-parse "$MERGE_SHA^1")
+          node scripts/release-tag.mjs finalize "${RELEASE_BRANCH#release/}" "$MERGE_SHA" "$BASE_SHA"

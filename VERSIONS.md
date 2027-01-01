@@ -1,10 +1,14 @@
-# Versions
+# Versions / Versiones
+
+[English](#english) · [Español](#español)
+
+## English
 
 [Open the current catalogue](https://github.com/aviejobueno/audit-openspec-drift/blob/main/VERSIONS.md). A copy viewed inside a tag records the catalogue at that revision. Consult main for current support status.
 
 **Latest supported version — [v1.6.0](https://github.com/aviejobueno/audit-openspec-drift/tree/v1.6.0)**
 
-Choose a supported version, download its ZIP or clone its exact tag, and use that version's installer and documentation. main is the development branch.
+Choose a supported version, download its ZIP or clone its exact tag, and use that version's installer and documentation. main contains the integrated project; work may also continue on other branches.
 
 | Version | Status | Installation package | Documentation for that version |
 | --- | --- | --- | --- |
@@ -22,7 +26,7 @@ Choose a supported version, download its ZIP or clone its exact tag, and use tha
 | v1.0.1 | Obsolete | Unavailable in this catalogue | [Overview](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.0.1/README.md) · [English](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.0.1/audit-openspec-drift-guide-en.md) · [Español](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.0.1/audit-openspec-drift-guide-es.md) |
 | v1.0.0 | Obsolete | Unavailable in this catalogue | [Overview](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.0.0/README.md) · [English](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.0.0/audit-openspec-drift-guide-en.md) · [Español](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.0.0/audit-openspec-drift-guide-es.md) |
 
-## Historical obsolete versions (before v1.5.0)
+### Historical obsolete versions (before v1.5.0)
 
 - **v1.4.0** — Superseded by v1.5.0, which supports compatible stable OpenSpec versions from 2.3.0 onward and stops with clear CLI incompatibility errors. Use **v1.5.0**. Documentation remains available through the table above.
 - **v1.3.2** — Superseded by v1.4.0 with installed prompt entry points, explicit output-language selection and saved bounded Spec/change audits. Use **v1.5.0**. Documentation remains available through the table above.
@@ -37,15 +41,13 @@ Choose a supported version, download its ZIP or clone its exact tag, and use tha
 
 Obsolete versions have no download link in this catalogue and must not be selected for new installations. Their tags and documentation are retained for historical reference. GitHub public tags still expose source archives and Git history, so this catalogue cannot technically prevent retrieval of that source.
 
-## Release history and upgrade notes
+### Release history and upgrade notes
 
 Changes prepared on main for the next release are documented in [development release notes](RELEASE_NOTES.md) until publication.
 
-### v1.6.0
+#### v1.6.0
 
-[English guide](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.6.0/audit-openspec-drift-guide-en.md) · [Guía en español](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.6.0/audit-openspec-drift-guide-es.md)
-
-#### English
+[English guide](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.6.0/audit-openspec-drift-guide-en.md)
 
 **New functionality compared with v1.5.1**
 
@@ -64,7 +66,89 @@ Changes prepared on main for the next release are documented in [development rel
 
 **Compatibility and limits:** stable OpenSpec >= 2.3.0 remains required for auditing, with runtime interface checks and a frozen CLI version per run. Original audit commands and unresolved submission fields remain accepted. Existing format-1 reports can be read/rebuilt or compared without rewriting their submissions; new decision/export records require a v1.6 audit. Future features do not relax direct-evidence requirements. Heuristic inventory and source-inferred assertions still need agent and human review. Mixed old/new controller executions must not run concurrently in one working tree; v1.6 baseline-sensitive operations coordinate through a repository lock. No Docker or external issue-tracker service is required. v1.5.0 and v1.5.1 remain supported and downloadable.
 
-#### Español
+#### v1.5.1
+
+[English guide](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.5.1/audit-openspec-drift-guide-en.md)
+
+**Corrections compared with v1.5.0**
+
+- **More cautious test evidence.** A passing case no longer makes assertions inside recognizable nested helpers or callbacks usable as passing evidence by themselves. Those layouts remain inconclusive because the relevant check may not have executed. This reduces misleading candidates; it does not add runtime assertion-line coverage. Multiline and parameterized layouts retain their documented limits.
+- **A clearer retry after a failed start.** Unsupported OpenSpec versions are rejected before tracked-file backups are created. After correcting that prerequisite, an unused ID can be retried if no backup folder exists. If another failure already left backups without a saved plan, the controller explains the incomplete initialization and asks for a new ID, preserving the existing folder instead of returning a generic `EEXIST` error.
+- **Published versions remain available.** The catalogue and legacy support-status tools now prevent v1.5.0 and later releases from being declared obsolete. v1.5.1 is recommended; v1.5.0 remains supported, downloadable and documented. Historical decisions for older releases remain recorded.
+- **Reliable bilingual release history.** Publication requires English release notes and their Spanish translation. It adds a new entry to each guide while preserving older entries, exact-version links and the retention policy. Earlier notes are no longer relabelled when the current walkthrough version changes.
+
+**What this means for an audit:** some tests may now remain inconclusive instead of supplying a passing assertion candidate. Investigate the stated limitation; that change alone does not demonstrate a product regression. The patch keeps the existing audit scopes, selected output language, Git baseline safeguards and stable OpenSpec minimum of 2.3.0. It introduces no new audit commands or review modes.
+
+**How to update:** follow steps 2 and 3 of this guide with release `v1.5.1`, selecting your agent and output language explicitly. Complete any pending v1.5.0 audit with its recorded release before updating. Keep its saved reports; after updating and establishing the normal clean Git baseline, start a new audit with an unused ID. Do not edit an old plan or overwrite earlier results to make it resume under another release.
+
+[Exact source](https://github.com/aviejobueno/audit-openspec-drift/tree/v1.5.1) · [Download ZIP](https://github.com/aviejobueno/audit-openspec-drift/archive/refs/tags/v1.5.1.zip) · [Retained v1.5.0 guide](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.5.0/audit-openspec-drift-guide-en.md).
+
+#### v1.5.0
+
+[English guide](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.5.0/audit-openspec-drift-guide-en.md)
+
+This release established support for stable OpenSpec 2.3.0 or later, subject to runtime checks of the required CLI interfaces. It records the actual OpenSpec version and requires the same version when continuing an audit. It retains full historical, selected-Spec and selected-change audits, installed prompt entry points, resumable batches and the report language selected at installation.
+
+[Exact source](https://github.com/aviejobueno/audit-openspec-drift/tree/v1.5.0) · [Download ZIP](https://github.com/aviejobueno/audit-openspec-drift/archive/refs/tags/v1.5.0.zip) · [Version-specific guide](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.5.0/audit-openspec-drift-guide-en.md).
+
+### How versions are maintained
+
+The source of truth is [releases.json](releases.json). Tags identify immutable source snapshots. From v1.5.0 onward, every published release remains supported and downloadable. The latest release is recommended; earlier retained releases remain available with their own documentation. Historical obsolescence decisions before v1.5.0 are retained. Tags and their documentation are never changed.
+
+After reviewing and merging the intended changes into main, use **GitHub Actions → Publish version → Run workflow** on main. Enter the exact next version with its v prefix, a one-line English summary, English notes and Spanish notes. First leave dry_run enabled to preview; then start a new run with dry_run disabled to publish. The workflow prepares a release branch and pull request. Approve its workflow runs if GitHub asks, then review and merge it after the required checks pass. Actions creates the tag on the merged commit. The repository must allow Actions to create pull requests and tags. A regular development pull request merge alone does not publish a version.
+
+See [Publishing versions](RELEASING.md#english) for all workflows, steps, permissions, failure handling and local maintainer commands. The MAJOR.MINOR.PATCH policy is explained in the publication procedure. Existing tags and their documentation are never rewritten.
+
+The legacy support-status tools reject v1.5.0 and every later release. New publications retain all existing supported versions. Each new release includes English and Spanish upgrade notes in this catalogue; guides link here.
+
+The check command verifies that each tag exists and contains README.md, both guides and the skill metadata with the matching version. It writes no files into your application.
+
+## Español
+
+[Abrir el catálogo vigente](https://github.com/aviejobueno/audit-openspec-drift/blob/main/VERSIONS.md). Una copia consultada dentro de una etiqueta refleja el catálogo de aquella revisión. Consulta main para conocer el soporte actual.
+
+**Última versión admitida — [v1.6.0](https://github.com/aviejobueno/audit-openspec-drift/tree/v1.6.0)**
+
+Elige una versión admitida, descarga su ZIP o clona su etiqueta exacta y utiliza su instalador y documentación. main contiene el proyecto integrado; también puede haber trabajo en otras ramas.
+
+| Versión | Estado | Paquete de instalación | Documentación de esa versión |
+| --- | --- | --- | --- |
+| v1.6.0 | **Más reciente · Admitida** | [Descargar ZIP](https://github.com/aviejobueno/audit-openspec-drift/archive/refs/tags/v1.6.0.zip) | [Descripción](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.6.0/README.md) · [Inglés](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.6.0/audit-openspec-drift-guide-en.md) · [Español](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.6.0/audit-openspec-drift-guide-es.md) |
+| v1.5.1 | Admitida | [Descargar ZIP](https://github.com/aviejobueno/audit-openspec-drift/archive/refs/tags/v1.5.1.zip) | [Descripción](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.5.1/README.md) · [Inglés](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.5.1/audit-openspec-drift-guide-en.md) · [Español](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.5.1/audit-openspec-drift-guide-es.md) |
+| v1.5.0 | Admitida | [Descargar ZIP](https://github.com/aviejobueno/audit-openspec-drift/archive/refs/tags/v1.5.0.zip) | [Descripción](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.5.0/README.md) · [Inglés](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.5.0/audit-openspec-drift-guide-en.md) · [Español](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.5.0/audit-openspec-drift-guide-es.md) |
+| v1.4.0 | Obsoleta | No disponible en este catálogo | [Descripción](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.4.0/README.md) · [Inglés](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.4.0/audit-openspec-drift-guide-en.md) · [Español](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.4.0/audit-openspec-drift-guide-es.md) |
+| v1.3.2 | Obsoleta | No disponible en este catálogo | [Descripción](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.3.2/README.md) · [Inglés](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.3.2/audit-openspec-drift-guide-en.md) · [Español](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.3.2/audit-openspec-drift-guide-es.md) |
+| v1.3.1 | Obsoleta | No disponible en este catálogo | [Descripción](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.3.1/README.md) · [Inglés](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.3.1/audit-openspec-drift-guide-en.md) · [Español](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.3.1/audit-openspec-drift-guide-es.md) |
+| v1.3.0 | Obsoleta | No disponible en este catálogo | [Descripción](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.3.0/README.md) · [Inglés](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.3.0/audit-openspec-drift-guide-en.md) · [Español](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.3.0/audit-openspec-drift-guide-es.md) |
+| v1.2.0 | Obsoleta | No disponible en este catálogo | [Descripción](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.2.0/README.md) · [Inglés](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.2.0/audit-openspec-drift-guide-en.md) · [Español](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.2.0/audit-openspec-drift-guide-es.md) |
+| v1.1.2 | Obsoleta | No disponible en este catálogo | [Descripción](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.1.2/README.md) · [Inglés](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.1.2/audit-openspec-drift-guide-en.md) · [Español](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.1.2/audit-openspec-drift-guide-es.md) |
+| v1.1.1 | Obsoleta | No disponible en este catálogo | [Descripción](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.1.1/README.md) · [Inglés](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.1.1/audit-openspec-drift-guide-en.md) · [Español](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.1.1/audit-openspec-drift-guide-es.md) |
+| v1.1.0 | Obsoleta | No disponible en este catálogo | [Descripción](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.1.0/README.md) · [Inglés](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.1.0/audit-openspec-drift-guide-en.md) · [Español](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.1.0/audit-openspec-drift-guide-es.md) |
+| v1.0.1 | Obsoleta | No disponible en este catálogo | [Descripción](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.0.1/README.md) · [Inglés](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.0.1/audit-openspec-drift-guide-en.md) · [Español](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.0.1/audit-openspec-drift-guide-es.md) |
+| v1.0.0 | Obsoleta | No disponible en este catálogo | [Descripción](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.0.0/README.md) · [Inglés](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.0.0/audit-openspec-drift-guide-en.md) · [Español](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.0.0/audit-openspec-drift-guide-es.md) |
+
+### Versiones históricas obsoletas (anteriores a v1.5.0)
+
+- **v1.4.0** — Sustituida por v1.5.0, compatible con versiones estables de OpenSpec desde 2.3.0 y con errores claros de incompatibilidad. Usa **v1.5.0**. Se conserva la documentación en la tabla.
+- **v1.3.2** — Sustituida por v1.4.0, con prompts instalados, selección explícita de idioma y auditorías acotadas guardadas. Usa **v1.5.0**. Se conserva la documentación en la tabla.
+- **v1.3.1** — Sustituida por v1.3.2, que documenta la instalación desde ZIP y muestra el error original de verificación de Git. Usa **v1.5.0**. Se conserva la documentación en la tabla.
+- **v1.3.0** — Sustituida por v1.3.1, que corrige mensajes del instalador y dependencias ocultas de sesión en las instrucciones de PowerShell. Usa **v1.5.0**. Se conserva la documentación en la tabla.
+- **v1.2.0** — Sustituida por v1.3.0, que exige informes claros y conserva una estructura narrativa legible. Usa **v1.5.0**. Se conserva la documentación en la tabla.
+- **v1.1.2** — Sustituida por v1.2.0, con comprobaciones de rama, commit y recuperación de archivos versionados. Usa **v1.5.0**. Se conserva la documentación en la tabla.
+- **v1.1.1** — En su momento se recomendó actualizar a v1.2.0 por las comprobaciones de rama, commit y recuperación de archivos versionados. Usa **v1.5.0**. Se conserva la documentación en la tabla.
+- **v1.1.0** — En su momento se recomendó actualizar a v1.2.0 por las comprobaciones de rama, commit y recuperación de archivos versionados. Usa **v1.5.0**. Se conserva la documentación en la tabla.
+- **v1.0.1** — Sustituida por v1.1.0, con instalación multiplataforma y lectura de TRX mediante Python. Usa **v1.5.0**. Se conserva la documentación en la tabla.
+- **v1.0.0** — Sustituida por v1.0.1, que corrige la comparación de rutas entre el proyecto y OpenSpec en Windows. Usa **v1.5.0**. Se conserva la documentación en la tabla.
+
+Las versiones obsoletas no tienen enlace de descarga en este catálogo y no deben elegirse para instalaciones nuevas. Sus etiquetas y documentación se conservan como referencia histórica. Las etiquetas públicas de GitHub siguen permitiendo acceder al código y a su historial, por lo que este catálogo no puede impedir técnicamente su descarga.
+
+### Historial de versiones e instrucciones de actualización
+
+Los cambios preparados en main para la próxima versión se documentan en las [notas de desarrollo](RELEASE_NOTES.md) hasta su publicación.
+
+#### v1.6.0
+
+[Guía en español](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.6.0/audit-openspec-drift-guide-es.md)
 
 **Funcionalidad nueva respecto a v1.5.1**
 
@@ -83,26 +167,9 @@ Changes prepared on main for the next release are documented in [development rel
 
 **Compatibilidad y límites:** se mantiene el requisito de OpenSpec estable >= 2.3.0 para auditar, con comprobación de interfaces y versión del CLI fijada por ejecución. Se siguen aceptando los comandos originales y los campos anteriores de los envíos sin resolver. Los informes de formato 1 existentes se pueden leer, reconstruir o comparar sin reescribir sus envíos; los nuevos registros de decisión y exportación requieren una auditoría v1.6. Las funciones nuevas no rebajan la exigencia de evidencia directa. El inventario por patrones y las aserciones deducidas del código siguen necesitando revisión del agente y del equipo. No ejecutes simultáneamente controladores antiguos y nuevos en un mismo directorio de trabajo; las operaciones sensibles a la referencia de v1.6 se coordinan mediante un bloqueo del repositorio. No se necesita Docker ni un servicio externo de incidencias. v1.5.0 y v1.5.1 siguen admitidas y disponibles para descargar.
 
-### v1.5.1
+#### v1.5.1
 
-[English guide](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.5.1/audit-openspec-drift-guide-en.md) · [Guía en español](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.5.1/audit-openspec-drift-guide-es.md)
-
-#### English
-
-**Corrections compared with v1.5.0**
-
-- **More cautious test evidence.** A passing case no longer makes assertions inside recognizable nested helpers or callbacks usable as passing evidence by themselves. Those layouts remain inconclusive because the relevant check may not have executed. This reduces misleading candidates; it does not add runtime assertion-line coverage. Multiline and parameterized layouts retain their documented limits.
-- **A clearer retry after a failed start.** Unsupported OpenSpec versions are rejected before tracked-file backups are created. After correcting that prerequisite, an unused ID can be retried if no backup folder exists. If another failure already left backups without a saved plan, the controller explains the incomplete initialization and asks for a new ID, preserving the existing folder instead of returning a generic `EEXIST` error.
-- **Published versions remain available.** The catalogue and legacy support-status tools now prevent v1.5.0 and later releases from being declared obsolete. v1.5.1 is recommended; v1.5.0 remains supported, downloadable and documented. Historical decisions for older releases remain recorded.
-- **Reliable bilingual release history.** Publication requires English release notes and their Spanish translation. It adds a new entry to each guide while preserving older entries, exact-version links and the retention policy. Earlier notes are no longer relabelled when the current walkthrough version changes.
-
-**What this means for an audit:** some tests may now remain inconclusive instead of supplying a passing assertion candidate. Investigate the stated limitation; that change alone does not demonstrate a product regression. The patch keeps the existing audit scopes, selected output language, Git baseline safeguards and stable OpenSpec minimum of 2.3.0. It introduces no new audit commands or review modes.
-
-**How to update:** follow steps 2 and 3 of this guide with release `v1.5.1`, selecting your agent and output language explicitly. Complete any pending v1.5.0 audit with its recorded release before updating. Keep its saved reports; after updating and establishing the normal clean Git baseline, start a new audit with an unused ID. Do not edit an old plan or overwrite earlier results to make it resume under another release.
-
-[Exact source](https://github.com/aviejobueno/audit-openspec-drift/tree/v1.5.1) · [Download ZIP](https://github.com/aviejobueno/audit-openspec-drift/archive/refs/tags/v1.5.1.zip) · [Retained v1.5.0 guide](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.5.0/audit-openspec-drift-guide-en.md).
-
-#### Español
+[Guía en español](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.5.1/audit-openspec-drift-guide-es.md)
 
 **Correcciones respecto a v1.5.0**
 
@@ -117,30 +184,22 @@ Changes prepared on main for the next release are documented in [development rel
 
 [Código exacto](https://github.com/aviejobueno/audit-openspec-drift/tree/v1.5.1) · [Descargar ZIP](https://github.com/aviejobueno/audit-openspec-drift/archive/refs/tags/v1.5.1.zip) · [Guía conservada de v1.5.0](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.5.0/audit-openspec-drift-guide-es.md).
 
-### v1.5.0
+#### v1.5.0
 
-[English guide](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.5.0/audit-openspec-drift-guide-en.md) · [Guía en español](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.5.0/audit-openspec-drift-guide-es.md)
-
-#### English
-
-This release established support for stable OpenSpec 2.3.0 or later, subject to runtime checks of the required CLI interfaces. It records the actual OpenSpec version and requires the same version when continuing an audit. It retains full historical, selected-Spec and selected-change audits, installed prompt entry points, resumable batches and the report language selected at installation.
-
-[Exact source](https://github.com/aviejobueno/audit-openspec-drift/tree/v1.5.0) · [Download ZIP](https://github.com/aviejobueno/audit-openspec-drift/archive/refs/tags/v1.5.0.zip) · [Version-specific guide](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.5.0/audit-openspec-drift-guide-en.md).
-
-#### Español
+[Guía en español](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.5.0/audit-openspec-drift-guide-es.md)
 
 Esta versión estableció la compatibilidad con OpenSpec estable 2.3.0 o posterior, sujeta a comprobaciones de las interfaces necesarias del CLI durante la ejecución. Registra la versión real de OpenSpec y exige mantenerla al continuar una auditoría. Conserva las auditorías históricas completas, de una Spec o de un cambio, los prompts instalados como punto de entrada, los lotes reanudables y el idioma de los informes seleccionado en la instalación.
 
 [Código exacto](https://github.com/aviejobueno/audit-openspec-drift/tree/v1.5.0) · [Descargar ZIP](https://github.com/aviejobueno/audit-openspec-drift/archive/refs/tags/v1.5.0.zip) · [Guía de esta versión](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.5.0/audit-openspec-drift-guide-es.md).
 
-## How versions are maintained
+### Cómo se mantienen las versiones
 
-The source of truth is [releases.json](releases.json). Tags identify immutable source snapshots. From v1.5.0 onward, every published release remains supported and downloadable. The latest release is recommended; earlier retained releases remain available with their own documentation. Historical obsolescence decisions before v1.5.0 are retained. Tags and their documentation are never changed.
+La fuente de datos es [releases.json](releases.json). Las etiquetas identifican copias inmutables del código. Desde v1.5.0, todas las versiones publicadas siguen admitidas y disponibles para descargar. Se recomienda la más reciente; las anteriores se conservan con su documentación. Se mantienen las decisiones históricas de obsolescencia anteriores a v1.5.0. Las etiquetas y su documentación no se modifican.
 
-Use **GitHub Actions → Publish version → Run workflow** on main. Enter the exact next version and an English summary. Leave dry_run enabled to preview, or disable it to publish. The workflow prepares and validates one commit containing the updated skill version, README, both guides and catalogue, creates its annotated tag and atomically publishes both refs.
+Tras revisar e incorporar los cambios previstos a main, usa **GitHub Actions → Publish version → Run workflow** en main. Introduce la siguiente versión exacta con el prefijo v, un resumen en inglés de una línea, notas en inglés y notas en español. Primero deja dry_run activado para obtener una vista previa; después inicia otra ejecución con dry_run desactivado para publicar. El workflow prepara una rama de versión y una PR. Aprueba sus workflows si GitHub lo solicita; después, revísala e intégrala cuando pasen los checks obligatorios. Actions crea la etiqueta sobre el commit fusionado. El repositorio debe permitir que Actions cree PR y etiquetas. El merge de una PR de desarrollo por sí solo no publica una versión.
 
-See [Publishing versions](RELEASING.md) for the steps, permissions, failure handling and local maintainer commands. The MAJOR.MINOR.PATCH policy is explained in the [publication procedure](RELEASING.md#run-the-workflow). Existing tags and their documentation are never rewritten.
+Consulta [Publicación de versiones](RELEASING.md#español) para conocer todos los workflows, pasos, permisos, gestión de errores y comandos locales de mantenimiento. La política MAYOR.MENOR.PARCHE se explica en el procedimiento de publicación. Las etiquetas existentes y su documentación no se reescriben.
 
-The legacy support-status tools reject v1.5.0 and every later release. New publications retain all existing supported versions. Each new release includes English and Spanish upgrade notes in this catalogue; guides link here.
+Las herramientas históricas de soporte rechazan v1.5.0 y todas las versiones posteriores. Las publicaciones nuevas conservan las versiones admitidas existentes. Cada versión nueva incluye en este catálogo notas de actualización en inglés y español; las guías enlazan aquí.
 
-The check command verifies that each tag exists and contains README.md, both guides and the skill metadata with the matching version. It writes no files into your application.
+El comando de comprobación verifica que cada etiqueta exista y contenga README.md, ambas guías y la versión correspondiente en los metadatos de la skill. No escribe archivos en tu aplicación.

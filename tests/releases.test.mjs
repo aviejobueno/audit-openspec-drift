@@ -15,6 +15,21 @@ test('current catalogue and README are synchronized with complete version tags',
   assert.equal(validateCatalogue(current),current);
 });
 
+test('catalogue and release guide keep complete English and Spanish sections', () => {
+  const catalogue=renderCatalogue(current);
+  const split=text=>text.split(/^## (?:English|Español)\s*$/m);
+  const sections=split(catalogue);
+  assert.equal(sections.length,3);
+  for(const entry of current.versions.filter(v=>v.notes)) {
+    assert.ok(sections[1].includes(entry.notes.en),entry.tag+' English notes');
+    assert.ok(sections[2].includes(entry.notes.es),entry.tag+' Spanish notes');
+  }
+  for(const entry of current.versions)for(const section of sections.slice(1))assert.ok(section.includes('| '+entry.tag+' |'));
+  const guide=split(readFileSync('RELEASING.md','utf8'));
+  assert.equal(guide.length,3);
+  for(const section of guide.slice(1))for(const workflow of ['Publish version','Validate multiplatform skill','Legacy support status','Validate on Windows','Validate on Linux','Validate on MacOS'])assert.ok(section.includes(workflow),workflow);
+});
+
 test('a previous supported tag remains downloadable with its own documentation', () => {
   const data = copy();
   const item = {...data.versions[0],tag:'v9.0.0'};

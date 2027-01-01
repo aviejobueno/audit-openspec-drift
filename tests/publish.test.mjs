@@ -5,6 +5,7 @@ import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { allowedVersions, prepare, publish, updateReleaseText, withReleaseNotes } from '../scripts/publish-version.mjs';
+import { preview, finalize } from '../scripts/release-tag.mjs';
 
 const current = JSON.parse(readFileSync('releases.json','utf8'));
 const highest = current.versions.map(v => v.tag).sort((a,b) => {
@@ -63,10 +64,10 @@ test('an exact next patch already recorded in development metadata can be prepar
   const state=prepare(checkout,{...notes,version,summary:'Fix test sensitivity evidence'});
   assert.equal(git(checkout,'rev-parse',version+'^{commit}'),state.commit);
   assert.equal(JSON.parse(readFileSync(join(checkout,'releases.json'),'utf8')).latest,version);
-  assert.equal(publish(checkout).commit,state.commit);assert.equal(git(remote,'rev-parse',version+'^{commit}'),state.commit);
+  assert.equal(publish(checkout).commit,state.commit); assert.equal(git(remote,'rev-parse','refs/heads/release/'+version),state.commit); assert.equal(spawnSync('git',['show-ref','--verify','--quiet','refs/tags/'+version],{cwd:remote}).status,1);
 });
 
-test('preparation preserves old documentation and publishes main and its new tag together', t => {
+test('preparation publishes a release branch and tags its merged commit without updating main directly', t => {
   const {checkout,remote,git}=fixture(t);
   const previous=git(remote,'show',current.latest+':audit-openspec-drift-guide-es.md');
   const state=prepare(checkout,{...notes,version:next,summary:'Automated release test'});
@@ -86,8 +87,14 @@ test('preparation preserves old documentation and publishes main and its new tag
   assert.match(readFileSync(join(checkout,'VERSIONS.md'),'utf8'),new RegExp(next.replaceAll('.','\\.')));
   assert.ok(readFileSync(join(checkout,'audit-openspec-drift-guide-en.md'),'utf8').includes("$Release = '"+next+"'"));
   assert.equal(publish(checkout).commit,state.commit);
-  assert.equal(git(remote,'rev-parse','main'),state.commit);
+  assert.equal(git(remote,'rev-parse','main'),state.base);
+  assert.equal(git(remote,'rev-parse','refs/heads/release/'+next),state.commit);
+  git(checkout,'push','origin','HEAD:refs/heads/main');
+  git(checkout,'tag','-d',next);
+  git(checkout,'fetch','origin','main');
+  assert.equal(finalize(checkout,next,state.commit,state.base).commit,state.commit);
   assert.equal(git(remote,'rev-parse',next+'^{commit}'),state.commit);
+  assert.equal(finalize(checkout,next,state.commit,state.base).alreadyPublished,true);
   const document=git(remote,'show',next+':README.md');
   const english=document.split('## English\n')[1].split('## Español\n')[0];
   const spanish=document.split('## Español\n')[1];
@@ -97,6 +104,49 @@ test('preparation preserves old documentation and publishes main and its new tag
     assert.doesNotMatch(section,/```|Install-Skill\.|\/archive\/refs\/tags\//);
   }
   assert.equal(git(remote,'show',current.latest+':audit-openspec-drift-guide-es.md'),previous);
+});
+
+test('release PR preview uses only a local tag and rejects altered catalogue history', t => {
+  const {checkout,remote,git}=fixture(t);
+  const state=prepare(checkout,{...notes,version:next,summary:'Validate pending release'});
+  publish(checkout);
+  git(checkout,'tag','-d',next);
+  assert.equal(preview(checkout,next),next);
+  assert.equal(spawnSync('git',['show-ref','--verify','--quiet','refs/tags/'+next],{cwd:remote}).status,1);
+  git(checkout,'tag','-d',next);
+  const path=join(checkout,'releases.json'),catalogue=JSON.parse(readFileSync(path,'utf8'));
+  catalogue.versions[0].summary='Modified historical entry';
+  writeFileSync(path,JSON.stringify(catalogue));
+  assert.throws(()=>preview(checkout,next),/preserve all previous/);
+  assert.throws(()=>finalize(checkout,next,state.commit,state.base),/not on main/);
+  assert.equal(spawnSync('git',['show-ref','--verify','--quiet','refs/tags/'+next],{cwd:remote}).status,1);
+});
+
+test('release tag refuses an unrelated or invalid merged revision', t => {
+  const {checkout,remote,git}=fixture(t);
+  const state=prepare(checkout,{...notes,version:next,summary:'Validate merge identity'});
+  publish(checkout);
+  git(checkout,'tag','-d',next);
+  assert.throws(()=>finalize(checkout,next,state.commit,state.base),/not on main/);
+  assert.throws(()=>finalize(checkout,next,'wrong',state.base),/Invalid merged/);
+  assert.equal(spawnSync('git',['show-ref','--verify','--quiet','refs/tags/'+next],{cwd:remote}).status,1);
+});
+
+test('release tag points to the squash-merged commit and preserves an existing remote tag', t => {
+  const {checkout,remote,git}=fixture(t);
+  const state=prepare(checkout,{...notes,version:next,summary:'Squash merge release'});
+  publish(checkout);
+  git(checkout,'tag','-d',next);
+  git(checkout,'checkout','-b','merge-test',state.base);
+  git(checkout,'merge','--squash',state.commit);
+  git(checkout,'-c','user.name=Test','-c','user.email=test@localhost','commit','-qm','Squash release');
+  const merged=git(checkout,'rev-parse','HEAD');
+  assert.notEqual(merged,state.commit);
+  git(checkout,'push','origin','HEAD:refs/heads/main');
+  git(checkout,'fetch','origin','main');
+  assert.equal(finalize(checkout,next,merged,state.base).commit,merged);
+  assert.equal(git(remote,'rev-parse',next+'^{commit}'),merged);
+  assert.equal(finalize(checkout,next,merged,state.base).alreadyPublished,true);
 });
 
 test('dirty checkouts, existing releases and invalid input cannot prepare a release', t => {
@@ -119,7 +169,8 @@ test('a concurrent main commit rejects the whole push and leaves no remote relea
   git(competing,'-c','user.name=Test maintainer','-c','user.email=test@localhost','commit','-m','Concurrent main change');
   git(competing,'push','origin','main');
   const expected=git(remote,'rev-parse','main');
-  assert.throws(() => publish(checkout),/failed/);
+  git(checkout,'fetch','origin','main');
+  assert.throws(() => publish(checkout),/main changed/);
   assert.equal(git(remote,'rev-parse','main'),expected);
   const missing=spawnSync('git',['show-ref','--verify','--quiet','refs/tags/'+next],{cwd:remote});
   assert.equal(missing.status,1);
