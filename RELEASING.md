@@ -21,9 +21,9 @@ Checkout uses the SHA-256 Git object format of this repository. The workflow ini
 
 The multiplatform workflow additionally tests the required CLI contract and audit/baseline behavior with both OpenSpec 2.3.0 and 2.5.0 on Windows, macOS and Linux. It does not certify future versions or interactive agent sessions.
 
-The **Validate on Windows** and **Validate on Linux** jobs run on pushes to main, pull requests and manual runs. Both install Node.js 22.20.0 and OpenSpec 2.3.0, validate OpenSpec documents and the version catalogue, and run all repository tests. The Linux job also selects Python 3.12 and runs the Python TRX-reader tests. GitHub-hosted Ubuntu includes PowerShell for the installer integration tests. Publication waits for both jobs to succeed.
+The **Validate on Windows**, **Validate on Linux** and **Validate on MacOS** jobs run on pushes to main, pull requests and manual runs. All three install Node.js 22.20.0 and OpenSpec 2.3.0, validate OpenSpec documents and the version catalogue, and run all repository tests. The Linux and macOS jobs also select Python 3.12 and run the Python TRX-reader tests. GitHub-hosted Ubuntu and macOS include PowerShell for the installer integration tests. Publication waits for all three jobs to succeed.
 
-Require the exact check names **Validate on Windows** and **Validate on Linux** in the main branch ruleset under **Require status checks to pass**. Workflow dependencies gate publication; the repository ruleset makes the same checks mandatory before a pull request can merge. These settings are managed in GitHub and are not installed into target projects.
+Require the exact check names **Validate on Windows**, **Validate on Linux** and **Validate on MacOS** in the main branch ruleset under **Require status checks to pass**. Workflow dependencies gate publication; the repository ruleset makes the same checks mandatory before a pull request can merge. These settings are managed in GitHub and are not installed into target projects.
 
 For a manual run on main, the publication job then:
 

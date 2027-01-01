@@ -95,10 +95,38 @@ jobs:
       - name: Test TRX reader
         run: python3 tests/test_trx_reader.py
 
+  validate-macos:
+    name: Validate on MacOS
+    runs-on: macos-latest
+    timeout-minutes: 15
+    env:
+      OPENSPEC_TELEMETRY: '0'
+      OPENSPEC_NO_UPDATE_CHECK: '1'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22.20.0'
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Install OpenSpec 2.3.0
+        run: npm install --global '@fission-ai/openspec@2.3.0'
+      - name: Validate specs and catalogue
+        run: |
+          openspec validate --all --strict --json
+          node scripts/update-versions.mjs check
+      - name: Run all tests
+        run: node --test
+      - name: Test TRX reader
+        run: python3 tests/test_trx_reader.py
+
   publish:
     name: Prepare and publish selected version
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
-    needs: [validate, validate-linux]
+    needs: [validate, validate-linux, validate-macos]
     runs-on: windows-latest
     timeout-minutes: 20
     concurrency:
