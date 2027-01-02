@@ -35,7 +35,7 @@ export function allowedVersions(tag) {
 // Preserve historical version numbers and policy anchors while updating the current walkthrough.
 export function updateReleaseText(source, old, version) {
   const blocks=[];
-  const protectedSource=source.replace(/<!-- (obsolete-notices(?:-es)?|release-history|release-policy(?:-es)?):start -->[\s\S]*?<!-- \1:end -->/g,
+  const protectedSource=source.replace(/<!-- (obsolete-notices(?:-es)?|release-history|release-policy(?:-es)?|published-release-history):start -->[\s\S]*?<!-- \1:end -->/g,
     block=>{const key='@@PRESERVED-RELEASE-BLOCK-'+blocks.length+'@@';blocks.push(block);return key;});
   const expression=new RegExp('(?<![0-9])'+old.replaceAll('.','\\.')+'(?![0-9])','g');
   return protectedSource.replace(expression,version.slice(1)).replace(/@@PRESERVED-RELEASE-BLOCK-(\d+)@@/g,(_,i)=>blocks[Number(i)]);
@@ -83,7 +83,7 @@ export function prepare(root,{version,summary,notesEn,notesEs}) {
   catalogue.versions.push({tag:version,status:'supported',summary:summary.trim(),replacement:null,reason:null,notes});
   writeFileSync(resolve(root,'releases.json'),JSON.stringify(catalogue,null,2)+'\n');
   maintain(root,'render');
-  const changed = [...files,'releases.json','VERSIONS.md'];
+  const changed = [...files,'releases.json','VERSIONS.md','RELEASE_NOTES.md'];
   git(root,['add','--',...changed]);
   git(root,['diff','--cached','--check']);
   git(root,[...bot,'commit','-m',`Release ${version}`]);

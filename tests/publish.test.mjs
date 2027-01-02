@@ -79,10 +79,10 @@ test('preparation publishes a release branch and tags its merged commit without 
   for(const lang of ['en','es']) {
     const document=readFileSync(join(checkout,'audit-openspec-drift-guide-'+lang+'.md'),'utf8');
     assert.ok(!document.includes('## 11.'));
-    assert.ok(document.includes('VERSIONS.md#release-history-and-upgrade-notes'));
+    assert.ok(document.includes('RELEASE_NOTES.md'));
   }
   assert.deepEqual(data.versions.find(v=>v.tag===current.latest).notes,current.versions.find(v=>v.tag===current.latest).notes);
-  assert.ok(readFileSync(join(checkout,'VERSIONS.md'),'utf8').includes(notes.notesEn));
+  assert.ok(readFileSync(join(checkout,'RELEASE_NOTES.md'),'utf8').includes(notes.notesEn));
   assert.ok(readFileSync(join(checkout,'VERSIONS.md'),'utf8').includes('/archive/refs/tags/'+current.latest+'.zip'));
   assert.match(readFileSync(join(checkout,'VERSIONS.md'),'utf8'),new RegExp(next.replaceAll('.','\\.')));
   assert.ok(readFileSync(join(checkout,'audit-openspec-drift-guide-en.md'),'utf8').includes("$Release = '"+next+"'"));

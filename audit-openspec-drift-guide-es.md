@@ -9,18 +9,7 @@ Esta guía explica cómo preparar, ejecutar e interpretar una auditoría histór
 <!-- obsolete-notices:start -->
 Versiones admitidas actualmente: **v1.5.0**, **v1.5.1**, **v1.6.0**, **v1.6.1**.
 
-> [!WARNING]
-> Versiones obsoletas. Consulta el [catálogo vigente](https://github.com/aviejobueno/audit-openspec-drift/blob/main/VERSIONS.md).
-> - **v1.4.0 está obsoleta.** Versión recomendada: **v1.5.0**. Motivo registrado: Superseded by v1.5.0, which supports compatible stable OpenSpec versions from 2.3.0 onward and stops with clear CLI incompatibility errors.
-> - **v1.3.2 está obsoleta.** Versión recomendada: **v1.5.0**. Motivo registrado: Superseded by v1.4.0 with installed prompt entry points, explicit output-language selection and saved bounded Spec/change audits.
-> - **v1.3.1 está obsoleta.** Versión recomendada: **v1.5.0**. Motivo registrado: Superseded by v1.3.2, which documents tagged ZIP installation and exposes the original Git checkout verification error.
-> - **v1.3.0 está obsoleta.** Versión recomendada: **v1.5.0**. Motivo registrado: Superseded by v1.3.1, which fixes misleading installer errors for missing option values and removes hidden PowerShell session dependencies from installation instructions.
-> - **v1.2.0 está obsoleta.** Versión recomendada: **v1.5.0**. Motivo registrado: Superseded by v1.3.0, which requires clear report writing and preserves readable narrative structure.
-> - **v1.1.2 está obsoleta.** Versión recomendada: **v1.5.0**. Motivo registrado: Superseded by v1.2.0 with branch, commit and tracked-file recovery checks.
-> - **v1.1.1 está obsoleta.** Versión recomendada: **v1.5.0**. Motivo registrado: Only v1.2.0 is supported; upgrade for branch, commit and tracked-file recovery checks.
-> - **v1.1.0 está obsoleta.** Versión recomendada: **v1.5.0**. Motivo registrado: Only v1.2.0 is supported; upgrade for branch, commit and tracked-file recovery checks.
-> - **v1.0.1 está obsoleta.** Versión recomendada: **v1.5.0**. Motivo registrado: Superseded by v1.1.0 with cross-platform installation and Python TRX processing.
-> - **v1.0.0 está obsoleta.** Versión recomendada: **v1.5.0**. Motivo registrado: Superseded by v1.0.1, which fixes Windows path resolution when comparing the project root with the OpenSpec root.
+Las razones históricas y los reemplazos de versiones obsoletas están en [RELEASE_NOTES.md](RELEASE_NOTES.md).
 <!-- obsolete-notices:end -->
 
 ## Entiende el resultado antes de empezar
@@ -774,7 +763,7 @@ Antes de la reunión de revisión, aseguraos de poder identificar la revisión a
 Producto, Ingeniería y Calidad deciden cuál debe ser el comportamiento correcto y si hace falta corregir código, precisar una prueba o realizar un cambio de OpenSpec aprobado. Priorizad sin demora una posible exposición entre tenants y otros riesgos de gran impacto. La auditoría propone acciones; realizar y revisar las correcciones es un trabajo independiente.
 
 <!-- release-policy:start -->
-El historial y las notas de actualización se mantienen en [VERSIONS.md](VERSIONS.md#release-history-and-upgrade-notes). Las versiones desde v1.5.0 siguen admitidas y disponibles para descargar.
+El historial, las notas de actualización y los motivos de obsolescencia se mantienen en [RELEASE_NOTES.md](RELEASE_NOTES.md). El catálogo actual de descargas está en [VERSIONS.md](VERSIONS.md). Las versiones desde v1.5.0 siguen admitidas y disponibles para descargar.
 <!-- release-policy:end -->
 
 ## Archivos del repositorio
@@ -784,7 +773,7 @@ El repositorio contiene la documentación de versiones, instaladores, Skill y pr
 | Ruta | Para qué sirve |
 | --- | --- |
 | `README.md`, `audit-openspec-drift-guide-en.md`, `audit-openspec-drift-guide-es.md` | Presentación bilingüe (inglés y español) y guías de usuario independientes. |
-| `VERSIONS.md`, `releases.json`, `RELEASING.md` | Catálogo de versiones, sus datos de origen y procedimiento de mantenimiento. |
+| `VERSIONS.md`, `RELEASE_NOTES.md`, `releases.json`, `RELEASING.md` | Tabla de descargas, historial de versiones, datos de origen y procedimiento de mantenimiento. |
 | `Install-Skill.mjs` | Instalador multiplataforma para los tres agentes. |
 | `Install-Skill.ps1` | Instalador PowerShell para la carpeta de proyecto de Copilot. |
 | `.gitattributes`, `.gitignore` | Configuración de finales de línea y archivos ignorados de Git. |
@@ -801,8 +790,8 @@ El repositorio contiene la documentación de versiones, instaladores, Skill y pr
 | `scripts/audit.mjs`, `scripts/baseline.mjs`, `scripts/plan.mjs` | Controlador de auditoría, protección de archivos versionados y planificación del inventario dentro de la Skill. |
 | `scripts/behavior.mjs`, `scripts/read_trx.py`, `scripts/reports.mjs` | Observaciones de pruebas, lectura TRX e informes dentro de la Skill. |
 | `scripts/read-trx.ps1` | Script antiguo del código fuente de la Skill; no se instala para la lectura TRX actual. |
-| `.github/workflows/multiplatform-validation.yml` | Comprobaciones multiplataforma de instalación, restauración de archivos versionados y TRX. |
-| `.github/workflows/publish-version.yml`, `.github/workflows/obsolete-version.yml` | Automatización de versiones y estado de soporte. |
+| `.github/workflows/publish-version.yml` | Checks de PR en tres sistemas con OpenSpec 2.3.0 y 2.5.0, preparación de versión y creación de etiqueta tras el merge. |
+| `.github/workflows/obsolete-version.yml` | Automatización del estado histórico de versiones anteriores a v1.5.0. |
 | `openspec/config.yaml`, `openspec/specs/audit-openspec-drift/spec.md`, `openspec/changes/archive/.gitkeep` | Configuración de OpenSpec del repositorio, su propia especificación y marcador del archivo. |
 | `scripts/publish-version.mjs`, `scripts/obsolete-version.mjs`, `scripts/update-versions.mjs` | Herramientas de mantenimiento de versiones y catálogo. |
 | `tests/audit.test.mjs`, `tests/baseline.test.mjs`, `tests/multiplatform.test.mjs`, `tests/test_trx_reader.py` | Comprobaciones de auditoría, recuperación de archivos versionados, instalación y TRX. |

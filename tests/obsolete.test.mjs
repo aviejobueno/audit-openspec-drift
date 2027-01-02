@@ -80,6 +80,8 @@ test('status preparation is local and publication preserves every tag and both t
   const page=git(remote,'show','main:VERSIONS.md');
   assert.ok(!page.includes('/archive/refs/tags/'+older+'.zip'));
   assert.ok(page.includes('/blob/'+older+'/audit-openspec-drift-guide-en.md'));
+  const releaseNotes=git(remote,'show','main:RELEASE_NOTES.md');
+  assert.ok(releaseNotes.includes(`# ${older} — Obsolete / Obsoleta`));
   const readme=git(remote,'show','main:README.md');
   for (const heading of ['English','Español']) {
     const text=readme.split(`## ${heading}\n`)[1].split('\n## ')[0];
@@ -87,9 +89,9 @@ test('status preparation is local and publication preserves every tag and both t
     assert.ok(text.includes('/blob/main/VERSIONS.md'));
     assert.ok(!text.includes('/archive/refs/tags/'+older+'.zip'));
   }
-  for (const [file,word] of [['audit-openspec-drift-guide-en.md','is obsolete'],['audit-openspec-drift-guide-es.md','está obsoleta']]) {
+  for (const [file,word] of [['audit-openspec-drift-guide-en.md','Historical reasons and replacements'],['audit-openspec-drift-guide-es.md','Las razones históricas']]) {
     const text=git(remote,'show','main:'+file);
-    assert.ok(text.includes(`**${older} ${word}.**`) && text.includes(newer));
+    assert.ok(text.includes(word) && text.includes('RELEASE_NOTES.md'));
   }
 });
 

@@ -34,7 +34,7 @@ jobs:
     name: Prepare and publish support-status change
     if: github.ref == 'refs/heads/main'
     runs-on: windows-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     concurrency:
       group: publish-skill-version
       cancel-in-progress: false
@@ -67,6 +67,20 @@ jobs:
           openspec.cmd validate --all --strict --json
           node scripts/update-versions.mjs check
           node --test
+      - name: Install OpenSpec 2.5.0
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          npm.cmd install --global '@fission-ai/openspec@2.5.0'
+      - name: Validate before preparation with OpenSpec 2.5.0
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          openspec.cmd validate --all --strict --json
+          node scripts/update-versions.mjs check
+          node --test
       - name: Prepare obsolete status
         shell: pwsh
         run: node scripts/obsolete-version.mjs prepare
@@ -76,7 +90,6 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
           node scripts/update-versions.mjs check
-          node --test
       - name: Save preview
         shell: pwsh
         run: |
