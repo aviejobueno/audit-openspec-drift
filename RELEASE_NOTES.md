@@ -26,6 +26,20 @@ Development notes for this release. The published upgrade notes are recorded in 
 <!-- development-release-notes:end -->
 
 <!-- published-release-history:start -->
+# v1.7.0 — Add scenario-to-test traceability signals to surface possible test coverage gaps without treating missing title matches as confirmed drift.
+
+## English
+
+[English guide](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.7.0/audit-openspec-drift-guide-en.md)
+
+v1.7.0 — Scenario-to-test traceability Added: Audit plans now identify executable-looking scenarios with Given, When and Then steps and search tracked test files for possible matching test titles. Coverage and batch reports show possible matches, missing apparent links, ambiguous matches and incomplete searches.  Evidence limits: A title match is a search lead, not proof that the test checks the required behavior. No match does not prove that no test exists. Reviewers should check for differently named or unsupported tests. Missing test coverage remains insufficient evidence; the signal does not confirm drift or run tests.  Upgrade: Complete active audits with their recorded release and preserve their evidence. Install the exact v1.7.0 release, selecting your agent and output language, then start a new audit with an unused ID to use the new signal.
+
+## Español
+
+[Guía en español](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.7.0/audit-openspec-drift-guide-es.md)
+
+Añade una señal de trazabilidad entre escenarios y pruebas: detecta escenarios Given/When/Then y busca posibles coincidencias en los títulos de pruebas versionadas. Los informes muestran coincidencias, vínculos no encontrados, resultados ambiguos o búsquedas incompletas.  Una coincidencia es solo una pista; su ausencia no confirma que falte una prueba ni que exista una desviación. Quien revisa debe comprobar manualmente los casos sin coincidencia aparente. La señal no ejecuta pruebas.
+
 # v1.6.2 — Sync the version catalogue and release notes after publishing v1.6.1.
 
 ## English
