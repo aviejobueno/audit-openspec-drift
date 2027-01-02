@@ -1,9 +1,8 @@
 name: Publish version
 
 on:
-  push:
-    branches: [main]
   pull_request:
+    branches: [main]
     types: [opened, synchronize, reopened, closed]
   workflow_dispatch:
     inputs:
@@ -24,7 +23,7 @@ on:
         required: true
         type: string
       dry_run:
-        description: 'Validate and preview without publishing'
+        description: 'Prepare and preview without pushing a branch or opening a pull request'
         required: true
         default: true
         type: boolean
@@ -38,10 +37,10 @@ permissions:
 
 jobs:
   validate:
-    if: github.event.action != 'closed'
+    if: github.event_name == 'pull_request' && github.event.action != 'closed'
     name: Validate on Windows
     runs-on: windows-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     env:
       OPENSPEC_TELEMETRY: '0'
       OPENSPEC_NO_UPDATE_CHECK: '1'
@@ -58,9 +57,6 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
           npm.cmd install --global '@fission-ai/openspec@2.3.0'
-      - name: Wait for merged release tag
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: node scripts/wait-release-tag.mjs
       - name: Create local release preview tag
         if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'release/v') && github.event.pull_request.head.repo.full_name == github.repository
         shell: bash
@@ -77,12 +73,28 @@ jobs:
       - name: Run all tests
         shell: pwsh
         run: node --test
+      - name: Install OpenSpec 2.5.0
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          npm.cmd install --global '@fission-ai/openspec@2.5.0'
+      - name: Validate specs and catalogue with OpenSpec 2.5.0
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          openspec.cmd validate --all --strict --json
+          node scripts/update-versions.mjs check
+      - name: Run all tests with OpenSpec 2.5.0 installed
+        shell: pwsh
+        run: node --test
 
   validate-linux:
-    if: github.event.action != 'closed'
+    if: github.event_name == 'pull_request' && github.event.action != 'closed'
     name: Validate on Linux
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     env:
       OPENSPEC_TELEMETRY: '0'
       OPENSPEC_NO_UPDATE_CHECK: '1'
@@ -98,9 +110,6 @@ jobs:
           python-version: '3.12'
       - name: Install OpenSpec 2.3.0
         run: npm install --global '@fission-ai/openspec@2.3.0'
-      - name: Wait for merged release tag
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: node scripts/wait-release-tag.mjs
       - name: Create local release preview tag
         if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'release/v') && github.event.pull_request.head.repo.full_name == github.repository
         shell: bash
@@ -115,12 +124,20 @@ jobs:
         run: node --test
       - name: Test TRX reader
         run: python3 tests/test_trx_reader.py
+      - name: Install OpenSpec 2.5.0
+        run: npm install --global '@fission-ai/openspec@2.5.0'
+      - name: Validate specs and catalogue with OpenSpec 2.5.0
+        run: |
+          openspec validate --all --strict --json
+          node scripts/update-versions.mjs check
+      - name: Run all tests with OpenSpec 2.5.0 installed
+        run: node --test
 
   validate-macos:
-    if: github.event.action != 'closed'
+    if: github.event_name == 'pull_request' && github.event.action != 'closed'
     name: Validate on MacOS
     runs-on: macos-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     env:
       OPENSPEC_TELEMETRY: '0'
       OPENSPEC_NO_UPDATE_CHECK: '1'
@@ -136,9 +153,6 @@ jobs:
           python-version: '3.12'
       - name: Install OpenSpec 2.3.0
         run: npm install --global '@fission-ai/openspec@2.3.0'
-      - name: Wait for merged release tag
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: node scripts/wait-release-tag.mjs
       - name: Create local release preview tag
         if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'release/v') && github.event.pull_request.head.repo.full_name == github.repository
         shell: bash
@@ -153,11 +167,18 @@ jobs:
         run: node --test
       - name: Test TRX reader
         run: python3 tests/test_trx_reader.py
+      - name: Install OpenSpec 2.5.0
+        run: npm install --global '@fission-ai/openspec@2.5.0'
+      - name: Validate specs and catalogue with OpenSpec 2.5.0
+        run: |
+          openspec validate --all --strict --json
+          node scripts/update-versions.mjs check
+      - name: Run all tests with OpenSpec 2.5.0 installed
+        run: node --test
 
   publish:
     name: Prepare and publish selected version
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
-    needs: [validate, validate-linux, validate-macos]
     runs-on: windows-latest
     timeout-minutes: 20
     concurrency:
@@ -182,29 +203,15 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: '22.20.0'
-      - name: Install OpenSpec 2.3.0
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $PSNativeCommandUseErrorActionPreference = $true
-          npm.cmd install --global '@fission-ai/openspec@2.3.0'
       - name: Prepare release commit and tag
         shell: pwsh
         run: node scripts/publish-version.mjs prepare
-      - name: Test prepared release
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $PSNativeCommandUseErrorActionPreference = $true
-          openspec.cmd validate --all --strict --json
-          node scripts/update-versions.mjs check
-          node --test
       - name: Save preview
         shell: pwsh
         run: |
           $patch = Join-Path $env:RUNNER_TEMP 'release-preview.patch'
           git show --binary --format=fuller HEAD | Set-Content -LiteralPath $patch -Encoding utf8
-          "Prepared version $env:RELEASE_VERSION. Dry run is $env:DRY_RUN." | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+          "Prepared version $env:RELEASE_VERSION. Dry run is $env:DRY_RUN. If published, its pull request will run the required checks against OpenSpec 2.3.0 and 2.5.0 on Windows, Linux and macOS." | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
       - name: Upload preview
         uses: actions/upload-artifact@v6
         with:

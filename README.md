@@ -13,7 +13,7 @@ Recommended release: **v1.6.0**.
 <!-- release-status:end -->
 
 <!-- obsolete-notices:start -->
-[Version history, support status and retained documentation](https://github.com/aviejobueno/audit-openspec-drift/blob/main/VERSIONS.md).
+[Current version catalogue](https://github.com/aviejobueno/audit-openspec-drift/blob/main/VERSIONS.md) · [Release history and obsolete versions](https://github.com/aviejobueno/audit-openspec-drift/blob/main/RELEASE_NOTES.md).
 <!-- obsolete-notices:end -->
 
 ### What it does
@@ -29,7 +29,7 @@ The result is a set of clear audit reports for Product, Engineering and QA: what
 Requires **stable OpenSpec 2.3.0 or later**, with runtime checks for the CLI functions it needs; incompatible versions stop the audit with a clear error. Supports installation for **GitHub Copilot, Codex and Claude Code** on **Windows, macOS and Linux**. The guide explains requirements, safeguards and validation limits.
 
 <!-- release-policy:start -->
-Releases from **v1.5.0 onward** remain available. See the [version catalogue](VERSIONS.md) and [release history and upgrade notes](VERSIONS.md#release-history-and-upgrade-notes).
+Releases from **v1.5.0 onward** remain available. See the [version catalogue](VERSIONS.md) and [release history and upgrade notes](RELEASE_NOTES.md).
 <!-- release-policy:end -->
 
 ### Learn more
@@ -55,7 +55,7 @@ Versión recomendada: **v1.6.0**.
 <!-- release-status-es:end -->
 
 <!-- obsolete-notices-es:start -->
-[Historial, soporte y documentación por versión](https://github.com/aviejobueno/audit-openspec-drift/blob/main/VERSIONS.md).
+[Catálogo vigente de versiones](https://github.com/aviejobueno/audit-openspec-drift/blob/main/VERSIONS.md) · [Historial y versiones obsoletas](https://github.com/aviejobueno/audit-openspec-drift/blob/main/RELEASE_NOTES.md).
 <!-- obsolete-notices-es:end -->
 
 ### Para qué sirve
@@ -71,7 +71,7 @@ El resultado son informes de auditoría claros para Producto, Ingeniería y Cali
 Requiere **OpenSpec estable 2.3.0 o posterior**, con comprobaciones de las funciones del CLI que necesita; las versiones incompatibles detienen la auditoría con un error claro. Ofrece opciones de instalación para **GitHub Copilot, Codex y Claude Code** en **Windows, macOS y Linux**. La guía explica los requisitos, las medidas de protección y los límites de validación.
 
 <!-- release-policy-es:start -->
-Las versiones desde **v1.5.0** siguen disponibles. Consulta el [catálogo de versiones](VERSIONS.md) y el [historial e instrucciones de actualización](VERSIONS.md#release-history-and-upgrade-notes).
+Las versiones desde **v1.5.0** siguen disponibles. Consulta el [catálogo de versiones](VERSIONS.md) y el [historial e instrucciones de actualización](RELEASE_NOTES.md).
 <!-- release-policy-es:end -->
 
 ### Para saber más
