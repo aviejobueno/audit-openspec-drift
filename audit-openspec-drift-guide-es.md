@@ -2,12 +2,12 @@
 
 [English](audit-openspec-drift-guide-en.md) · [Descripción del proyecto](README.md#español) · [Catálogo de versiones](VERSIONS.md)
 
-Esta guía explica cómo preparar, ejecutar e interpretar una auditoría histórica de un proyecto OpenSpec. Está dirigida a los equipos de Producto, Ingeniería y Calidad. Los ejemplos de instalación usan PowerShell 7 en Windows; también se incluye una alternativa multiplataforma. Esta guía describe la Skill **v1.6.1** con OpenSpec estable **2.3.0 o posterior**, sujeto a las comprobaciones de compatibilidad que se explican más adelante.
+Esta guía explica cómo preparar, ejecutar e interpretar una auditoría histórica de un proyecto OpenSpec. Está dirigida a los equipos de Producto, Ingeniería y Calidad. Los ejemplos de instalación usan PowerShell 7 en Windows; también se incluye una alternativa multiplataforma. Esta guía describe la Skill **v1.6.2** con OpenSpec estable **2.3.0 o posterior**, sujeto a las comprobaciones de compatibilidad que se explican más adelante.
 
 [Prepara el proyecto](#1-prepara-el-proyecto-y-las-herramientas) · [Parámetros del prompt](#5-inicia-el-agente-y-solicita-la-auditoría) · [Flujo de la auditoría](#cómo-se-desarrolla-una-auditoría-completa) · [Comprueba el cierre](#8-confirma-la-finalización-y-lee-los-informes) · [Interpreta la salida](#9-lee-e-interpreta-la-salida-de-la-auditoría)
 
 <!-- obsolete-notices:start -->
-Versiones admitidas actualmente: **v1.5.0**, **v1.5.1**, **v1.6.0**, **v1.6.1**.
+Versiones admitidas actualmente: **v1.5.0**, **v1.5.1**, **v1.6.0**, **v1.6.1**, **v1.6.2**.
 
 Las razones históricas y los reemplazos de versiones obsoletas están en [RELEASE_NOTES.md](RELEASE_NOTES.md).
 <!-- obsolete-notices:end -->
@@ -64,7 +64,7 @@ Para Producto, esto significa que **la auditoría se detiene cuando sus herramie
 
 ## 2. Descarga la versión elegida
 
-Una etiqueta fija la versión de la Skill y su documentación. Consulta el [catálogo vigente](https://github.com/aviejobueno/audit-openspec-drift/blob/main/VERSIONS.md) antes de elegir una versión admitida; las obsoletas se conservan para consulta histórica. Este recorrido utiliza **v1.6.1**.
+Una etiqueta fija la versión de la Skill y su documentación. Consulta el [catálogo vigente](https://github.com/aviejobueno/audit-openspec-drift/blob/main/VERSIONS.md) antes de elegir una versión admitida; las obsoletas se conservan para consulta histórica. Este recorrido utiliza **v1.6.2**.
 
 Utiliza el **ZIP de la etiqueta exacta de la versión** como origen habitual de la instalación. Contiene los archivos versionados sin los datos internos de una copia Git. Antes de copiar, el instalador compara la versión solicitada con los metadatos de la Skill y comprueba los archivos de origen gestionados. No necesita lanzar Git para verificar un ZIP descargado. Esto evita problemas al comprobar una copia Git durante la instalación; la auditoría sigue necesitando Git para proteger su referencia inicial.
 
@@ -75,7 +75,7 @@ Copia el bloque completo siguiente en PowerShell 7. Descarga desde GitHub el ZIP
 ```powershell
 & {
     $ErrorActionPreference = 'Stop'
-    $Release = 'v1.6.1'
+    $Release = 'v1.6.2'
     $DownloadRoot = Join-Path ([System.IO.Path]::GetTempPath()) "audit-openspec-drift-$Release-zip"
     $Source = Join-Path $DownloadRoot ("audit-openspec-drift-" + $Release.Substring(1))
     $Archive = "$DownloadRoot.zip"
@@ -95,9 +95,9 @@ Copia el bloque completo siguiente en PowerShell 7. Descarga desde GitHub el ZIP
 }
 ```
 
-La salida muestra `Selected release: v1.6.1` y la **Source folder** extraída que contiene `Install-Skill.mjs`. El ZIP tiene una carpeta superior llamada `audit-openspec-drift-1.6.1`; por eso la carpeta de origen está un nivel por debajo del destino de extracción. El paso 3 calcula de nuevo la misma ruta de forma independiente, por lo que también funciona en un terminal nuevo.
+La salida muestra `Selected release: v1.6.2` y la **Source folder** extraída que contiene `Install-Skill.mjs`. El ZIP tiene una carpeta superior llamada `audit-openspec-drift-1.6.2`; por eso la carpeta de origen está un nivel por debajo del destino de extracción. El paso 3 calcula de nuevo la misma ruta de forma independiente, por lo que también funciona en un terminal nuevo.
 
-Si resulta más sencillo descargar desde el navegador o lo exige la política de tu empresa, descarga el [ZIP de v1.6.1](https://github.com/aviejobueno/audit-openspec-drift/archive/refs/tags/v1.6.1.zip), extráelo fuera de la aplicación y abre la carpeta extraída que contiene `Install-Skill.mjs`. Copia la ruta absoluta de esa carpeta en `$Source` en el paso 3. Utiliza la descarga de la etiqueta exacta en lugar del ZIP de `main` del menú Code, cuyo contenido puede cambiar.
+Si resulta más sencillo descargar desde el navegador o lo exige la política de tu empresa, descarga el [ZIP de v1.6.2](https://github.com/aviejobueno/audit-openspec-drift/archive/refs/tags/v1.6.2.zip), extráelo fuera de la aplicación y abre la carpeta extraída que contiene `Install-Skill.mjs`. Copia la ruta absoluta de esa carpeta en `$Source` en el paso 3. Utiliza la descarga de la etiqueta exacta en lugar del ZIP de `main` del menú Code, cuyo contenido puede cambiar.
 
 Como alternativa avanzada puedes utilizar una copia Git limpia de la etiqueta exacta. Asigna su raíz a `$Source` en el paso 3. En una copia Git, el instalador también comprueba HEAD, la etiqueta de versión y el estado de los archivos gestionados. Conserva sus datos `.git`. Si falla la comprobación, el instalador muestra el comando fallido y el diagnóstico de Git antes de copiar archivos; utiliza la vía admitida del ZIP etiquetado si tu entorno no permite verificar la copia Git.
 
@@ -128,7 +128,7 @@ Copia el bloque completo, desde `& {` hasta su `}` de cierre. Mantén primero `$
 & {
     $ErrorActionPreference = 'Stop'
     $Project = (Get-Location).Path
-    $Release = 'v1.6.1'
+    $Release = 'v1.6.2'
     $Agent = 'copilot'
     $Language = 'es-ES'
     $Source = Join-Path ([System.IO.Path]::GetTempPath()) ("audit-openspec-drift-$Release-zip/audit-openspec-drift-" + $Release.Substring(1))
@@ -162,7 +162,7 @@ Copia el bloque completo, desde `& {` hasta su `}` de cierre. Mantén primero `$
 }
 ```
 
-En la simulación debes ver `Preview ...` sin escrituras en el destino. Después de aplicar debes ver `Installed ...`, `audit-openspec-drift v1.6.1` y el idioma de salida elegido. Resuelve los errores antes de auditar. Revisa y confirma la instalación mediante el procedimiento habitual del equipo antes de fijar la referencia limpia de la auditoría.
+En la simulación debes ver `Preview ...` sin escrituras en el destino. Después de aplicar debes ver `Installed ...`, `audit-openspec-drift v1.6.2` y el idioma de salida elegido. Resuelve los errores antes de auditar. Revisa y confirma la instalación mediante el procedimiento habitual del equipo antes de fijar la referencia limpia de la auditoría.
 
 **Actualización de una instalación Codex existente:** con `--update`, el instalador mueve la carpeta antigua `.agents/skills/audit-openspec-drift/` a `.agents/audit-openspec-drift/` y conserva los archivos personalizados que contenga. Así el núcleo queda fuera de las Skills descubribles de Codex. La simulación informa del movimiento sin realizarlo. Si ya existen ambas carpetas, la instalación se detiene para revisarlas en lugar de fusionarlas o eliminarlas. Confirma el movimiento junto con el resto de la actualización.
 
@@ -177,8 +177,8 @@ Cada plan conserva su idioma y catálogo. Cambiar la configuración instalada af
 En macOS o Linux, entra en la carpeta extraída de la versión, sustituye la ruta de la aplicación, el agente y el idioma, y ejecuta primero la simulación:
 
 ```sh
-node Install-Skill.mjs --project "/absolute/path/to/project" --release v1.6.1 --agent codex --language es-ES --update --dry-run
-node Install-Skill.mjs --project "/absolute/path/to/project" --release v1.6.1 --agent codex --language es-ES --update
+node Install-Skill.mjs --project "/absolute/path/to/project" --release v1.6.2 --agent codex --language es-ES --update --dry-run
+node Install-Skill.mjs --project "/absolute/path/to/project" --release v1.6.2 --agent codex --language es-ES --update
 ```
 
 Ejecuta el segundo comando después de revisar la simulación. PowerShell 7 también permite ejecutar los mismos bloques en los tres sistemas. El instalador opcional `Install-Skill.ps1`, solo para Copilot, exige `-ProjectPath`, `-Release` y `-Language`; `-Update` sustituye archivos gestionados y `-WhatIf` simula mediante el mismo instalador Node.
@@ -208,7 +208,7 @@ Investiga los documentos que falten y los avisos de validación. Validar la estr
 
 `baseline-01` es un ejemplo de identificador. Para una auditoría nueva, el último comando debe devolver `False`. Si devuelve `True`, elige otro identificador libre y sustitúyelo de forma coherente en el prompt, los comandos y las rutas. No permitas que varios agentes trabajen simultáneamente sobre la misma ejecución. Usa identificadores diferentes para auditorías independientes; una ejecución interrumpida puede reanudarse a partir del estado guardado sobre la misma referencia.
 
-### Qué ocurre con los archivos versionados en v1.6.1
+### Qué ocurre con los archivos versionados en v1.6.2
 
 La referencia es la rama y el commit locales, no el último commit remoto. Que otro desarrollador actualice `origin/main` no interrumpe la auditoría mientras tu rama y commit locales no cambien.
 
@@ -519,7 +519,7 @@ Demuestran que existen las ubicaciones citadas, que el registro pertenece a esta
 
 La detección de líneas de efectos es, igualmente, una lista mínima y no una comprensión completa del lenguaje natural. Varias obligaciones en una línea siguen necesitando análisis independiente. Si ejecuciones posteriores contradicen otras anteriores, el controlador retira las conclusiones afectadas en los informes actuales; revisa el conflicto e investígalo en otra ejecución. Las sumas de comprobación detectan registros dañados o cambiados; no convierten una carpeta con permiso de escritura en un registro imposible de manipular.
 
-### Verificación por mutación en v1.6.1
+### Verificación por mutación en v1.6.2
 
 Antes de aceptar una obligación como verificada, el agente debe demostrar que su test detecta una infracción deliberada. Tras una observación aprobada, `mutate` invierte una expresión booleana de producción en cuatro copias temporales independientes: original aprobado, dos fallos del test modificado en la aserción exacta y original aprobado de nuevo. El código y las expectativas del test del directorio original permanecen intactos. Una mutación que sigue pasando deja la obligación sin resolver; los fallos de compilación o preparación son inconcluyentes y nunca confirman una deriva.
 
@@ -527,7 +527,7 @@ El [protocolo instalado](.github/skills/audit-openspec-drift/references/historic
 
 La primera implementación admite expresiones booleanas de una línea en JavaScript/TypeScript y C#. Los recursos locales ya instalados que necesiten las copias se seleccionan expresamente mediante `supportPaths`, sin enlaces compartidos ni instalación de paquetes. Los enlaces internos de las dependencias se redirigen dentro de la copia; los enlaces fuera de los recursos seleccionados y las rutas absolutas al directorio original pueden dejar la obligación pendiente. Reserva capacidad para cuatro copias y cuatro ejecuciones; cada ejecución mantiene su límite de cinco minutos. Las copias aíslan archivos, no procesos ni servicios externos. Solo deben ejecutarse pruebas locales autorizadas con datos ficticios. El modo estático y las revisiones de solo lectura no ejecutan mutaciones. Detectar una mutación demuestra detectar ese defecto concreto, no todos los defectos posibles.
 
-Termina las auditorías antiguas con su versión registrada y comienza un ID nuevo tras actualizar. Sus conclusiones se conservan con las reglas originales y no se presentan retroactivamente como verificadas mediante mutación. Consulta las [notas de v1.6.1](RELEASE_NOTES.md) para las correcciones y la actualización; la publicación de la etiqueta sigue el procedimiento de versiones existente.
+Termina las auditorías antiguas con su versión registrada y comienza un ID nuevo tras actualizar. Sus conclusiones se conservan con las reglas originales y no se presentan retroactivamente como verificadas mediante mutación. Consulta las [notas de v1.6.2](RELEASE_NOTES.md) para las correcciones y la actualización; la publicación de la etiqueta sigue el procedimiento de versiones existente.
 
 ## 6. Comprueba el progreso
 

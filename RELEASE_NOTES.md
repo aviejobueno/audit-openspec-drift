@@ -33,6 +33,20 @@ Development notes for this release. The published upgrade notes are recorded in 
 <!-- development-release-notes:end -->
 
 <!-- published-release-history:start -->
+# v1.6.2 — Sync the version catalogue and release notes after publishing v1.6.1.
+
+## English
+
+[English guide](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.6.2/audit-openspec-drift-guide-en.md)
+
+This patch improves release publishing and version documentation.  - Keeps the version catalogue synchronized with published releases and moves the bilingual release history into `RELEASE_NOTES.md`. - Updates the release workflow and documents validation with OpenSpec 2.3.0 and 2.5.0 across Windows, Linux, and macOS.
+
+## Español
+
+[Guía en español](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.6.2/audit-openspec-drift-guide-es.md)
+
+Esta versión de parche mejora la publicación y la documentación de versiones.  - Mantiene el catálogo sincronizado con las versiones publicadas y traslada el historial bilingüe a `RELEASE_NOTES.md`. - Actualiza el flujo de publicación y documenta la validación con OpenSpec 2.3.0 y 2.5.0 en Windows, Linux y macOS.
+
 # v1.6.1 — Require isolated mutation evidence for verified obligations and add Linux and macOS CI validation alongside Windows.
 
 ## English

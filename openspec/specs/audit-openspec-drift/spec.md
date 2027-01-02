@@ -143,7 +143,7 @@ The skill SHALL compare the initial state, action and observable effects of ever
 - **AND** the report links both executions and groups the same failing assertions for a scenario and its parent into one proposed action
 
 ### Requirement: Demonstrated test sensitivity
-New v1.6.1 audits SHALL require controller-captured mutation evidence for every verified business obligation. The controller SHALL negate a reviewer-selected production Boolean expression only in independent temporary copies of the recorded baseline and approved existing support assets. The original checkout, test assertions and expectations SHALL remain unchanged.
+New v1.6.2 audits SHALL require controller-captured mutation evidence for every verified business obligation. The controller SHALL negate a reviewer-selected production Boolean expression only in independent temporary copies of the recorded baseline and approved existing support assets. The original checkout, test assertions and expectations SHALL remain unchanged.
 
 #### Scenario: A test detects the deliberately broken condition
 - **WHEN** an approved original test passes and the reviewer selects the production condition implementing an in-scope obligation
@@ -262,21 +262,21 @@ The skill SHALL write clear, concise and coherent reports in the recorded output
 - **AND** source text remains escaped so paragraph formatting does not introduce executable markup or unintended links
 
 ### Requirement: Skill release identity
-The skill SHALL identify its current release as v1.6.1 using metadata.version in SKILL.md. The installer, controller, audit plan and reports SHALL expose that release independently of the OpenSpec CLI version and audit run ID.
+The skill SHALL identify its current release as v1.6.2 using metadata.version in SKILL.md. The installer, controller, audit plan and reports SHALL expose that release independently of the OpenSpec CLI version and audit run ID.
 
 #### Scenario: Identify the installed release
 - **WHEN** a developer runs the controller with --version
-- **THEN** it prints audit-openspec-drift v1.6.1 without creating audit files
+- **THEN** it prints audit-openspec-drift v1.6.2 without creating audit files
 
 #### Scenario: Record the first audit
 - **WHEN** the developer starts the first historical audit with baseline-01
-- **THEN** the plan and reports record skillVersion as 1.6.1
+- **THEN** the plan and reports record skillVersion as 1.6.2
 - **AND** the plan schema starts at format 1
 
 #### Scenario: Install a selected release
-- **WHEN** a developer requests installation with -Release v1.6.1
-- **THEN** the installer verifies that the source metadata identifies version 1.6.1 before writing files
-- **AND** a Git source checkout must match the v1.6.1 tag with unchanged managed source files
+- **WHEN** a developer requests installation with -Release v1.6.2
+- **THEN** the installer verifies that the source metadata identifies version 1.6.2 before writing files
+- **AND** a Git source checkout must match the v1.6.2 tag with unchanged managed source files
 - **AND** a mismatch stops installation
 
 ### Requirement: OpenSpec minimum version and runtime compatibility
