@@ -6,13 +6,14 @@
 
 [Open the current catalogue](https://github.com/aviejobueno/audit-openspec-drift/blob/main/VERSIONS.md). A copy viewed inside a tag records the catalogue at that revision. Consult main for current support status.
 
-**Latest supported version — [v1.6.0](https://github.com/aviejobueno/audit-openspec-drift/tree/v1.6.0)**
+**Latest supported version — [v1.6.1](https://github.com/aviejobueno/audit-openspec-drift/tree/v1.6.1)**
 
 Choose a supported version, download its ZIP or clone its exact tag, and use that version's installer and documentation. main contains the integrated project; work may also continue on other branches.
 
 | Version | Status | Installation package | Documentation for that version |
 | --- | --- | --- | --- |
-| v1.6.0 | **Latest · Supported** | [Download ZIP](https://github.com/aviejobueno/audit-openspec-drift/archive/refs/tags/v1.6.0.zip) | [Overview](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.6.0/README.md) · [English](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.6.0/audit-openspec-drift-guide-en.md) · [Español](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.6.0/audit-openspec-drift-guide-es.md) |
+| v1.6.1 | **Latest · Supported** | [Download ZIP](https://github.com/aviejobueno/audit-openspec-drift/archive/refs/tags/v1.6.1.zip) | [Overview](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.6.1/README.md) · [English](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.6.1/audit-openspec-drift-guide-en.md) · [Español](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.6.1/audit-openspec-drift-guide-es.md) |
+| v1.6.0 | Supported | [Download ZIP](https://github.com/aviejobueno/audit-openspec-drift/archive/refs/tags/v1.6.0.zip) | [Overview](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.6.0/README.md) · [English](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.6.0/audit-openspec-drift-guide-en.md) · [Español](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.6.0/audit-openspec-drift-guide-es.md) |
 | v1.5.1 | Supported | [Download ZIP](https://github.com/aviejobueno/audit-openspec-drift/archive/refs/tags/v1.5.1.zip) | [Overview](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.5.1/README.md) · [English](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.5.1/audit-openspec-drift-guide-en.md) · [Español](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.5.1/audit-openspec-drift-guide-es.md) |
 | v1.5.0 | Supported | [Download ZIP](https://github.com/aviejobueno/audit-openspec-drift/archive/refs/tags/v1.5.0.zip) | [Overview](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.5.0/README.md) · [English](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.5.0/audit-openspec-drift-guide-en.md) · [Español](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.5.0/audit-openspec-drift-guide-es.md) |
 | v1.4.0 | Obsolete | Unavailable in this catalogue | [Overview](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.4.0/README.md) · [English](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.4.0/audit-openspec-drift-guide-en.md) · [Español](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.4.0/audit-openspec-drift-guide-es.md) |
@@ -44,6 +45,12 @@ Obsolete versions have no download link in this catalogue and must not be select
 ### Release history and upgrade notes
 
 Changes prepared on main for the next release are documented in [development release notes](RELEASE_NOTES.md) until publication.
+
+#### v1.6.1
+
+[English guide](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.6.1/audit-openspec-drift-guide-en.md)
+
+Changes - Fixed a verification gap: a passing test and a textual wouldFailIf explanation are no longer sufficient to verify an obligation in a new audit. - Added mutate, which negates a selected production Boolean expression in independent temporary copies. - Verification now requires an original pass, two mutant failures at the exact cited assertion, and another original pass. Test expectations remain unchanged. - Added separate mutation evidence records, source hashes and localized reports. - Surviving mutations, compilation/setup failures and inconsistent results remain unresolved. Deliberately induced failures never establish product drift. - Added Validate on Linux and Validate on MacOS alongside Windows validation. Release publication waits for all three checks. - Updated installation, documentation and preparation of already-versioned development releases. User impact  Verified verdicts now require demonstrated sensitivity to a specific broken rule. Previously passing tests may leave obligations unresolved if they cannot detect the selected mutation. This indicates insufficient evidence, not necessarily a product defect.  The initial mutation operator supports single-line JavaScript, TypeScript and C# Boolean expressions. Reviewers must confirm that the selected condition represents the obligation. Temporary copies isolate files, not processes or external services. Mutation checks require additional disk space and execution time.  Upgrade instructions 1. Complete active audits using their recorded release and preserve their reports. 2. Install or update to the exact v1.6.1 release, selecting your agent and output language. 3. Review and commit installation changes before establishing a clean audit baseline. 4. Start a new audit with an unused run ID. 5. Follow the installed mutation protocol and reference the captured mutation ID in each verified proof. Existing reports retain their original evidence rules and are not retroactively marked as mutation-verified.
 
 #### v1.6.0
 
@@ -107,13 +114,14 @@ The check command verifies that each tag exists and contains README.md, both gui
 
 [Abrir el catálogo vigente](https://github.com/aviejobueno/audit-openspec-drift/blob/main/VERSIONS.md). Una copia consultada dentro de una etiqueta refleja el catálogo de aquella revisión. Consulta main para conocer el soporte actual.
 
-**Última versión admitida — [v1.6.0](https://github.com/aviejobueno/audit-openspec-drift/tree/v1.6.0)**
+**Última versión admitida — [v1.6.1](https://github.com/aviejobueno/audit-openspec-drift/tree/v1.6.1)**
 
 Elige una versión admitida, descarga su ZIP o clona su etiqueta exacta y utiliza su instalador y documentación. main contiene el proyecto integrado; también puede haber trabajo en otras ramas.
 
 | Versión | Estado | Paquete de instalación | Documentación de esa versión |
 | --- | --- | --- | --- |
-| v1.6.0 | **Más reciente · Admitida** | [Descargar ZIP](https://github.com/aviejobueno/audit-openspec-drift/archive/refs/tags/v1.6.0.zip) | [Descripción](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.6.0/README.md) · [Inglés](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.6.0/audit-openspec-drift-guide-en.md) · [Español](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.6.0/audit-openspec-drift-guide-es.md) |
+| v1.6.1 | **Más reciente · Admitida** | [Descargar ZIP](https://github.com/aviejobueno/audit-openspec-drift/archive/refs/tags/v1.6.1.zip) | [Descripción](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.6.1/README.md) · [Inglés](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.6.1/audit-openspec-drift-guide-en.md) · [Español](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.6.1/audit-openspec-drift-guide-es.md) |
+| v1.6.0 | Admitida | [Descargar ZIP](https://github.com/aviejobueno/audit-openspec-drift/archive/refs/tags/v1.6.0.zip) | [Descripción](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.6.0/README.md) · [Inglés](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.6.0/audit-openspec-drift-guide-en.md) · [Español](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.6.0/audit-openspec-drift-guide-es.md) |
 | v1.5.1 | Admitida | [Descargar ZIP](https://github.com/aviejobueno/audit-openspec-drift/archive/refs/tags/v1.5.1.zip) | [Descripción](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.5.1/README.md) · [Inglés](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.5.1/audit-openspec-drift-guide-en.md) · [Español](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.5.1/audit-openspec-drift-guide-es.md) |
 | v1.5.0 | Admitida | [Descargar ZIP](https://github.com/aviejobueno/audit-openspec-drift/archive/refs/tags/v1.5.0.zip) | [Descripción](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.5.0/README.md) · [Inglés](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.5.0/audit-openspec-drift-guide-en.md) · [Español](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.5.0/audit-openspec-drift-guide-es.md) |
 | v1.4.0 | Obsoleta | No disponible en este catálogo | [Descripción](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.4.0/README.md) · [Inglés](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.4.0/audit-openspec-drift-guide-en.md) · [Español](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.4.0/audit-openspec-drift-guide-es.md) |
@@ -145,6 +153,12 @@ Las versiones obsoletas no tienen enlace de descarga en este catálogo y no debe
 ### Historial de versiones e instrucciones de actualización
 
 Los cambios preparados en main para la próxima versión se documentan en las [notas de desarrollo](RELEASE_NOTES.md) hasta su publicación.
+
+#### v1.6.1
+
+[Guía en español](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.6.1/audit-openspec-drift-guide-es.md)
+
+Cambios - Corregida una carencia de verificación: un test aprobado y una explicación textual wouldFailIf ya no bastan para verificar una obligación en una auditoría nueva. - Añadido mutate, que invierte una expresión booleana de producción en copias temporales independientes. - La verificación exige ahora un original aprobado, dos fallos con la mutación en la aserción exacta y un original aprobado de nuevo. Las expectativas del test permanecen iguales. - Añadidos registros separados de evidencia de mutación, hashes del código e informes localizados. - Las mutaciones no detectadas, los errores de compilación o preparación y los resultados inconsistentes quedan sin resolver. Los fallos provocados deliberadamente nunca confirman una deriva del producto. - Añadidos Validate on Linux y Validate on MacOS, junto a la validación de Windows. La publicación espera a que se aprueben los tres checks. - Actualizadas la instalación, la documentación y la preparación de versiones ya declaradas en el código de desarrollo. Impacto para el usuario  Las conclusiones verificadas exigen demostrar que el test detecta una infracción concreta de la regla. Los tests que antes se aprobaban pueden dejar obligaciones sin resolver si no detectan la mutación seleccionada. Esto indica evidencia insuficiente, no necesariamente un defecto del producto.  El operador inicial admite expresiones booleanas de una línea en JavaScript, TypeScript y C#. Quien revisa debe confirmar que la condición seleccionada representa la obligación. Las copias temporales aíslan archivos, no procesos ni servicios externos. Las comprobaciones por mutación requieren espacio en disco y tiempo de ejecución adicionales.  Instrucciones de actualización 1. Termina las auditorías activas con su versión registrada y conserva sus informes. 2. Instala o actualiza a la versión exacta v1.6.1, seleccionando agente e idioma de salida. 3. Revisa y confirma en Git los cambios de instalación antes de establecer una referencia limpia para la auditoría. 4. Inicia una auditoría nueva con un ID que no se haya utilizado. 5. Sigue el protocolo de mutación instalado y referencia el ID de la mutación registrada en cada prueba que respalde una obligación verificada. Los informes existentes conservan sus reglas originales de evidencia y no se marcan retroactivamente como verificados mediante mutación.
 
 #### v1.6.0
 
