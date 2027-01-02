@@ -23,37 +23,6 @@ Development notes for this release. The published upgrade notes are recorded in 
 
 **Preparación de la versión:** Quienes mantienen el proyecto pueden preparar esta copia de desarrollo ya versionada mediante el flujo de publicación existente. Se conservan las etiquetas y entradas del catálogo ya publicadas.
 
-# v1.6.1 — Demonstrated test sensitivity
-
-Development notes for this release. The published upgrade notes are recorded in the generated history section below.
-
-## English
-
-**Fixed:** a passing test and a textual `wouldFailIf` explanation could previously support a verified verdict without demonstrating that the test detects a broken rule. New audits now require a matching controller-captured mutation for every verified obligation, including requirement-level obligations.
-
-**Added:** `mutate` negates a selected production Boolean expression in independent temporary copies. It requires an original pass, two failures of the same test at the exact cited assertion with the condition negated, and another original pass. Test expectations remain unchanged. Mutation source hashes, baseline revision, obligation binding and execution reports are saved separately in `mutations/<id>.json`; localized `mutations.md` and batch links make the evidence reviewable.
-
-**Correct classification:** surviving mutations, compilation/setup failures, ambiguous reports, unstable originals and changed snapshot files leave obligations unresolved. Deliberate mutant failures never establish product drift or contaminate normal execution conflicts. Static audits reject mutations; status and rebuild do not execute tests.
-
-**Protection and limits:** tracked files and explicit existing support assets are copied without shared links. Normal completion and handled errors remove temporary copies; abrupt process termination may leave scratch folders. No packages are installed during audits. Initially supported mutation sources are single-line JavaScript/TypeScript and C# Boolean expressions. Internal dependency links are rebound inside each copy; links outside the selected assets and absolute checkout paths can remain inconclusive. The copies isolate files, not processes or external services. Reviewers must confirm that the selected condition represents the actual obligation. Detection of one mutation is not proof against every possible defect.
-
-**Upgrade:** install exact tag v1.6.1 after publication, selecting your agent and output language, and commit installation changes before establishing a clean audit baseline. The installer now manages 19 core files plus the prompt (and the additional Claude launcher). Complete active older audits with their recorded release, preserve their evidence and start a new audit ID with v1.6.1. Older saved verdicts retain their original evidence rules; they are not retroactively called mutation-verified. Existing approved local tests and sufficient disk/runtime capacity for four independent snapshots are required for new verified verdicts. The installed protocol documents the JSON request and `proof.mutation` field.
-
-**Release preparation:** maintainers can prepare this already-versioned development checkout through the existing publication workflow. Existing published tags and catalogue entries remain intact.
-
-## Español
-
-**Corregido:** antes se podía aceptar una conclusión verificada con un test aprobado y una explicación textual `wouldFailIf`, sin demostrar que el test detectaba la regla rota. Las auditorías nuevas exigen una mutación ejecutada y registrada por el controlador para cada obligación verificada, incluidas las obligaciones del requisito completo.
-
-**Añadido:** `mutate` invierte una expresión booleana de producción en copias temporales independientes. Exige original aprobado, dos fallos del mismo test en la aserción exacta con la condición invertida y original aprobado de nuevo. Las expectativas del test permanecen iguales. Guarda hashes del código, revisión de referencia, vínculo con la obligación e informes de ejecución en `mutations/<id>.json`, separados de los resultados normales. `mutations.md` y los enlaces de los lotes muestran esta evidencia en el idioma configurado.
-
-**Clasificación correcta:** las mutaciones no detectadas, los errores de compilación o preparación, los informes ambiguos, los originales inestables y los cambios de archivos de la copia dejan la obligación sin resolver. Los fallos provocados nunca confirman una deriva del producto ni contaminan los conflictos de ejecuciones normales. El modo estático rechaza mutaciones; consultar y reconstruir informes no ejecuta pruebas.
-
-**Protección y límites:** copia archivos versionados y recursos locales existentes seleccionados expresamente, sin enlaces compartidos. Elimina las copias al terminar normalmente o ante errores controlados; una interrupción abrupta puede dejar carpetas temporales. No instala dependencias durante la auditoría. Inicialmente admite expresiones booleanas de una línea en JavaScript/TypeScript y C#. Los enlaces internos se redirigen dentro de cada copia; los enlaces fuera de los recursos seleccionados y las rutas absolutas al directorio original pueden dejar la comprobación inconcluyente. Las copias aíslan archivos, no procesos ni servicios externos. La persona o agente que revisa debe comprobar que la condición corresponde a la obligación real. Detectar una mutación no demuestra detectar cualquier defecto posible.
-
-**Actualización:** instala la etiqueta exacta v1.6.1 cuando esté publicada, eligiendo agente e idioma, y confirma la instalación antes de fijar una referencia limpia. El instalador gestiona ahora 19 archivos del núcleo y el prompt, además del lanzador de Claude. Termina las auditorías anteriores con su versión registrada, conserva sus evidencias e inicia otro ID con v1.6.1. Las conclusiones antiguas mantienen sus reglas originales; no se presentan retroactivamente como verificadas mediante mutación. Las conclusiones nuevas requieren pruebas locales autorizadas y capacidad para cuatro copias y sus ejecuciones. El protocolo instalado explica la solicitud JSON y el campo `proof.mutation`.
-
-**Preparación de la versión:** se puede publicar esta copia de desarrollo, que ya declara 1.6.1, mediante el procedimiento existente. Se conservan las etiquetas y entradas del catálogo ya publicadas.
 <!-- development-release-notes:end -->
 
 <!-- published-release-history:start -->
@@ -77,13 +46,59 @@ Esta versión de parche mejora la publicación y la documentación de versiones.
 
 [English guide](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.6.1/audit-openspec-drift-guide-en.md)
 
-Changes - Fixed a verification gap: a passing test and a textual wouldFailIf explanation are no longer sufficient to verify an obligation in a new audit. - Added mutate, which negates a selected production Boolean expression in independent temporary copies. - Verification now requires an original pass, two mutant failures at the exact cited assertion, and another original pass. Test expectations remain unchanged. - Added separate mutation evidence records, source hashes and localized reports. - Surviving mutations, compilation/setup failures and inconsistent results remain unresolved. Deliberately induced failures never establish product drift. - Added Validate on Linux and Validate on MacOS alongside Windows validation. Release publication waits for all three checks. - Updated installation, documentation and preparation of already-versioned development releases. User impact  Verified verdicts now require demonstrated sensitivity to a specific broken rule. Previously passing tests may leave obligations unresolved if they cannot detect the selected mutation. This indicates insufficient evidence, not necessarily a product defect.  The initial mutation operator supports single-line JavaScript, TypeScript and C# Boolean expressions. Reviewers must confirm that the selected condition represents the obligation. Temporary copies isolate files, not processes or external services. Mutation checks require additional disk space and execution time.  Upgrade instructions 1. Complete active audits using their recorded release and preserve their reports. 2. Install or update to the exact v1.6.1 release, selecting your agent and output language. 3. Review and commit installation changes before establishing a clean audit baseline. 4. Start a new audit with an unused run ID. 5. Follow the installed mutation protocol and reference the captured mutation ID in each verified proof. Existing reports retain their original evidence rules and are not retroactively marked as mutation-verified.
+**Changes**
+
+- **Fixed a verification gap.** A passing test and a textual `wouldFailIf` explanation are no longer enough to verify an obligation in a new audit. Every verified obligation, including requirement-level obligations, needs a controller-captured mutation result.
+- **Added isolated mutation checks.** `mutate` negates a selected production Boolean expression in an independent temporary copy. Verification requires the original test to pass, the same test to fail twice at the exact cited assertion with the condition negated, and the original test to pass again. Test expectations remain unchanged.
+- **Saved separate mutation evidence.** The controller records source hashes, baseline revision, obligation binding and execution reports in `mutations/<id>.json`. Localized `mutations.md` and batch links make the evidence reviewable.
+- **Kept uncertain results unresolved.** Surviving mutations, compilation or setup failures, ambiguous reports, unstable originals and changed snapshot files leave obligations unresolved. Deliberate mutant failures never establish product drift or contaminate normal execution conflicts. Static audits reject mutations; status and rebuild do not execute tests.
+- **Expanded release validation.** Validate on Linux and macOS now runs alongside Windows validation. Publication waits for all three checks.
+- **Updated installation and documentation.** The installer manages 19 core files plus the prompt, with an additional launcher for Claude. The installed protocol documents the JSON request and `proof.mutation` field.
+
+**User impact and limits**
+
+Verified verdicts now require evidence that a test detects a specific broken rule. A previously passing test may leave an obligation unresolved if it cannot detect the selected mutation; that means evidence is insufficient, not necessarily that the product is defective. The initial mutation operator supports single-line JavaScript, TypeScript and C# Boolean expressions. Reviewers must confirm that the selected condition represents the obligation. Temporary copies isolate files, not processes or external services. Mutation checks need extra disk space and execution time; no packages are installed during audits. Existing approved local tests and enough capacity for four independent snapshots are required for new verified verdicts. Older saved verdicts keep their original evidence rules and are not retroactively marked as mutation-verified.
+
+**Upgrade instructions**
+
+1. Complete active audits with their recorded release and preserve their evidence.
+2. Install or update to the exact v1.6.1 release, selecting your agent and output language.
+3. Review and commit installation changes before establishing a clean audit baseline.
+4. Start a new audit with an unused run ID.
+5. Follow the installed mutation protocol and reference the captured mutation ID in each verified proof.
+
+**Release preparation**
+
+The already-versioned development checkout used the existing publication workflow. Earlier published tags and catalogue entries remained intact.
 
 ## Español
 
 [Guía en español](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.6.1/audit-openspec-drift-guide-es.md)
 
-Cambios - Corregida una carencia de verificación: un test aprobado y una explicación textual wouldFailIf ya no bastan para verificar una obligación en una auditoría nueva. - Añadido mutate, que invierte una expresión booleana de producción en copias temporales independientes. - La verificación exige ahora un original aprobado, dos fallos con la mutación en la aserción exacta y un original aprobado de nuevo. Las expectativas del test permanecen iguales. - Añadidos registros separados de evidencia de mutación, hashes del código e informes localizados. - Las mutaciones no detectadas, los errores de compilación o preparación y los resultados inconsistentes quedan sin resolver. Los fallos provocados deliberadamente nunca confirman una deriva del producto. - Añadidos Validate on Linux y Validate on MacOS, junto a la validación de Windows. La publicación espera a que se aprueben los tres checks. - Actualizadas la instalación, la documentación y la preparación de versiones ya declaradas en el código de desarrollo. Impacto para el usuario  Las conclusiones verificadas exigen demostrar que el test detecta una infracción concreta de la regla. Los tests que antes se aprobaban pueden dejar obligaciones sin resolver si no detectan la mutación seleccionada. Esto indica evidencia insuficiente, no necesariamente un defecto del producto.  El operador inicial admite expresiones booleanas de una línea en JavaScript, TypeScript y C#. Quien revisa debe confirmar que la condición seleccionada representa la obligación. Las copias temporales aíslan archivos, no procesos ni servicios externos. Las comprobaciones por mutación requieren espacio en disco y tiempo de ejecución adicionales.  Instrucciones de actualización 1. Termina las auditorías activas con su versión registrada y conserva sus informes. 2. Instala o actualiza a la versión exacta v1.6.1, seleccionando agente e idioma de salida. 3. Revisa y confirma en Git los cambios de instalación antes de establecer una referencia limpia para la auditoría. 4. Inicia una auditoría nueva con un ID que no se haya utilizado. 5. Sigue el protocolo de mutación instalado y referencia el ID de la mutación registrada en cada prueba que respalde una obligación verificada. Los informes existentes conservan sus reglas originales de evidencia y no se marcan retroactivamente como verificados mediante mutación.
+**Cambios**
+
+- **Corregida una carencia de verificación.** Un test aprobado y una explicación textual `wouldFailIf` ya no bastan para verificar una obligación en una auditoría nueva. Cada obligación verificada, incluidas las de nivel de requisito, necesita un resultado de mutación registrado por el controlador.
+- **Añadidas comprobaciones de mutación aisladas.** `mutate` invierte una expresión booleana de producción en una copia temporal independiente. Para verificarla, el test original debe aprobarse, el mismo test debe fallar dos veces en la aserción exacta con la condición invertida y el test original debe volver a aprobarse. Las expectativas del test no cambian.
+- **Guardada evidencia de mutación por separado.** El controlador registra hashes del código, revisión de referencia, vínculo con la obligación e informes de ejecución en `mutations/<id>.json`. `mutations.md` y los enlaces de los lotes muestran la evidencia en el idioma configurado.
+- **Los resultados inciertos siguen sin resolver.** Las mutaciones no detectadas, los errores de compilación o preparación, los informes ambiguos, los originales inestables y los cambios de archivos de la copia dejan obligaciones sin resolver. Los fallos provocados nunca confirman una deriva del producto ni contaminan los conflictos de ejecuciones normales. El modo estático rechaza mutaciones; consultar y reconstruir informes no ejecuta pruebas.
+- **Ampliada la validación de publicación.** La validación en Linux y macOS se suma a la de Windows. La publicación espera a que pasen las tres comprobaciones.
+- **Actualizadas la instalación y la documentación.** El instalador gestiona 19 archivos del núcleo y el prompt, además de un lanzador para Claude. El protocolo instalado documenta la solicitud JSON y el campo `proof.mutation`.
+
+**Impacto para el usuario y límites**
+
+Las conclusiones verificadas exigen demostrar que una prueba detecta una regla concreta rota. Un test que antes se aprobaba puede dejar una obligación sin resolver si no detecta la mutación seleccionada; eso indica evidencia insuficiente, no necesariamente un defecto del producto. El operador inicial admite expresiones booleanas de una línea en JavaScript, TypeScript y C#. Quien revisa debe confirmar que la condición seleccionada representa la obligación. Las copias temporales aíslan archivos, no procesos ni servicios externos. Las comprobaciones por mutación requieren espacio en disco y tiempo adicionales; no se instalan paquetes durante la auditoría. Para verificar obligaciones nuevas hacen falta pruebas locales autorizadas y capacidad para cuatro copias independientes. Las conclusiones guardadas con versiones anteriores conservan sus reglas de evidencia y no se marcan retroactivamente como verificadas mediante mutación.
+
+**Instrucciones de actualización**
+
+1. Termina las auditorías activas con su versión registrada y conserva sus evidencias.
+2. Instala o actualiza a la versión exacta v1.6.1, seleccionando agente e idioma de salida.
+3. Revisa y confirma los cambios de instalación antes de establecer una referencia limpia para la auditoría.
+4. Inicia una auditoría nueva con un ID libre.
+5. Sigue el protocolo de mutación instalado y referencia el ID de mutación capturado en cada prueba que respalde una obligación verificada.
+
+**Preparación de la versión**
+
+La copia de desarrollo ya versionada utilizó el flujo de publicación existente. Se conservaron las etiquetas y entradas anteriores del catálogo.
 
 # v1.6.0 — Add readiness checks, obligation mapping, static audits, comparisons, public behavior review and Product follow-up tools.
 
