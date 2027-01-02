@@ -2,7 +2,7 @@
 
 [English](audit-openspec-drift-guide-en.md) · [Descripción del proyecto](README.md#español) · [Catálogo de versiones](VERSIONS.md)
 
-Esta guía explica cómo preparar, ejecutar e interpretar una auditoría histórica de un proyecto OpenSpec. Está dirigida a los equipos de Producto, Ingeniería y Calidad. Los ejemplos de instalación usan PowerShell 7 en Windows; también se incluye una alternativa multiplataforma. Esta guía describe la Skill **v1.6.2** con OpenSpec estable **2.3.0 o posterior**, sujeto a las comprobaciones de compatibilidad que se explican más adelante.
+Esta guía explica cómo preparar, ejecutar e interpretar una auditoría histórica de un proyecto OpenSpec. Está dirigida a los equipos de Producto, Ingeniería y Calidad. Los ejemplos de instalación usan PowerShell 7 en Windows; también se incluye una alternativa multiplataforma. Esta guía describe la Skill **v1.7.0** con OpenSpec estable **2.3.0 o posterior**, sujeto a las comprobaciones de compatibilidad que se explican más adelante.
 
 [Prepara el proyecto](#1-prepara-el-proyecto-y-las-herramientas) · [Parámetros del prompt](#5-inicia-el-agente-y-solicita-la-auditoría) · [Flujo de la auditoría](#cómo-se-desarrolla-una-auditoría-completa) · [Comprueba el cierre](#8-confirma-la-finalización-y-lee-los-informes) · [Interpreta la salida](#9-lee-e-interpreta-la-salida-de-la-auditoría)
 
@@ -64,7 +64,7 @@ Para Producto, esto significa que **la auditoría se detiene cuando sus herramie
 
 ## 2. Descarga la versión elegida
 
-Una etiqueta fija la versión de la Skill y su documentación. Consulta el [catálogo vigente](https://github.com/aviejobueno/audit-openspec-drift/blob/main/VERSIONS.md) antes de elegir una versión admitida; las obsoletas se conservan para consulta histórica. Este recorrido utiliza **v1.6.2**.
+Una etiqueta fija la versión de la Skill y su documentación. Consulta el [catálogo vigente](https://github.com/aviejobueno/audit-openspec-drift/blob/main/VERSIONS.md) antes de elegir una versión admitida; las obsoletas se conservan para consulta histórica. Este recorrido utiliza **v1.7.0** cuando se publique.
 
 Utiliza el **ZIP de la etiqueta exacta de la versión** como origen habitual de la instalación. Contiene los archivos versionados sin los datos internos de una copia Git. Antes de copiar, el instalador compara la versión solicitada con los metadatos de la Skill y comprueba los archivos de origen gestionados. No necesita lanzar Git para verificar un ZIP descargado. Esto evita problemas al comprobar una copia Git durante la instalación; la auditoría sigue necesitando Git para proteger su referencia inicial.
 
@@ -75,7 +75,7 @@ Copia el bloque completo siguiente en PowerShell 7. Descarga desde GitHub el ZIP
 ```powershell
 & {
     $ErrorActionPreference = 'Stop'
-    $Release = 'v1.6.2'
+    $Release = 'v1.7.0'
     $DownloadRoot = Join-Path ([System.IO.Path]::GetTempPath()) "audit-openspec-drift-$Release-zip"
     $Source = Join-Path $DownloadRoot ("audit-openspec-drift-" + $Release.Substring(1))
     $Archive = "$DownloadRoot.zip"
@@ -95,9 +95,9 @@ Copia el bloque completo siguiente en PowerShell 7. Descarga desde GitHub el ZIP
 }
 ```
 
-La salida muestra `Selected release: v1.6.2` y la **Source folder** extraída que contiene `Install-Skill.mjs`. El ZIP tiene una carpeta superior llamada `audit-openspec-drift-1.6.2`; por eso la carpeta de origen está un nivel por debajo del destino de extracción. El paso 3 calcula de nuevo la misma ruta de forma independiente, por lo que también funciona en un terminal nuevo.
+La salida muestra `Selected release: v1.7.0` y la **Source folder** extraída que contiene `Install-Skill.mjs`. El ZIP tiene una carpeta superior llamada `audit-openspec-drift-1.7.0`; por eso la carpeta de origen está un nivel por debajo del destino de extracción. El paso 3 calcula de nuevo la misma ruta de forma independiente, por lo que también funciona en un terminal nuevo.
 
-Si resulta más sencillo descargar desde el navegador o lo exige la política de tu empresa, descarga el [ZIP de v1.6.2](https://github.com/aviejobueno/audit-openspec-drift/archive/refs/tags/v1.6.2.zip), extráelo fuera de la aplicación y abre la carpeta extraída que contiene `Install-Skill.mjs`. Copia la ruta absoluta de esa carpeta en `$Source` en el paso 3. Utiliza la descarga de la etiqueta exacta en lugar del ZIP de `main` del menú Code, cuyo contenido puede cambiar.
+Si resulta más sencillo descargar desde el navegador o lo exige la política de tu empresa, descarga el [ZIP de v1.7.0](https://github.com/aviejobueno/audit-openspec-drift/archive/refs/tags/v1.7.0.zip) cuando se publique, extráelo fuera de la aplicación y abre la carpeta extraída que contiene `Install-Skill.mjs`. Copia la ruta absoluta de esa carpeta en `$Source` en el paso 3. Utiliza la descarga de la etiqueta exacta en lugar del ZIP de `main` del menú Code, cuyo contenido puede cambiar.
 
 Como alternativa avanzada puedes utilizar una copia Git limpia de la etiqueta exacta. Asigna su raíz a `$Source` en el paso 3. En una copia Git, el instalador también comprueba HEAD, la etiqueta de versión y el estado de los archivos gestionados. Conserva sus datos `.git`. Si falla la comprobación, el instalador muestra el comando fallido y el diagnóstico de Git antes de copiar archivos; utiliza la vía admitida del ZIP etiquetado si tu entorno no permite verificar la copia Git.
 
@@ -118,7 +118,7 @@ Abre PowerShell 7 en la raíz de la aplicación que contiene `openspec/specs/`. 
 | `$Source` | Carpeta extraída de la versión que contiene `Install-Skill.mjs`; el valor predeterminado coincide con el paso 2. |
 | `$Apply` | `$false` simula; `$true` instala. |
 
-El instalador gestiona 19 archivos del núcleo y un prompt. Claude recibe además un pequeño comando lanzador. Guarda las personalizaciones locales antes de sustituir archivos gestionados. Se conservan los demás archivos de la aplicación y las auditorías existentes.
+El instalador gestiona 20 archivos del núcleo y un prompt. Claude recibe además un pequeño comando lanzador. Guarda las personalizaciones locales antes de sustituir archivos gestionados. Se conservan los demás archivos de la aplicación y las auditorías existentes.
 
 ### 3.2 Simula y después aplica
 
@@ -128,7 +128,7 @@ Copia el bloque completo, desde `& {` hasta su `}` de cierre. Mantén primero `$
 & {
     $ErrorActionPreference = 'Stop'
     $Project = (Get-Location).Path
-    $Release = 'v1.6.2'
+    $Release = 'v1.7.0'
     $Agent = 'copilot'
     $Language = 'es-ES'
     $Source = Join-Path ([System.IO.Path]::GetTempPath()) ("audit-openspec-drift-$Release-zip/audit-openspec-drift-" + $Release.Substring(1))
@@ -162,7 +162,7 @@ Copia el bloque completo, desde `& {` hasta su `}` de cierre. Mantén primero `$
 }
 ```
 
-En la simulación debes ver `Preview ...` sin escrituras en el destino. Después de aplicar debes ver `Installed ...`, `audit-openspec-drift v1.6.2` y el idioma de salida elegido. Resuelve los errores antes de auditar. Revisa y confirma la instalación mediante el procedimiento habitual del equipo antes de fijar la referencia limpia de la auditoría.
+En la simulación debes ver `Preview ...` sin escrituras en el destino. Después de aplicar debes ver `Installed ...`, `audit-openspec-drift v1.7.0` y el idioma de salida elegido. Resuelve los errores antes de auditar. Revisa y confirma la instalación mediante el procedimiento habitual del equipo antes de fijar la referencia limpia de la auditoría.
 
 **Actualización de una instalación Codex existente:** con `--update`, el instalador mueve la carpeta antigua `.agents/skills/audit-openspec-drift/` a `.agents/audit-openspec-drift/` y conserva los archivos personalizados que contenga. Así el núcleo queda fuera de las Skills descubribles de Codex. La simulación informa del movimiento sin realizarlo. Si ya existen ambas carpetas, la instalación se detiene para revisarlas en lugar de fusionarlas o eliminarlas. Confirma el movimiento junto con el resto de la actualización.
 
@@ -177,8 +177,8 @@ Cada plan conserva su idioma y catálogo. Cambiar la configuración instalada af
 En macOS o Linux, entra en la carpeta extraída de la versión, sustituye la ruta de la aplicación, el agente y el idioma, y ejecuta primero la simulación:
 
 ```sh
-node Install-Skill.mjs --project "/absolute/path/to/project" --release v1.6.2 --agent codex --language es-ES --update --dry-run
-node Install-Skill.mjs --project "/absolute/path/to/project" --release v1.6.2 --agent codex --language es-ES --update
+node Install-Skill.mjs --project "/absolute/path/to/project" --release v1.7.0 --agent codex --language es-ES --update --dry-run
+node Install-Skill.mjs --project "/absolute/path/to/project" --release v1.7.0 --agent codex --language es-ES --update
 ```
 
 Ejecuta el segundo comando después de revisar la simulación. PowerShell 7 también permite ejecutar los mismos bloques en los tres sistemas. El instalador opcional `Install-Skill.ps1`, solo para Copilot, exige `-ProjectPath`, `-Release` y `-Language`; `-Update` sustituye archivos gestionados y `-WhatIf` simula mediante el mismo instalador Node.
@@ -632,7 +632,7 @@ Los estados visibles y los encabezados de los informes se traducen. Los nombres 
 4. **Prioridades.** El resumen muestra el número de acciones y hasta cinco acciones prioritarias. Sigue sus enlaces de lote para conocer los detalles y consulta `remediation.md` para ver la lista completa.
 5. **Scope and issues y revisión final.** Lee los avisos de inventario y las limitaciones aunque no haya derivas confirmadas. Cuando se guarda el último lote, el resumen también incluye el texto de la revisión final y un enlace a su informe.
 
-La tabla de estados del resumen cuenta **escenarios**, no todos los requisitos y entradas manuales. Usa los totales independientes y `coverage.md` para comprobar la revisión completa. Que no haya avisos automáticos de inventario significa exactamente eso; no demuestra que la persona o el agente revisor haya detectado todas las omisiones posibles.
+La tabla de estados del resumen cuenta **escenarios**, no todos los requisitos y entradas manuales. Usa los totales independientes y `coverage.md` para comprobar la revisión completa. La señal de escenarios y pruebas es una búsqueda inicial por título: una coincidencia necesita revisar la aserción y, si no hay coincidencia, hay que buscar manualmente pruebas con otro nombre. Ninguno de los dos resultados demuestra cobertura ni un defecto del producto.
 
 ### 9.3. Usa `coverage.md` para ver qué ocurrió con cada obligación
 
@@ -648,7 +648,10 @@ Esta es la tabla de trazabilidad. Busca la capacidad o el comportamiento que te 
 | `Status` | Conclusión de la revisión, o `Pending` antes de guardar un resultado. |
 | `Implementation` | Ubicaciones del código citadas. `None cited` no demuestra que no exista implementación. |
 | `Check` | Ubicaciones de pruebas o aserciones citadas. Una ubicación por sí sola no demuestra que se haya ejecutado. |
+| `Test signal` | Una posible coincidencia de título, la falta de un vínculo aparente o una búsqueda incompleta para escenarios escritos con Given/When/Then. |
 | `Batch` | Enlace al informe del lote guardado; un lote sin guardar se muestra con su identificador. |
+
+La señal de prueba sirve para orientar la búsqueda. Una coincidencia de título no demuestra que la prueba compruebe el comportamiento requerido, y no encontrar una coincidencia no demuestra que no exista una prueba. Revisa si hay pruebas con otros nombres e inspecciona la aserción. Si no existe una prueba adecuada, registra evidencia insuficiente; no informes una desviación confirmada basándote solo en esta señal.
 
 Interpreta las conclusiones de este modo:
 
@@ -768,7 +771,7 @@ El historial, las notas de actualización y los motivos de obsolescencia se mant
 
 ## Archivos del repositorio
 
-El repositorio contiene la documentación de versiones, instaladores, Skill y pruebas de mantenimiento. El instalador copia 19 archivos del núcleo y el prompt; Claude recibe además un comando lanzador.
+El repositorio contiene la documentación de versiones, instaladores, Skill y pruebas de mantenimiento. El instalador copia 20 archivos del núcleo y el prompt; Claude recibe además un comando lanzador.
 
 | Ruta | Para qué sirve |
 | --- | --- |
@@ -787,7 +790,7 @@ El repositorio contiene la documentación de versiones, instaladores, Skill y pr
 | `tests/compatibility.test.mjs` | Comprobaciones de versión mínima de OpenSpec, respuestas incompatibles del CLI, versión registrada y continuación segura. |
 | `tests/language.test.mjs`, `tests/prompt.test.mjs`, `tests/scoped.test.mjs` | Comprobaciones de persistencia del idioma, instalación/migración del prompt y generación de informes acotados. |
 | `references/historical.md`, `references/multitenant.md` | Protocolo de lotes y recuperación y guía de revisión multitenant dentro de la Skill. |
-| `scripts/audit.mjs`, `scripts/baseline.mjs`, `scripts/plan.mjs` | Controlador de auditoría, protección de archivos versionados y planificación del inventario dentro de la Skill. |
+| `scripts/audit.mjs`, `scripts/baseline.mjs`, `scripts/plan.mjs`, `scripts/test-traceability.mjs` | Controlador de auditoría, protección de archivos versionados, planificación del inventario y señales de títulos de pruebas para escenarios dentro de la Skill. |
 | `scripts/behavior.mjs`, `scripts/read_trx.py`, `scripts/reports.mjs` | Observaciones de pruebas, lectura TRX e informes dentro de la Skill. |
 | `scripts/read-trx.ps1` | Script antiguo del código fuente de la Skill; no se instala para la lectura TRX actual. |
 | `.github/workflows/publish-version.yml` | Checks de PR en tres sistemas con OpenSpec 2.3.0 y 2.5.0, preparación de versión y creación de etiqueta tras el merge. |

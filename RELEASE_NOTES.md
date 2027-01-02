@@ -1,4 +1,28 @@
 <!-- development-release-notes:start -->
+# v1.7.0 — Surface possible test coverage gaps for executable-looking scenarios
+
+Development notes for this release. The published upgrade notes are recorded in the generated history section below.
+
+## English
+
+**Added:** New audit plans identify scenarios with recognizable Given, When and Then steps and look for matching words in declarations in tracked test source files. The coverage and batch reports show possible title matches, no apparent test link, ambiguous matches or an incomplete search.
+
+**Evidence limits:** A title match is a search lead, not proof that the test checks the required behavior. No match does not prove that no test exists; reviewers check for differently named or unsupported tests. If no suitable test exists, the result stays as insufficient evidence. The signal never confirms drift by itself and does not run tests.
+
+**Upgrade:** Finish active audits with their recorded release, preserve their evidence and install exact tag v1.7.0 after publication. Start a new audit with an unused ID; the new plan and report include the scenario-to-test signal.
+
+**Release preparation:** Maintainers can prepare this versioned development checkout through the existing publication workflow. Existing published tags and catalogue entries remain intact.
+
+## Español
+
+**Añadido:** Los planes de auditoría nuevos identifican escenarios con pasos Given, When y Then reconocibles y buscan palabras coincidentes en las declaraciones de pruebas versionadas en Git. Los informes de cobertura y de lote muestran posibles coincidencias de título, falta de un vínculo aparente, coincidencias ambiguas o una búsqueda incompleta.
+
+**Límites de la evidencia:** Una coincidencia de título es una pista, no demuestra que la prueba compruebe el comportamiento requerido. No encontrar coincidencias no demuestra que no exista una prueba; quien revisa debe buscar pruebas con otro nombre o formatos no admitidos. Si no existe una prueba adecuada, el resultado sigue como evidencia insuficiente. La señal nunca confirma por sí sola una desviación y no ejecuta pruebas.
+
+**Actualización:** Termina las auditorías activas con su versión registrada, conserva sus evidencias e instala la etiqueta exacta v1.7.0 cuando se publique. Inicia otra auditoría con un ID libre; el plan y el informe nuevos incluyen la señal de trazabilidad entre escenarios y pruebas.
+
+**Preparación de la versión:** Quienes mantienen el proyecto pueden preparar esta copia de desarrollo ya versionada mediante el flujo de publicación existente. Se conservan las etiquetas y entradas del catálogo ya publicadas.
+
 # v1.6.1 — Demonstrated test sensitivity
 
 Development notes for this release. The published upgrade notes are recorded in the generated history section below.

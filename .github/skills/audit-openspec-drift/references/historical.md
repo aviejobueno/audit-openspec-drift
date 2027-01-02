@@ -1,6 +1,6 @@
 # Historical audit and recovery
 
-The current skill release is **v1.6.2**. Start the first audit with `baseline-01`. To identify the installed release, run `node $Controller --version` in PowerShell or `node "$CONTROLLER" --version` in a POSIX shell. The plan and reports record `skillVersion`.
+The current skill release is **v1.7.0**. Start the first audit with `baseline-01`. To identify the installed release, run `node $Controller --version` in PowerShell or `node "$CONTROLLER" --version` in a POSIX shell. The plan and reports record `skillVersion`.
 
 Use this protocol for saved historical and bounded Spec/change audits. Review batches using GitHub Copilot in agent mode, Codex or Claude Code from the application root on Windows, macOS or Linux. The Node.js controller requires stable OpenSpec >= 2.3.0 on PATH. It checks the required context, inventories, validation and applicable Spec detail JSON interfaces; a later version with an incompatible interface stops with a clear error naming the version and command. Extra JSON fields are allowed. Spec validation failures remain audit warnings, not version incompatibilities. The actual CLI version is recorded in plan.json and Markdown metadata and must stay unchanged when resuming. Do not bypass these errors or switch OpenSpec versions within a run. Status/rebuild remain offline report operations and do not establish CLI compatibility. It creates the plan, validates results, saves progress and returns the next task. You perform the review. Do not start another model or install tools.
 
@@ -67,7 +67,7 @@ The supported layouts use directly declared tests and visible assertions. A miss
 
 ## Prove test sensitivity with isolated mutations
 
-New v1.6.2 runs require mutation evidence for **every verified obligation**, including parent requirements. Older saved runs retain their recorded rules; finish them with their recorded release and start a new ID after updating. A read-only chat review and a static audit never run mutations or claim verified behavior.
+New v1.6.2 and later runs require mutation evidence for **every verified obligation**, including parent requirements. Older saved runs retain their recorded rules; finish them with their recorded release and start a new ID after updating. A read-only chat review and a static audit never run mutations or claim verified behavior.
 
 After an approved passing `observe`, invoke `node "$CONTROLLER" mutate --id RUN_ID --runner RUNNER --project PROJECT --target TARGET` (PowerShell: `node $Controller mutate ...`) with the same scope selectors and test selection. Supply this JSON on stdin, using the actual entry, obligation, original spec effect line and passing execution ID:
 

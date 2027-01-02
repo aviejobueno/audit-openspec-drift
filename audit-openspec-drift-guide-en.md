@@ -2,7 +2,7 @@
 
 [Español](audit-openspec-drift-guide-es.md) · [Project overview](README.md#english) · [Version catalogue](VERSIONS.md)
 
-This guide explains how to prepare, run and understand a historical audit of an OpenSpec project. It is for product, engineering and quality teams. The installation examples use PowerShell 7 on Windows; a cross-platform alternative is included. This guide describes skill **v1.6.2** with stable OpenSpec **2.3.0 or later**, subject to the compatibility checks explained below.
+This guide explains how to prepare, run and understand a historical audit of an OpenSpec project. It is for product, engineering and quality teams. The installation examples use PowerShell 7 on Windows; a cross-platform alternative is included. This guide describes skill **v1.7.0** with stable OpenSpec **2.3.0 or later**, subject to the compatibility checks explained below.
 
 [Prepare the project](#1-prepare-the-project-and-tools) · [Prompt arguments](#5-start-the-agent-and-request-the-audit) · [Audit workflow](#how-a-complete-audit-runs) · [Check completion](#8-confirm-completion-and-read-the-reports) · [Read the output](#9-read-and-interpret-the-audit-output)
 
@@ -64,7 +64,7 @@ For Product, this means: **the audit stops when its tools cannot provide reliabl
 
 ## 2. Download the chosen release
 
-A release tag fixes the skill version and its documentation. Check the [live catalogue](https://github.com/aviejobueno/audit-openspec-drift/blob/main/VERSIONS.md) before choosing a supported release; obsolete releases are retained for historical reference. This walkthrough uses **v1.6.2**.
+A release tag fixes the skill version and its documentation. Check the [live catalogue](https://github.com/aviejobueno/audit-openspec-drift/blob/main/VERSIONS.md) before choosing a supported release; obsolete releases are retained for historical reference. This walkthrough uses **v1.7.0** after publication.
 
 Use the **ZIP for the exact release tag** as the normal installation source. It contains the versioned files without Git's internal checkout data. The installer checks the requested version against the skill metadata and checks the managed source files before copying them. It does not need to launch Git to verify a downloaded ZIP. This avoids checkout-verification problems during installation; the audit itself still requires Git to protect its baseline.
 
@@ -75,7 +75,7 @@ Copy the complete block below into PowerShell 7. It downloads the tagged ZIP fro
 ```powershell
 & {
     $ErrorActionPreference = 'Stop'
-    $Release = 'v1.6.2'
+    $Release = 'v1.7.0'
     $DownloadRoot = Join-Path ([System.IO.Path]::GetTempPath()) "audit-openspec-drift-$Release-zip"
     $Source = Join-Path $DownloadRoot ("audit-openspec-drift-" + $Release.Substring(1))
     $Archive = "$DownloadRoot.zip"
@@ -95,9 +95,9 @@ Copy the complete block below into PowerShell 7. It downloads the tagged ZIP fro
 }
 ```
 
-The output shows `Selected release: v1.6.2` and the extracted **Source folder** containing `Install-Skill.mjs`. The ZIP has a top-level folder named `audit-openspec-drift-1.6.2`; this is why the source folder is one level below the extraction destination. Step 3 calculates the same path independently, so it also works in a new terminal.
+The output shows `Selected release: v1.7.0` and the extracted **Source folder** containing `Install-Skill.mjs`. The ZIP has a top-level folder named `audit-openspec-drift-1.7.0`; this is why the source folder is one level below the extraction destination. Step 3 calculates the same path independently, so it also works in a new terminal.
 
-If browser downloads are easier or required by company policy, download the [v1.6.2 ZIP](https://github.com/aviejobueno/audit-openspec-drift/archive/refs/tags/v1.6.2.zip), extract it outside the application, and open the extracted folder containing `Install-Skill.mjs`. Copy that folder's absolute path into `$Source` in step 3. Use the exact tagged download rather than the Code menu's ZIP of `main`, whose content can change.
+If browser downloads are easier or required by company policy, download the [v1.7.0 ZIP](https://github.com/aviejobueno/audit-openspec-drift/archive/refs/tags/v1.7.0.zip) after publication, extract it outside the application, and open the extracted folder containing `Install-Skill.mjs`. Copy that folder's absolute path into `$Source` in step 3. Use the exact tagged download rather than the Code menu's ZIP of `main`, whose content can change.
 
 Advanced users may use a clean Git checkout of the exact tag instead. Set `$Source` in step 3 to its root. For a Git checkout, the installer also verifies HEAD, the release tag and the managed-file status. Keep its `.git` data intact. If verification fails, the installer reports the failing command and Git's diagnostic before copying any files; use the supported tagged ZIP route if checkout verification is unavailable in your environment.
 
@@ -118,7 +118,7 @@ Open PowerShell 7 in the application root containing `openspec/specs/`. The bloc
 | `$Source` | Extracted release folder containing `Install-Skill.mjs`; the default matches step 2. |
 | `$Apply` | `$false` previews; `$true` installs. |
 
-The installer manages 19 core files and one prompt. Claude also receives a small command launcher. Save any local customizations before replacing managed files. Other application files and existing audit runs are preserved.
+The installer manages 20 core files and one prompt. Claude also receives a small command launcher. Save any local customizations before replacing managed files. Other application files and existing audit runs are preserved.
 
 ### 3.2 Preview, then apply
 
@@ -128,7 +128,7 @@ Copy the whole block, from `& {` to its closing `}`. Keep `$Apply = $false` firs
 & {
     $ErrorActionPreference = 'Stop'
     $Project = (Get-Location).Path
-    $Release = 'v1.6.2'
+    $Release = 'v1.7.0'
     $Agent = 'copilot'
     $Language = 'es-ES'
     $Source = Join-Path ([System.IO.Path]::GetTempPath()) ("audit-openspec-drift-$Release-zip/audit-openspec-drift-" + $Release.Substring(1))
@@ -162,7 +162,7 @@ Copy the whole block, from `& {` to its closing `}`. Keep `$Apply = $false` firs
 }
 ```
 
-Expect `Preview ...` without destination writes in preview mode. After applying, expect `Installed ...`, `audit-openspec-drift v1.6.2` and the selected output language. Resolve any error before auditing. Review and commit installation changes using your team's normal process before establishing the clean audit baseline.
+Expect `Preview ...` without destination writes in preview mode. After applying, expect `Installed ...`, `audit-openspec-drift v1.7.0` and the selected output language. Resolve any error before auditing. Review and commit installation changes using your team's normal process before establishing the clean audit baseline.
 
 **Updating an existing Codex installation:** with `--update`, the installer moves the old `.agents/skills/audit-openspec-drift/` folder to `.agents/audit-openspec-drift/` and preserves custom files inside it. This keeps the core outside Codex's discovered skills. A preview reports the move without performing it. If both folders already exist, installation stops for review instead of merging or deleting either copy. Commit the move with the rest of the update.
 
@@ -177,8 +177,8 @@ Each plan freezes its language and catalogue. Changing the installation setting 
 On macOS or Linux, enter the extracted release folder, replace the application path, agent and language, and preview first:
 
 ```sh
-node Install-Skill.mjs --project "/absolute/path/to/project" --release v1.6.2 --agent codex --language es-ES --update --dry-run
-node Install-Skill.mjs --project "/absolute/path/to/project" --release v1.6.2 --agent codex --language es-ES --update
+node Install-Skill.mjs --project "/absolute/path/to/project" --release v1.7.0 --agent codex --language es-ES --update --dry-run
+node Install-Skill.mjs --project "/absolute/path/to/project" --release v1.7.0 --agent codex --language es-ES --update
 ```
 
 Run the second command after reviewing the preview. PowerShell 7 can also run the same blocks on all three systems. The optional Copilot-only `Install-Skill.ps1` wrapper requires `-ProjectPath`, `-Release` and `-Language`; `-Update` replaces managed files and `-WhatIf` previews through the same Node installer.
@@ -630,7 +630,7 @@ Use this as the overview for a Product review. Read it in this order:
 4. **Priorities.** The summary shows action counts and up to five priority actions. Follow their batch links for detail and use `remediation.md` for the complete action list.
 5. **Scope and issues, then final review.** Read inventory warnings and limitations even when no drift is confirmed. Once the final batch is saved, the summary also includes the final review text and a link to its report.
 
-The status table in the summary counts **scenarios**, not every requirement and manual entry. Use the separate totals and `coverage.md` when checking the whole review. A statement that there are no automatic inventory warnings means exactly that; it does not prove that the reviewer found every possible omission.
+The status table in the summary counts **scenarios**, not every requirement and manual entry. Use the separate totals and `coverage.md` when checking the whole review. The scenario-to-test signal is an initial title search: a match needs assertion review, while no match calls for a manual search for differently named tests. Neither result proves coverage or a product defect.
 
 ### 9.3. Use `coverage.md` to see what happened to each obligation
 
@@ -646,7 +646,10 @@ This is the traceability table. Find the capability or behavior you care about a
 | `Status` | The review conclusion, or `Pending` before a result is saved. |
 | `Implementation` | Referenced code locations. `None cited` is not proof that no implementation exists. |
 | `Check` | Referenced test or assertion locations. A location alone does not establish that it ran. |
+| `Test signal` | A possible test-title match, no apparent title link, or an incomplete search for scenarios written with Given/When/Then steps. |
 | `Batch` | Link to the saved batch report; an unsaved batch is shown by its ID. |
+
+The test signal is a search aid. A title match does not prove that the test checks the required behavior, and no title match does not prove that no test exists. Reviewers should check for differently named tests and inspect the assertion. If no suitable test exists, record insufficient evidence; do not report confirmed drift from this signal alone.
 
 Interpret the conclusions as follows:
 
@@ -764,7 +767,7 @@ Release history, upgrade notes and obsolete-version reasons are maintained in [R
 
 ## Repository files
 
-The repository contains the release documents, installation tools, skill and maintenance tests. The installer copies 19 core files plus the prompt; Claude receives a command wrapper too.
+The repository contains the release documents, installation tools, skill and maintenance tests. The installer copies 20 core files plus the prompt; Claude receives a command wrapper too.
 
 | Path | Purpose |
 | --- | --- |
@@ -783,7 +786,7 @@ The repository contains the release documents, installation tools, skill and mai
 | `tests/compatibility.test.mjs` | Minimum OpenSpec version, incompatible CLI responses, recorded version and safe continuation checks. |
 | `tests/language.test.mjs`, `tests/prompt.test.mjs`, `tests/scoped.test.mjs` | Language persistence, prompt installation/migration and scoped report generation checks. |
 | `references/historical.md`, `references/multitenant.md` | Batch/recovery protocol and multitenancy review guidance within the skill. |
-| `scripts/audit.mjs`, `scripts/baseline.mjs`, `scripts/plan.mjs` | Audit controller, tracked-file protection and inventory planning within the skill. |
+| `scripts/audit.mjs`, `scripts/baseline.mjs`, `scripts/plan.mjs`, `scripts/test-traceability.mjs` | Audit controller, tracked-file protection, inventory planning and scenario-to-test title signals within the skill. |
 | `scripts/behavior.mjs`, `scripts/read_trx.py`, `scripts/reports.mjs` | Test observations, TRX parsing and reports within the skill. |
 | `scripts/read-trx.ps1` | Legacy script in the skill source; it is not installed for current TRX reading. |
 | `.github/workflows/publish-version.yml` | Pull request checks on three operating systems with OpenSpec 2.3.0 and 2.5.0, release preparation and tag creation after merge. |
