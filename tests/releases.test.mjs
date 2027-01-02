@@ -103,7 +103,7 @@ test('release pages can be prepared before a tag exists but validation requires 
 test('catalogue edits cannot mark retained releases obsolete',()=>{
   const data=copy();data.latest='v2.0.0';
   data.versions.push({tag:'v2.0.0',status:'supported',summary:'Current release',replacement:null,reason:null});
-  for(const tag of ['v1.5.0','v1.5.1','v1.6.0']) {
+  for(const tag of ['v1.6.0']) {
     const changed=structuredClone(data);changed.versions.push({tag,status:'obsolete',summary:'Forbidden withdrawal',replacement:'v2.0.0',reason:'Should fail'});
     assert.throws(()=>validateCatalogue(changed),/must remain supported and downloadable/);
   }

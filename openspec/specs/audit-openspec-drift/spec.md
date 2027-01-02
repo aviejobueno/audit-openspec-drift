@@ -142,6 +142,30 @@ The skill SHALL compare the initial state, action and observable effects of ever
 - **THEN** the reviewer checks the expectation and attributes the failure to the product before confirming drift
 - **AND** the report links both executions and groups the same failing assertions for a scenario and its parent into one proposed action
 
+### Requirement: Scenario-to-test signal
+For scenarios with recognizable Given, When and Then steps, the controller SHALL compare scenario title words with test declarations in tracked supported test source files and show possible links or missing links in the task and reports. The signal SHALL remain a search aid: a title match SHALL NOT count as test evidence, and no title match SHALL NOT establish confirmed drift. Reviewers SHALL be able to resolve a missing title link by identifying and checking a differently named test.
+
+#### Scenario: An executable-looking scenario has no title match
+- **WHEN** a tracked scenario has recognizable Given, When and Then steps and the complete supported test-source index finds no matching test title
+- **THEN** the task and coverage report show a possible test coverage gap
+- **AND** the review remains insufficient evidence unless an appropriate test is identified and checked
+- **AND** the controller does not label the behavior as confirmed drift
+
+#### Scenario: A test title may match a scenario
+- **WHEN** one or more test declarations contain the scenario's title words
+- **THEN** the controller shows their tracked source locations as possible leads
+- **AND** the reviewer inspects the test and assertion before using it as evidence
+
+#### Scenario: A scenario is not in recognizable executable form
+- **WHEN** a scenario does not contain recognizable Given, When and Then steps
+- **THEN** the controller does not report a missing-test signal for that scenario
+- **AND** the reviewer may still assess its test coverage manually
+
+#### Scenario: Test-source indexing is incomplete
+- **WHEN** a tracked test source file cannot be safely indexed or a scan limit is reached
+- **THEN** the report labels unmatched scenarios as an incomplete search
+- **AND** the reviewer does not infer that no test exists
+
 ### Requirement: Demonstrated test sensitivity
 New v1.6.2 audits SHALL require controller-captured mutation evidence for every verified business obligation. The controller SHALL negate a reviewer-selected production Boolean expression only in independent temporary copies of the recorded baseline and approved existing support assets. The original checkout, test assertions and expectations SHALL remain unchanged.
 
@@ -262,21 +286,21 @@ The skill SHALL write clear, concise and coherent reports in the recorded output
 - **AND** source text remains escaped so paragraph formatting does not introduce executable markup or unintended links
 
 ### Requirement: Skill release identity
-The skill SHALL identify its current release as v1.6.2 using metadata.version in SKILL.md. The installer, controller, audit plan and reports SHALL expose that release independently of the OpenSpec CLI version and audit run ID.
+The skill SHALL identify its current release as v1.7.0 using metadata.version in SKILL.md. The installer, controller, audit plan and reports SHALL expose that release independently of the OpenSpec CLI version and audit run ID.
 
 #### Scenario: Identify the installed release
 - **WHEN** a developer runs the controller with --version
-- **THEN** it prints audit-openspec-drift v1.6.2 without creating audit files
+- **THEN** it prints audit-openspec-drift v1.7.0 without creating audit files
 
 #### Scenario: Record the first audit
 - **WHEN** the developer starts the first historical audit with baseline-01
-- **THEN** the plan and reports record skillVersion as 1.6.2
+- **THEN** the plan and reports record skillVersion as 1.7.0
 - **AND** the plan schema starts at format 1
 
 #### Scenario: Install a selected release
-- **WHEN** a developer requests installation with -Release v1.6.2
-- **THEN** the installer verifies that the source metadata identifies version 1.6.2 before writing files
-- **AND** a Git source checkout must match the v1.6.2 tag with unchanged managed source files
+- **WHEN** a developer requests installation with -Release v1.7.0
+- **THEN** the installer verifies that the source metadata identifies version 1.7.0 before writing files
+- **AND** a Git source checkout must match the v1.7.0 tag with unchanged managed source files
 - **AND** a mismatch stops installation
 
 ### Requirement: OpenSpec minimum version and runtime compatibility

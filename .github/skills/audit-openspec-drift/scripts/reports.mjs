@@ -149,6 +149,19 @@ function measuredEffects(entry, result) {
   return {required, missing:required.filter(line => !checked.has(line))};
 }
 
+function testSignal(entry,t) {
+  const linkage=entry.testLinkage;
+  if(entry.type!=='scenario')return t('Not applicable');
+  if(!linkage)return t('Signal unavailable in this run');
+  if(!linkage.executable)return t('Not classified as executable');
+  if(linkage.state==='no_candidate')return t('No apparent test link found');
+  if(linkage.state==='incomplete')return t('Test source search incomplete');
+  const label=linkage.state==='ambiguous'?t('Multiple possible test-title matches'):t('Possible test-title match');
+  const candidates=(linkage.candidates||[]).map(item=>item.path+':'+item.line+' ('+item.name+')');
+  return label+(candidates.length?' · '+candidates.join('; '):'')+
+    (linkage.totalCandidates>candidates.length?' · +'+(linkage.totalCandidates-candidates.length)+' '+t('more candidates'):'');
+}
+
 export function renderBatch(plan, batch, doc, receipts = new Map()) {
   const t=translator(plan);
   const lines = ['# ' + batch.id + ' · ' + md(batch.capability), '', ...context(plan), '',
@@ -162,7 +175,8 @@ export function renderBatch(plan, batch, doc, receipts = new Map()) {
       ...[
         t('- Spec · ') + sourceLocation(batch, entry) + (entry.manual ? t(' · Check applicability manually') : ''),
         t('- Implementation · ') + references(result.codeRefs,t),
-        t('- Check locations · ') + references(result.checkRefs,t)
+        t('- Check locations · ') + references(result.checkRefs,t),
+        ...(plan.testTraceability&&entry.type==='scenario'?[t('Test-title signal · ') + md(testSignal(entry,t))]:[])
       ],
       t('- Expected · ') + md(result.expected), t('- Observed · ') + md(result.observed),
       t('- Evidence · ') + md(result.evidence),
@@ -205,9 +219,20 @@ export function consolidate(plan, saved, receipts = new Map(), mappings=[]) {
   const coverage = [t('# Coverage'), '', metadata(plan), '',
     t('Each requirement and scenario has a separate row. Manual entries identify gaps in the source inventory.'), '',
     t('Reviewed means a conclusion was recorded; verified means the required effects have direct passing evidence. Use the batch report to understand each conclusion.'), '',
-    t('| ID | Spec | Requirement | Scenario or issue | Type | Status | Implementation | Check | Batch |'),
-    '|---|---|---|---|---|---|---|---|---|'];
+    ...(plan.testTraceability?[
+      t('A possible test-title match is only a lead. No match does not prove that no test exists.'), '',
+      t('| ID | Spec | Requirement | Scenario or issue | Type | Status | Implementation | Check | Test signal | Batch |'),
+      '|---|---|---|---|---|---|---|---|---|---|'
+    ]:[t('| ID | Spec | Requirement | Scenario or issue | Type | Status | Implementation | Check | Batch |'),'|---|---|---|---|---|---|---|---|---|'])];
   const actions = [], failures = new Map();
+  const testSignals=plan.batches.flatMap(batch=>batch.entries).filter(entry=>entry.type==='scenario'&&entry.testLinkage?.executable);
+  const noTestTitleMatch=testSignals.filter(entry=>entry.testLinkage.state==='no_candidate').length;
+  const ambiguousTestTitleMatch=testSignals.filter(entry=>entry.testLinkage.state==='ambiguous').length;
+  const incompleteTestSearch=testSignals.filter(entry=>entry.testLinkage.state==='incomplete').length;
+  const possibleTestTitleMatches=testSignals.filter(entry=>entry.testLinkage.state==='candidate').length;
+  const savedResults=new Map([...saved.values()].flatMap(doc=>(doc.results||[]).map(result=>[result.id,result])));
+  const unresolvedTestTitleLinks=testSignals.filter(entry=>['no_candidate','ambiguous','incomplete'].includes(entry.testLinkage.state)&&
+    !savedResults.get(entry.id)?.proofs?.length).length;
   let reviewedScenarios = 0, reviewedRequirements = 0, manualEntries = 0, reviewedManual = 0;
   let totalEffectLines = 0, checkedEffectLines = 0;
   let behaviorCheckedEntries = 0, tracedEntries = 0, confirmedDriftEntries = 0, unresolvedEntries = 0, totalEntries = 0;
@@ -229,7 +254,8 @@ export function consolidate(plan, saved, receipts = new Map(), mappings=[]) {
       checkedEffectLines += required.length - missing.length;
       coverage.push(row(entry.id, sourceLocation(batch, entry), md(entry.requirement), md(entry.scenario),
         t(entry.type) + (entry.manual ? t(' (manual)') : ''), result ? t(labels[result.status]) : t('Pending'),
-        references(result?.codeRefs,t), references(result?.checkRefs,t), ref));
+        references(result?.codeRefs,t), references(result?.checkRefs,t),
+        ...(plan.testTraceability?[md(testSignal(entry,t))]:[]),ref));
       if (entry.type === 'document') manualEntries++;
       if (!result) continue;
       if (entry.type === 'scenario') {
@@ -283,11 +309,12 @@ export function consolidate(plan, saved, receipts = new Map(), mappings=[]) {
   const insights=plan.featureSchema?insightStats(plan,saved,mappings):{};
   const status = {
     ...insights,executionMode:plan.executionMode||'observed',
+    executableLookingScenarios:testSignals.length,possibleTestTitleMatches,noTestTitleMatch,ambiguousTestTitleMatch,incompleteTestSearch,
     skillVersion:plan.skillVersion, scope:plan.scope || {type:'historical'}, outputLanguage:plan.outputLanguage || 'en',
     totalDocuments: documents.size, reviewedDocuments: documents.size - pendingDocuments.size,
     totalRequirements: plan.requirements, reviewedRequirements, manualEntries, reviewedManual,
     totalEntries, tracedEntries, totalEffectLines, checkedEffectLines, behaviorCheckedEntries, testExecutions:receipts.size, confirmedDriftEntries, unresolvedEntries,
-    partialCoverage: Boolean((plan.featureSchema&&(insights.unmappedEntries||insights.declaredObligations>insights.evidencedObligations||insights.unreviewedSurfaces||insights.unspecifiedSurfaces||insights.uncertainSurfaces||plan.surfaceInventory?.limitations.length))||nextBatch || warnings.length || unresolvedEntries || tracedEntries < totalEntries || checkedEffectLines < totalEffectLines),
+    partialCoverage: Boolean((plan.featureSchema&&(insights.unmappedEntries||insights.declaredObligations>insights.evidencedObligations||insights.unreviewedSurfaces||insights.unspecifiedSurfaces||insights.uncertainSurfaces||plan.surfaceInventory?.limitations.length))||unresolvedTestTitleLinks||nextBatch || warnings.length || unresolvedEntries || tracedEntries < totalEntries || checkedEffectLines < totalEffectLines),
     id: plan.id, runToken: plan.runToken, branch:plan.gitProtection?.branch || null, commit:plan.gitProtection?.head || null,
     nextBatch, savedBatches: saved.size, totalBatches: plan.batches.length,
     totalScenarios: plan.scenarios, reviewedScenarios, counts, warningCount: warnings.length,
@@ -308,6 +335,15 @@ export function consolidate(plan, saved, receipts = new Map(), mappings=[]) {
     t(' | Confirmed drift entries · ') + confirmedDriftEntries + t(' | Unresolved entries · ') + unresolvedEntries, '',
     t('Entries backed by direct test results · ') + behaviorCheckedEntries + t(' of ') + totalEntries +
     t(' | Test runs captured · ') + receipts.size, '',
+    ...(plan.testTraceability?[
+      t('## Scenario-to-test signal'), '',
+      t('Executable-looking scenarios · ') + testSignals.length + t(' | Possible test-title matches · ') + possibleTestTitleMatches +
+      t(' | No apparent test link · ') + noTestTitleMatch + t(' | Ambiguous matches · ') + ambiguousTestTitleMatch +
+      t(' | Search incomplete · ') + incompleteTestSearch, '',
+      t('A possible match is a lead, not proof that the test checks the required behavior. No match is a coverage question, not confirmed drift.'),
+      t('The reviewer may resolve a missing title link by identifying and checking a differently named test.'),
+      ...(plan.testTraceability.limitations?.length?['',t('Test source search limitations · ')+plan.testTraceability.limitations.map(md).join(', ')]:[]), ''
+    ]:[]),
     ...[t('Spec effect lines with direct evidence · ') + checkedEffectLines + t(' of ') + totalEffectLines,
       t('One line may contain several obligations. Check the batch report for untested effects.'), ''],
     t('A single defect can affect a requirement and multiple scenarios. Counts below cover scenarios only.'), '',

@@ -4,6 +4,7 @@ import { spawnSync } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import { existsSync, lstatSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
+import { discoverTestDeclarations, mapScenarioTestTitles } from './test-traceability.mjs';
 
 // The installed skill entry point is the source of the release version.
 export const skillVersion = readFileSync(new URL('../SKILL.md', import.meta.url), 'utf8')
@@ -362,7 +363,11 @@ export function createPlan(id, batchSize, store, localization = configuredLocali
     warn(t('Check the CLI spec inventory against files on disk.'));
   const allListed = new Map((inventory?.specs || []).map(s => [s.id, s.requirementCount]));
   if (allListed.size !== (inventory?.specs?.length || 0)) warn(t('The inventory contains duplicate capabilities.'));
-  const trackedSpecs=new Set((git(project,'ls-files','-z','--','openspec/specs') || '').split('\0').filter(Boolean));
+  const trackedOutput=git(project,'ls-files','-z');
+  const trackedPaths=(trackedOutput || '').split('\0').filter(Boolean);
+  const trackedSpecs=new Set(trackedPaths.filter(path=>path.startsWith('openspec/specs/')));
+  const testInventory=discoverTestDeclarations(project,trackedPaths);
+  if(trackedOutput===null){testInventory.complete=false;testInventory.limitations.push('tracked_file_list_unavailable');}
   const listed=new Map([...allListed].filter(([id]) => trackedSpecs.has('openspec/specs/' + id + '/spec.md')));
   const docs = scope?.type==='change'?collectChangeDocuments(project,scope,warn,t):collectDocuments(specRoot, listed, warn, trackedSpecs, t, scope);
   function changes(archived) {
@@ -428,7 +433,8 @@ export function createPlan(id, batchSize, store, localization = configuredLocali
           seen.add(scenario.name);
           add({...common, type:'scenario', scenario:scenario.name, line:scenario.line,
             end:scenario.end, manual:scenario.manual || !canonical, empty:scenario.empty,
-            effectLines:effectLines(lines, scenario, true)});
+            effectLines:effectLines(lines, scenario, true),
+            testLinkage:mapScenarioTestTitles(scenario,lines,testInventory)});
           scenarioIds.push(entries.at(-1).id);
         }
         // Children must be reviewed first even if a requirement spans batches.
@@ -446,6 +452,8 @@ export function createPlan(id, batchSize, store, localization = configuredLocali
   const plan = {
     format:1, skillVersion, scope:scope || {type:'historical'}, outputLanguage:localization.language, localization, id, runToken:randomUUID(), createdAt:new Date().toISOString(), version, cliContract:1, project, specRoot,
     store, batchSize, baseline:initial, activeChanges, archivedChanges, warnings:[...warnings],
+    testTraceability:{format:1,method:'executable_given_when_then_and_test_title_tokens',scannedFiles:testInventory.scannedFiles,
+      indexedCases:testInventory.cases.length,complete:testInventory.complete,limitations:testInventory.limitations},
     capabilities:docs.filter(doc => doc.canonical).length, documents:docs.length, requirements, scenarios, batches
   };
   checkBaseline(plan);
