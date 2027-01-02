@@ -2,12 +2,12 @@
 
 [Español](audit-openspec-drift-guide-es.md) · [Project overview](README.md#english) · [Version catalogue](VERSIONS.md)
 
-This guide explains how to prepare, run and understand a historical audit of an OpenSpec project. It is for product, engineering and quality teams. The installation examples use PowerShell 7 on Windows; a cross-platform alternative is included. This guide describes skill **v1.6.1** with stable OpenSpec **2.3.0 or later**, subject to the compatibility checks explained below.
+This guide explains how to prepare, run and understand a historical audit of an OpenSpec project. It is for product, engineering and quality teams. The installation examples use PowerShell 7 on Windows; a cross-platform alternative is included. This guide describes skill **v1.6.2** with stable OpenSpec **2.3.0 or later**, subject to the compatibility checks explained below.
 
 [Prepare the project](#1-prepare-the-project-and-tools) · [Prompt arguments](#5-start-the-agent-and-request-the-audit) · [Audit workflow](#how-a-complete-audit-runs) · [Check completion](#8-confirm-completion-and-read-the-reports) · [Read the output](#9-read-and-interpret-the-audit-output)
 
 <!-- obsolete-notices:start -->
-Currently supported releases: **v1.5.0**, **v1.5.1**, **v1.6.0**, **v1.6.1**.
+Currently supported releases: **v1.5.0**, **v1.5.1**, **v1.6.0**, **v1.6.1**, **v1.6.2**.
 
 Historical reasons and replacements for obsolete versions are in [RELEASE_NOTES.md](RELEASE_NOTES.md).
 <!-- obsolete-notices:end -->
@@ -64,7 +64,7 @@ For Product, this means: **the audit stops when its tools cannot provide reliabl
 
 ## 2. Download the chosen release
 
-A release tag fixes the skill version and its documentation. Check the [live catalogue](https://github.com/aviejobueno/audit-openspec-drift/blob/main/VERSIONS.md) before choosing a supported release; obsolete releases are retained for historical reference. This walkthrough uses **v1.6.1**.
+A release tag fixes the skill version and its documentation. Check the [live catalogue](https://github.com/aviejobueno/audit-openspec-drift/blob/main/VERSIONS.md) before choosing a supported release; obsolete releases are retained for historical reference. This walkthrough uses **v1.6.2**.
 
 Use the **ZIP for the exact release tag** as the normal installation source. It contains the versioned files without Git's internal checkout data. The installer checks the requested version against the skill metadata and checks the managed source files before copying them. It does not need to launch Git to verify a downloaded ZIP. This avoids checkout-verification problems during installation; the audit itself still requires Git to protect its baseline.
 
@@ -75,7 +75,7 @@ Copy the complete block below into PowerShell 7. It downloads the tagged ZIP fro
 ```powershell
 & {
     $ErrorActionPreference = 'Stop'
-    $Release = 'v1.6.1'
+    $Release = 'v1.6.2'
     $DownloadRoot = Join-Path ([System.IO.Path]::GetTempPath()) "audit-openspec-drift-$Release-zip"
     $Source = Join-Path $DownloadRoot ("audit-openspec-drift-" + $Release.Substring(1))
     $Archive = "$DownloadRoot.zip"
@@ -95,9 +95,9 @@ Copy the complete block below into PowerShell 7. It downloads the tagged ZIP fro
 }
 ```
 
-The output shows `Selected release: v1.6.1` and the extracted **Source folder** containing `Install-Skill.mjs`. The ZIP has a top-level folder named `audit-openspec-drift-1.6.1`; this is why the source folder is one level below the extraction destination. Step 3 calculates the same path independently, so it also works in a new terminal.
+The output shows `Selected release: v1.6.2` and the extracted **Source folder** containing `Install-Skill.mjs`. The ZIP has a top-level folder named `audit-openspec-drift-1.6.2`; this is why the source folder is one level below the extraction destination. Step 3 calculates the same path independently, so it also works in a new terminal.
 
-If browser downloads are easier or required by company policy, download the [v1.6.1 ZIP](https://github.com/aviejobueno/audit-openspec-drift/archive/refs/tags/v1.6.1.zip), extract it outside the application, and open the extracted folder containing `Install-Skill.mjs`. Copy that folder's absolute path into `$Source` in step 3. Use the exact tagged download rather than the Code menu's ZIP of `main`, whose content can change.
+If browser downloads are easier or required by company policy, download the [v1.6.2 ZIP](https://github.com/aviejobueno/audit-openspec-drift/archive/refs/tags/v1.6.2.zip), extract it outside the application, and open the extracted folder containing `Install-Skill.mjs`. Copy that folder's absolute path into `$Source` in step 3. Use the exact tagged download rather than the Code menu's ZIP of `main`, whose content can change.
 
 Advanced users may use a clean Git checkout of the exact tag instead. Set `$Source` in step 3 to its root. For a Git checkout, the installer also verifies HEAD, the release tag and the managed-file status. Keep its `.git` data intact. If verification fails, the installer reports the failing command and Git's diagnostic before copying any files; use the supported tagged ZIP route if checkout verification is unavailable in your environment.
 
@@ -128,7 +128,7 @@ Copy the whole block, from `& {` to its closing `}`. Keep `$Apply = $false` firs
 & {
     $ErrorActionPreference = 'Stop'
     $Project = (Get-Location).Path
-    $Release = 'v1.6.1'
+    $Release = 'v1.6.2'
     $Agent = 'copilot'
     $Language = 'es-ES'
     $Source = Join-Path ([System.IO.Path]::GetTempPath()) ("audit-openspec-drift-$Release-zip/audit-openspec-drift-" + $Release.Substring(1))
@@ -162,7 +162,7 @@ Copy the whole block, from `& {` to its closing `}`. Keep `$Apply = $false` firs
 }
 ```
 
-Expect `Preview ...` without destination writes in preview mode. After applying, expect `Installed ...`, `audit-openspec-drift v1.6.1` and the selected output language. Resolve any error before auditing. Review and commit installation changes using your team's normal process before establishing the clean audit baseline.
+Expect `Preview ...` without destination writes in preview mode. After applying, expect `Installed ...`, `audit-openspec-drift v1.6.2` and the selected output language. Resolve any error before auditing. Review and commit installation changes using your team's normal process before establishing the clean audit baseline.
 
 **Updating an existing Codex installation:** with `--update`, the installer moves the old `.agents/skills/audit-openspec-drift/` folder to `.agents/audit-openspec-drift/` and preserves custom files inside it. This keeps the core outside Codex's discovered skills. A preview reports the move without performing it. If both folders already exist, installation stops for review instead of merging or deleting either copy. Commit the move with the rest of the update.
 
@@ -177,8 +177,8 @@ Each plan freezes its language and catalogue. Changing the installation setting 
 On macOS or Linux, enter the extracted release folder, replace the application path, agent and language, and preview first:
 
 ```sh
-node Install-Skill.mjs --project "/absolute/path/to/project" --release v1.6.1 --agent codex --language es-ES --update --dry-run
-node Install-Skill.mjs --project "/absolute/path/to/project" --release v1.6.1 --agent codex --language es-ES --update
+node Install-Skill.mjs --project "/absolute/path/to/project" --release v1.6.2 --agent codex --language es-ES --update --dry-run
+node Install-Skill.mjs --project "/absolute/path/to/project" --release v1.6.2 --agent codex --language es-ES --update
 ```
 
 Run the second command after reviewing the preview. PowerShell 7 can also run the same blocks on all three systems. The optional Copilot-only `Install-Skill.ps1` wrapper requires `-ProjectPath`, `-Release` and `-Language`; `-Update` replaces managed files and `-WhatIf` previews through the same Node installer.
@@ -208,7 +208,7 @@ Investigate missing documents and validation warnings. Structural validation alo
 
 `baseline-01` is an example run ID. For a new audit the last command must return `False`. If it returns `True`, choose another unused ID and replace it consistently in the prompt, commands and paths. Do not have multiple agents work concurrently on the same run. Use separate IDs for independent audits; a stopped run can be resumed from its saved state on the same baseline.
 
-### What happens to tracked files in v1.6.1
+### What happens to tracked files in v1.6.2
 
 The reference is the local branch and commit, not the latest remote commit. Another developer updating `origin/main` does not interrupt this audit while your local branch and commit stay unchanged.
 
@@ -517,7 +517,7 @@ They establish that cited source locations exist, a receipt belongs to this run,
 
 Similarly, effect-line detection is a minimum checklist, not a complete understanding of natural-language requirements. Several obligations on one line still need separate reasoning. If later executions contradict earlier ones, the controller withdraws affected conclusive verdicts in the current reports; inspect the conflict and investigate in a new run. File checksums detect damaged or changed saved records; they do not make a writable run folder tamper-proof.
 
-### Mutation verification in v1.6.1
+### Mutation verification in v1.6.2
 
 Before accepting an obligation as verified, the agent must demonstrate that its test detects a deliberate violation. After a passing observation, `mutate` negates a production Boolean expression in four independent temporary copies: original pass, two mutant failures at the exact cited assertion, and original pass again. Original checkout files and test expectations remain unchanged. A surviving mutation leaves the obligation unresolved; compilation/setup failures are inconclusive and never establish product drift.
 
@@ -525,7 +525,7 @@ The [installed protocol](.github/skills/audit-openspec-drift/references/historic
 
 The initial operator supports single-line JavaScript/TypeScript and C# Boolean expressions. Existing support assets needed by the copies are explicitly selected with `supportPaths`, without shared links or package installation. Internal dependency links are rebound inside the copy; links outside the selected assets and absolute checkout paths can leave obligations unresolved. Budget space for four copies and four executions; each execution retains its five-minute limit. These copies isolate files, not processes or external services. Use only approved local tests and synthetic data. Static audits and read-only reviews never execute mutations. Detecting a mutation demonstrates detection of that particular defect, not all possible defects.
 
-Finish older audits with their recorded release and start a new ID after updating. Existing verdicts retain their original evidence rules and are not retroactively called mutation-verified. See the [v1.6.1 notes](RELEASE_NOTES.md) for fixes and upgrade details; tagging still uses the existing publication workflow.
+Finish older audits with their recorded release and start a new ID after updating. Existing verdicts retain their original evidence rules and are not retroactively called mutation-verified. See the [v1.6.2 notes](RELEASE_NOTES.md) for fixes and upgrade details; tagging still uses the existing publication workflow.
 
 ## 6. Monitor progress
 
