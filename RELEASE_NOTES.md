@@ -148,6 +148,10 @@ Cambios - Corregida una carencia de verificación: un test aprobado y una explic
 
 [Exact source](https://github.com/aviejobueno/audit-openspec-drift/tree/v1.5.1) · [Download ZIP](https://github.com/aviejobueno/audit-openspec-drift/archive/refs/tags/v1.5.1.zip) · [Retained v1.5.0 guide](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.5.0/audit-openspec-drift-guide-en.md).
 
+**Obsolescence reason:** Superseded by v1.6.2, which adds readiness diagnostics, structured obligation evidence, static audits, audit comparisons, public-behavior review and Product follow-up tools.
+
+Recommended replacement: **v1.6.2**.
+
 ## Español
 
 [Guía en español](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.5.1/audit-openspec-drift-guide-es.md)
@@ -165,6 +169,10 @@ Cambios - Corregida una carencia de verificación: un test aprobado y una explic
 
 [Código exacto](https://github.com/aviejobueno/audit-openspec-drift/tree/v1.5.1) · [Descargar ZIP](https://github.com/aviejobueno/audit-openspec-drift/archive/refs/tags/v1.5.1.zip) · [Guía conservada de v1.5.0](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.5.0/audit-openspec-drift-guide-es.md).
 
+**Motivo de obsolescencia:** Sustituida por v1.6.2, que incorpora diagnósticos de preparación, evidencia estructurada de obligaciones, auditorías estáticas, comparaciones, revisión del comportamiento público y herramientas de seguimiento para Producto.
+
+Reemplazo recomendado: **v1.6.2**.
+
 # v1.5.0 — Accept stable OpenSpec versions from 2.3.0 with runtime CLI compatibility checks and actual version tracking.
 
 ## English
@@ -175,6 +183,10 @@ This release established support for stable OpenSpec 2.3.0 or later, subject to 
 
 [Exact source](https://github.com/aviejobueno/audit-openspec-drift/tree/v1.5.0) · [Download ZIP](https://github.com/aviejobueno/audit-openspec-drift/archive/refs/tags/v1.5.0.zip) · [Version-specific guide](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.5.0/audit-openspec-drift-guide-en.md).
 
+**Obsolescence reason:** Superseded by v1.6.2, which adds readiness diagnostics, structured obligation evidence, static audits, audit comparisons, public-behavior review and Product follow-up tools.
+
+Recommended replacement: **v1.6.2**.
+
 ## Español
 
 [Guía en español](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.5.0/audit-openspec-drift-guide-es.md)
@@ -183,19 +195,23 @@ Esta versión estableció la compatibilidad con OpenSpec estable 2.3.0 o posteri
 
 [Código exacto](https://github.com/aviejobueno/audit-openspec-drift/tree/v1.5.0) · [Descargar ZIP](https://github.com/aviejobueno/audit-openspec-drift/archive/refs/tags/v1.5.0.zip) · [Guía de esta versión](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.5.0/audit-openspec-drift-guide-es.md).
 
+**Motivo de obsolescencia:** Sustituida por v1.6.2, que incorpora diagnósticos de preparación, evidencia estructurada de obligaciones, auditorías estáticas, comparaciones, revisión del comportamiento público y herramientas de seguimiento para Producto.
+
+Reemplazo recomendado: **v1.6.2**.
+
 # v1.4.0 — Obsolete / Obsoleta
 
 ## English
 
 **Obsolescence reason:** Superseded by v1.5.0, which supports compatible stable OpenSpec versions from 2.3.0 onward and stops with clear CLI incompatibility errors.
 
-Recommended replacement: **v1.5.0**. [Retained documentation](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.4.0/README.md).
+Recommended replacement: **v1.6.2**. [Retained documentation](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.4.0/README.md).
 
 ## Español
 
 **Motivo de obsolescencia:** Sustituida por v1.5.0, compatible con versiones estables de OpenSpec desde 2.3.0 y con errores claros de incompatibilidad.
 
-Reemplazo recomendado: **v1.5.0**. [Documentación conservada](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.4.0/README.md).
+Reemplazo recomendado: **v1.6.2**. [Documentación conservada](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.4.0/README.md).
 
 # v1.3.2 — Obsolete / Obsoleta
 
@@ -203,13 +219,13 @@ Reemplazo recomendado: **v1.5.0**. [Documentación conservada](https://github.co
 
 **Obsolescence reason:** Superseded by v1.4.0 with installed prompt entry points, explicit output-language selection and saved bounded Spec/change audits.
 
-Recommended replacement: **v1.5.0**. [Retained documentation](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.3.2/README.md).
+Recommended replacement: **v1.6.2**. [Retained documentation](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.3.2/README.md).
 
 ## Español
 
 **Motivo de obsolescencia:** Sustituida por v1.4.0, con prompts instalados, selección explícita de idioma y auditorías acotadas guardadas.
 
-Reemplazo recomendado: **v1.5.0**. [Documentación conservada](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.3.2/README.md).
+Reemplazo recomendado: **v1.6.2**. [Documentación conservada](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.3.2/README.md).
 
 # v1.3.1 — Obsolete / Obsoleta
 
@@ -217,13 +233,13 @@ Reemplazo recomendado: **v1.5.0**. [Documentación conservada](https://github.co
 
 **Obsolescence reason:** Superseded by v1.3.2, which documents tagged ZIP installation and exposes the original Git checkout verification error.
 
-Recommended replacement: **v1.5.0**. [Retained documentation](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.3.1/README.md).
+Recommended replacement: **v1.6.2**. [Retained documentation](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.3.1/README.md).
 
 ## Español
 
 **Motivo de obsolescencia:** Sustituida por v1.3.2, que documenta la instalación desde ZIP y muestra el error original de verificación de Git.
 
-Reemplazo recomendado: **v1.5.0**. [Documentación conservada](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.3.1/README.md).
+Reemplazo recomendado: **v1.6.2**. [Documentación conservada](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.3.1/README.md).
 
 # v1.3.0 — Obsolete / Obsoleta
 
@@ -231,13 +247,13 @@ Reemplazo recomendado: **v1.5.0**. [Documentación conservada](https://github.co
 
 **Obsolescence reason:** Superseded by v1.3.1, which fixes misleading installer errors for missing option values and removes hidden PowerShell session dependencies from installation instructions.
 
-Recommended replacement: **v1.5.0**. [Retained documentation](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.3.0/README.md).
+Recommended replacement: **v1.6.2**. [Retained documentation](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.3.0/README.md).
 
 ## Español
 
 **Motivo de obsolescencia:** Sustituida por v1.3.1, que corrige mensajes del instalador y dependencias ocultas de sesión en las instrucciones de PowerShell.
 
-Reemplazo recomendado: **v1.5.0**. [Documentación conservada](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.3.0/README.md).
+Reemplazo recomendado: **v1.6.2**. [Documentación conservada](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.3.0/README.md).
 
 # v1.2.0 — Obsolete / Obsoleta
 
@@ -245,13 +261,13 @@ Reemplazo recomendado: **v1.5.0**. [Documentación conservada](https://github.co
 
 **Obsolescence reason:** Superseded by v1.3.0, which requires clear report writing and preserves readable narrative structure.
 
-Recommended replacement: **v1.5.0**. [Retained documentation](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.2.0/README.md).
+Recommended replacement: **v1.6.2**. [Retained documentation](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.2.0/README.md).
 
 ## Español
 
 **Motivo de obsolescencia:** Sustituida por v1.3.0, que exige informes claros y conserva una estructura narrativa legible.
 
-Reemplazo recomendado: **v1.5.0**. [Documentación conservada](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.2.0/README.md).
+Reemplazo recomendado: **v1.6.2**. [Documentación conservada](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.2.0/README.md).
 
 # v1.1.2 — Obsolete / Obsoleta
 
@@ -259,13 +275,13 @@ Reemplazo recomendado: **v1.5.0**. [Documentación conservada](https://github.co
 
 **Obsolescence reason:** Superseded by v1.2.0 with branch, commit and tracked-file recovery checks.
 
-Recommended replacement: **v1.5.0**. [Retained documentation](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.1.2/README.md).
+Recommended replacement: **v1.6.2**. [Retained documentation](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.1.2/README.md).
 
 ## Español
 
 **Motivo de obsolescencia:** Sustituida por v1.2.0, con comprobaciones de rama, commit y recuperación de archivos versionados.
 
-Reemplazo recomendado: **v1.5.0**. [Documentación conservada](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.1.2/README.md).
+Reemplazo recomendado: **v1.6.2**. [Documentación conservada](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.1.2/README.md).
 
 # v1.1.1 — Obsolete / Obsoleta
 
@@ -273,13 +289,13 @@ Reemplazo recomendado: **v1.5.0**. [Documentación conservada](https://github.co
 
 **Obsolescence reason:** Only v1.2.0 is supported; upgrade for branch, commit and tracked-file recovery checks.
 
-Recommended replacement: **v1.5.0**. [Retained documentation](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.1.1/README.md).
+Recommended replacement: **v1.6.2**. [Retained documentation](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.1.1/README.md).
 
 ## Español
 
 **Motivo de obsolescencia:** En su momento se recomendó actualizar a v1.2.0 por las comprobaciones de rama, commit y recuperación de archivos versionados.
 
-Reemplazo recomendado: **v1.5.0**. [Documentación conservada](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.1.1/README.md).
+Reemplazo recomendado: **v1.6.2**. [Documentación conservada](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.1.1/README.md).
 
 # v1.1.0 — Obsolete / Obsoleta
 
@@ -287,13 +303,13 @@ Reemplazo recomendado: **v1.5.0**. [Documentación conservada](https://github.co
 
 **Obsolescence reason:** Only v1.2.0 is supported; upgrade for branch, commit and tracked-file recovery checks.
 
-Recommended replacement: **v1.5.0**. [Retained documentation](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.1.0/README.md).
+Recommended replacement: **v1.6.2**. [Retained documentation](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.1.0/README.md).
 
 ## Español
 
 **Motivo de obsolescencia:** En su momento se recomendó actualizar a v1.2.0 por las comprobaciones de rama, commit y recuperación de archivos versionados.
 
-Reemplazo recomendado: **v1.5.0**. [Documentación conservada](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.1.0/README.md).
+Reemplazo recomendado: **v1.6.2**. [Documentación conservada](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.1.0/README.md).
 
 # v1.0.1 — Obsolete / Obsoleta
 
@@ -301,13 +317,13 @@ Reemplazo recomendado: **v1.5.0**. [Documentación conservada](https://github.co
 
 **Obsolescence reason:** Superseded by v1.1.0 with cross-platform installation and Python TRX processing.
 
-Recommended replacement: **v1.5.0**. [Retained documentation](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.0.1/README.md).
+Recommended replacement: **v1.6.2**. [Retained documentation](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.0.1/README.md).
 
 ## Español
 
 **Motivo de obsolescencia:** Sustituida por v1.1.0, con instalación multiplataforma y lectura de TRX mediante Python.
 
-Reemplazo recomendado: **v1.5.0**. [Documentación conservada](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.0.1/README.md).
+Reemplazo recomendado: **v1.6.2**. [Documentación conservada](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.0.1/README.md).
 
 # v1.0.0 — Obsolete / Obsoleta
 
@@ -315,11 +331,11 @@ Reemplazo recomendado: **v1.5.0**. [Documentación conservada](https://github.co
 
 **Obsolescence reason:** Superseded by v1.0.1, which fixes Windows path resolution when comparing the project root with the OpenSpec root.
 
-Recommended replacement: **v1.5.0**. [Retained documentation](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.0.0/README.md).
+Recommended replacement: **v1.6.2**. [Retained documentation](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.0.0/README.md).
 
 ## Español
 
 **Motivo de obsolescencia:** Sustituida por v1.0.1, que corrige la comparación de rutas entre el proyecto y OpenSpec en Windows.
 
-Reemplazo recomendado: **v1.5.0**. [Documentación conservada](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.0.0/README.md).
+Reemplazo recomendado: **v1.6.2**. [Documentación conservada](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.0.0/README.md).
 <!-- published-release-history:end -->

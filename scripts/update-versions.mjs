@@ -10,7 +10,7 @@ const compare = (a,b) => {
   const x = a.slice(1).split('.').map(Number), y = b.slice(1).split('.').map(Number);
   return y[0]-x[0] || y[1]-x[1] || y[2]-x[2];
 };
-export const retainedFromVersion='v1.5.0';
+export const retainedFromVersion='v1.6.0';
 export const retainedRelease=tag=>tagPattern.test(tag) && compare(tag,retainedFromVersion)<=0;
 const obsoleteReasonTranslations = {
   'Superseded by v1.0.1, which fixes Windows path resolution when comparing the project root with the OpenSpec root.':'Sustituida por v1.0.1, que corrige la comparación de rutas entre el proyecto y OpenSpec en Windows.',
@@ -21,7 +21,8 @@ const obsoleteReasonTranslations = {
   'Superseded by v1.3.1, which fixes misleading installer errors for missing option values and removes hidden PowerShell session dependencies from installation instructions.':'Sustituida por v1.3.1, que corrige mensajes del instalador y dependencias ocultas de sesión en las instrucciones de PowerShell.',
   'Superseded by v1.3.2, which documents tagged ZIP installation and exposes the original Git checkout verification error.':'Sustituida por v1.3.2, que documenta la instalación desde ZIP y muestra el error original de verificación de Git.',
   'Superseded by v1.4.0 with installed prompt entry points, explicit output-language selection and saved bounded Spec/change audits.':'Sustituida por v1.4.0, con prompts instalados, selección explícita de idioma y auditorías acotadas guardadas.',
-  'Superseded by v1.5.0, which supports compatible stable OpenSpec versions from 2.3.0 onward and stops with clear CLI incompatibility errors.':'Sustituida por v1.5.0, compatible con versiones estables de OpenSpec desde 2.3.0 y con errores claros de incompatibilidad.'
+  'Superseded by v1.5.0, which supports compatible stable OpenSpec versions from 2.3.0 onward and stops with clear CLI incompatibility errors.':'Sustituida por v1.5.0, compatible con versiones estables de OpenSpec desde 2.3.0 y con errores claros de incompatibilidad.',
+  'Superseded by v1.6.2, which adds readiness diagnostics, structured obligation evidence, static audits, audit comparisons, public-behavior review and Product follow-up tools.':'Sustituida por v1.6.2, que incorpora diagnósticos de preparación, evidencia estructurada de obligaciones, auditorías estáticas, comparaciones, revisión del comportamiento público y herramientas de seguimiento para Producto.'
 };
 const text = value => typeof value === 'string' && value.trim() && value.length < 2000 && !/[\r\n|<>]/.test(value);
 const exact = (value,keys) => value && typeof value === 'object' && !Array.isArray(value) &&
@@ -37,7 +38,7 @@ export function validateCatalogue(data) {
         seen.has(item.tag) || !['supported','obsolete'].includes(item.status) || !text(item.summary))
       throw Error('Invalid or duplicate version.');
     if (retainedRelease(item.tag) && item.status !== 'supported')
-      throw Error('Releases from v1.5.0 onward must remain supported and downloadable; they cannot be declared obsolete.');
+      throw Error('Releases from v1.6.0 onward must remain supported and downloadable; they cannot be declared obsolete.');
     if(Object.hasOwn(item,'notes')&&(!exact(item.notes,['en','es'])||!['en','es'].every(lang=>typeof item.notes[lang]==='string'&&item.notes[lang].trim()&&item.notes[lang].length<=16000&&!/^#{1,3}\s/m.test(item.notes[lang]))))throw Error('Release notes require English and Spanish prose or lists.');
     seen.add(item.tag);
     if (item.status === 'supported' && (item.reason !== null || item.replacement !== null))
@@ -77,10 +78,12 @@ export function renderPublishedReleaseHistory(data) {
   validateCatalogue(data);
   const versions=[...data.versions].sort((a,b)=>compare(a.tag,b.tag));
   const entries=versions.map(v=>{
-    if (v.notes) return `# ${v.tag} — ${v.summary}\n\n`+
-      `## English\n\n[English guide](${base}/blob/${v.tag}/audit-openspec-drift-guide-en.md)\n\n${v.notes.en}\n\n`+
-      `## Español\n\n[Guía en español](${base}/blob/${v.tag}/audit-openspec-drift-guide-es.md)\n\n${v.notes.es}`;
     const translated=obsoleteReasonTranslations[v.reason] || 'Motivo registrado en inglés; consulta el texto original en la sección English.';
+    if (v.notes) return `# ${v.tag} — ${v.summary}\n\n`+
+      `## English\n\n[English guide](${base}/blob/${v.tag}/audit-openspec-drift-guide-en.md)\n\n${v.notes.en}`+
+      (v.status==='obsolete'?`\n\n**Obsolescence reason:** ${v.reason}\n\nRecommended replacement: **${v.replacement}**.`:'')+
+      `\n\n## Español\n\n[Guía en español](${base}/blob/${v.tag}/audit-openspec-drift-guide-es.md)\n\n${v.notes.es}`+
+      (v.status==='obsolete'?`\n\n**Motivo de obsolescencia:** ${translated}\n\nReemplazo recomendado: **${v.replacement}**.`:'');
     return `# ${v.tag} — Obsolete / Obsoleta\n\n`+
       `## English\n\n**Obsolescence reason:** ${v.reason}\n\nRecommended replacement: **${v.replacement}**. [Retained documentation](${base}/blob/${v.tag}/README.md).\n\n`+
       `## Español\n\n**Motivo de obsolescencia:** ${translated}\n\nReemplazo recomendado: **${v.replacement}**. [Documentación conservada](${base}/blob/${v.tag}/README.md).`;

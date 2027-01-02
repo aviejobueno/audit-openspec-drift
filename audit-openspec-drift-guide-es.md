@@ -7,7 +7,7 @@ Esta guía explica cómo preparar, ejecutar e interpretar una auditoría histór
 [Prepara el proyecto](#1-prepara-el-proyecto-y-las-herramientas) · [Parámetros del prompt](#5-inicia-el-agente-y-solicita-la-auditoría) · [Flujo de la auditoría](#cómo-se-desarrolla-una-auditoría-completa) · [Comprueba el cierre](#8-confirma-la-finalización-y-lee-los-informes) · [Interpreta la salida](#9-lee-e-interpreta-la-salida-de-la-auditoría)
 
 <!-- obsolete-notices:start -->
-Versiones admitidas actualmente: **v1.5.0**, **v1.5.1**, **v1.6.0**, **v1.6.1**, **v1.6.2**.
+Versiones admitidas actualmente: **v1.6.0**, **v1.6.1**, **v1.6.2**.
 
 Las razones históricas y los reemplazos de versiones obsoletas están en [RELEASE_NOTES.md](RELEASE_NOTES.md).
 <!-- obsolete-notices:end -->
@@ -766,7 +766,7 @@ Antes de la reunión de revisión, aseguraos de poder identificar la revisión a
 Producto, Ingeniería y Calidad deciden cuál debe ser el comportamiento correcto y si hace falta corregir código, precisar una prueba o realizar un cambio de OpenSpec aprobado. Priorizad sin demora una posible exposición entre tenants y otros riesgos de gran impacto. La auditoría propone acciones; realizar y revisar las correcciones es un trabajo independiente.
 
 <!-- release-policy:start -->
-El historial, las notas de actualización y los motivos de obsolescencia se mantienen en [RELEASE_NOTES.md](RELEASE_NOTES.md). El catálogo actual de descargas está en [VERSIONS.md](VERSIONS.md). Las versiones desde v1.5.0 siguen admitidas y disponibles para descargar.
+El historial, las notas de actualización y los motivos de obsolescencia se mantienen en [RELEASE_NOTES.md](RELEASE_NOTES.md). El soporte actual y los paquetes disponibles se indican en [VERSIONS.md](VERSIONS.md). Las etiquetas publicadas y su documentación específica se conservan.
 <!-- release-policy:end -->
 
 ## Archivos del repositorio
@@ -794,7 +794,7 @@ El repositorio contiene la documentación de versiones, instaladores, Skill y pr
 | `scripts/behavior.mjs`, `scripts/read_trx.py`, `scripts/reports.mjs` | Observaciones de pruebas, lectura TRX e informes dentro de la Skill. |
 | `scripts/read-trx.ps1` | Script antiguo del código fuente de la Skill; no se instala para la lectura TRX actual. |
 | `.github/workflows/publish-version.yml` | Checks de PR en tres sistemas con OpenSpec 2.3.0 y 2.5.0, preparación de versión y creación de etiqueta tras el merge. |
-| `.github/workflows/obsolete-version.yml` | Automatización del estado histórico de versiones anteriores a v1.5.0. |
+| `.github/workflows/obsolete-version.yml` | Automatización del estado de soporte para versiones anteriores a v1.6.0. |
 | `openspec/config.yaml`, `openspec/specs/audit-openspec-drift/spec.md`, `openspec/changes/archive/.gitkeep` | Configuración de OpenSpec del repositorio, su propia especificación y marcador del archivo. |
 | `scripts/publish-version.mjs`, `scripts/obsolete-version.mjs`, `scripts/update-versions.mjs` | Herramientas de mantenimiento de versiones y catálogo. |
 | `tests/audit.test.mjs`, `tests/baseline.test.mjs`, `tests/multiplatform.test.mjs`, `tests/test_trx_reader.py` | Comprobaciones de auditoría, recuperación de archivos versionados, instalación y TRX. |

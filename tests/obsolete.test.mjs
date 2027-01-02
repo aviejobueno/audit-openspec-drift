@@ -132,10 +132,12 @@ test('dirty worktrees and changed local tags block an unreviewed status publicat
   assert.equal(JSON.parse(git(remote,'show','main:releases.json')).versions.find(v=>v.tag===older).status,'supported');
 });
 
-test('v1.5.0 and every later release are protected from obsolescence',()=>{
+test('v1.5 releases can be retired while v1.6.0 and later releases stay protected',()=>{
   const data=sample();
   for(const tag of ['v1.5.0','v1.5.1','v1.6.0','v2.0.0']) data.versions.push({tag,status:'supported',summary:'Protected release',replacement:null,reason:null});
   data.latest='v2.0.0';
-  for(const version of ['v1.5.0','v1.5.1','v1.6.0','v2.0.0'])
+  for(const version of ['v1.5.0','v1.5.1'])
+    assert.equal(obsoleteCatalogue(data,{version,replacement:'v2.0.0',reason:'Retire old release'}).versions.find(item=>item.tag===version).status,'obsolete');
+  for(const version of ['v1.6.0','v2.0.0'])
     assert.throws(()=>obsoleteCatalogue(data,{version,replacement:'v1.1.0',reason:'Forbidden'}),/protected.*cannot be declared obsolete/);
 });

@@ -7,7 +7,7 @@ This guide explains how to prepare, run and understand a historical audit of an 
 [Prepare the project](#1-prepare-the-project-and-tools) · [Prompt arguments](#5-start-the-agent-and-request-the-audit) · [Audit workflow](#how-a-complete-audit-runs) · [Check completion](#8-confirm-completion-and-read-the-reports) · [Read the output](#9-read-and-interpret-the-audit-output)
 
 <!-- obsolete-notices:start -->
-Currently supported releases: **v1.5.0**, **v1.5.1**, **v1.6.0**, **v1.6.1**, **v1.6.2**.
+Currently supported releases: **v1.6.0**, **v1.6.1**, **v1.6.2**.
 
 Historical reasons and replacements for obsolete versions are in [RELEASE_NOTES.md](RELEASE_NOTES.md).
 <!-- obsolete-notices:end -->
@@ -762,7 +762,7 @@ Before the review meeting, make sure the team can identify the audited revision,
 Product, engineering and QA decide what the correct behavior should be and whether to fix code, clarify a test or make an approved OpenSpec change. Prioritize credible cross-tenant exposure and other high-impact risks promptly. The audit proposes actions; making and reviewing corrections is a separate workflow.
 
 <!-- release-policy:start -->
-Release history, upgrade notes and obsolete-version reasons are maintained in [RELEASE_NOTES.md](RELEASE_NOTES.md). The current download catalogue is [VERSIONS.md](VERSIONS.md). Releases from v1.5.0 onward remain supported and downloadable.
+Release history, upgrade notes and obsolete-version reasons are maintained in [RELEASE_NOTES.md](RELEASE_NOTES.md). The current support status and available packages are listed in [VERSIONS.md](VERSIONS.md). Published tags and their version-specific documentation remain available.
 <!-- release-policy:end -->
 
 ## Repository files
@@ -790,7 +790,7 @@ The repository contains the release documents, installation tools, skill and mai
 | `scripts/behavior.mjs`, `scripts/read_trx.py`, `scripts/reports.mjs` | Test observations, TRX parsing and reports within the skill. |
 | `scripts/read-trx.ps1` | Legacy script in the skill source; it is not installed for current TRX reading. |
 | `.github/workflows/publish-version.yml` | Pull request checks on three operating systems with OpenSpec 2.3.0 and 2.5.0, release preparation and tag creation after merge. |
-| `.github/workflows/obsolete-version.yml` | Legacy support-status automation for releases before v1.5.0. |
+| `.github/workflows/obsolete-version.yml` | Support-status automation for releases before v1.6.0. |
 | `openspec/config.yaml`, `openspec/specs/audit-openspec-drift/spec.md`, `openspec/changes/archive/.gitkeep` | This repository's OpenSpec configuration, own specification and archive placeholder. |
 | `scripts/publish-version.mjs`, `scripts/obsolete-version.mjs`, `scripts/update-versions.mjs` | Maintainer release and catalogue tools. |
 | `tests/audit.test.mjs`, `tests/baseline.test.mjs`, `tests/multiplatform.test.mjs`, `tests/test_trx_reader.py` | Audit, tracked-file recovery, installation and TRX checks. |

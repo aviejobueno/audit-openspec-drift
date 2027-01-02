@@ -22,7 +22,7 @@ export function obsoleteCatalogue(input,{version,replacement,reason}) {
   const entry = data.versions.find(v => v.tag === version);
   if (!entry) throw Error('The selected version is not in the catalogue.');
   if (entry.status === 'obsolete') throw Error('The selected version is already obsolete.');
-  if (retainedRelease(version)) throw Error('Releases from v1.5.0 onward are protected and cannot be declared obsolete.');
+  if (retainedRelease(version)) throw Error('Releases from v1.6.0 onward are protected and cannot be declared obsolete.');
   if (!data.versions.some(v => v.tag === replacement && v.status === 'supported'))
     throw Error('The replacement must exist and remain supported.');
   Object.assign(entry,{status:'obsolete',replacement,reason:reason.trim()});

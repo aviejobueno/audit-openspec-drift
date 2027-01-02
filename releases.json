@@ -6,78 +6,78 @@
       "tag": "v1.0.0",
       "status": "obsolete",
       "summary": "Initial release for historical OpenSpec drift audits with GitHub Copilot, Windows and OpenSpec 2.3.0.",
-      "replacement": "v1.5.0",
+      "replacement": "v1.6.2",
       "reason": "Superseded by v1.0.1, which fixes Windows path resolution when comparing the project root with the OpenSpec root."
     },
     {
       "tag": "v1.0.1",
       "status": "obsolete",
       "summary": "Fix canonical Windows path resolution when comparing the project and OpenSpec roots.",
-      "replacement": "v1.5.0",
+      "replacement": "v1.6.2",
       "reason": "Superseded by v1.1.0 with cross-platform installation and Python TRX processing."
     },
     {
       "tag": "v1.1.0",
       "status": "obsolete",
       "summary": "Cross-platform installation for Copilot, Codex and Claude Code with Python TRX parsing",
-      "replacement": "v1.5.0",
+      "replacement": "v1.6.2",
       "reason": "Only v1.2.0 is supported; upgrade for branch, commit and tracked-file recovery checks."
     },
     {
       "tag": "v1.1.1",
       "status": "obsolete",
       "summary": "Correct the repository file map in versioned documentation.",
-      "replacement": "v1.5.0",
+      "replacement": "v1.6.2",
       "reason": "Only v1.2.0 is supported; upgrade for branch, commit and tracked-file recovery checks."
     },
     {
       "tag": "v1.1.2",
       "status": "obsolete",
       "summary": "Complete historical audit guidance for Copilot, Codex and Claude Code.",
-      "replacement": "v1.5.0",
+      "replacement": "v1.6.2",
       "reason": "Superseded by v1.2.0 with branch, commit and tracked-file recovery checks."
     },
     {
       "tag": "v1.2.0",
       "status": "obsolete",
       "summary": "Add branch and commit checks with recovery of Git-tracked files during audits.",
-      "replacement": "v1.5.0",
+      "replacement": "v1.6.2",
       "reason": "Superseded by v1.3.0, which requires clear report writing and preserves readable narrative structure."
     },
     {
       "tag": "v1.3.0",
       "status": "obsolete",
       "summary": "Plain-English reports for Product and technical readers with mandatory editorial checks and readable narrative structure.",
-      "replacement": "v1.5.0",
+      "replacement": "v1.6.2",
       "reason": "Superseded by v1.3.1, which fixes misleading installer errors for missing option values and removes hidden PowerShell session dependencies from installation instructions."
     },
     {
       "tag": "v1.3.1",
       "status": "obsolete",
       "summary": "Fix missing installer option values and provide self-contained, tested installation instructions for fresh PowerShell sessions.",
-      "replacement": "v1.5.0",
+      "replacement": "v1.6.2",
       "reason": "Superseded by v1.3.2, which documents tagged ZIP installation and exposes the original Git checkout verification error."
     },
     {
       "tag": "v1.3.2",
       "status": "obsolete",
       "summary": "Use tagged ZIP downloads for installation and preserve detailed Git checkout verification diagnostics.",
-      "replacement": "v1.5.0",
+      "replacement": "v1.6.2",
       "reason": "Superseded by v1.4.0 with installed prompt entry points, explicit output-language selection and saved bounded Spec/change audits."
     },
     {
       "tag": "v1.4.0",
       "status": "obsolete",
       "summary": "Install a prompt entry point with a hidden core, mandatory output language and saved Spec/change audit reports.",
-      "replacement": "v1.5.0",
+      "replacement": "v1.6.2",
       "reason": "Superseded by v1.5.0, which supports compatible stable OpenSpec versions from 2.3.0 onward and stops with clear CLI incompatibility errors."
     },
     {
       "tag": "v1.5.0",
-      "status": "supported",
+      "status": "obsolete",
       "summary": "Accept stable OpenSpec versions from 2.3.0 with runtime CLI compatibility checks and actual version tracking.",
-      "replacement": null,
-      "reason": null,
+      "replacement": "v1.6.2",
+      "reason": "Superseded by v1.6.2, which adds readiness diagnostics, structured obligation evidence, static audits, audit comparisons, public-behavior review and Product follow-up tools.",
       "notes": {
         "en": "This release established support for stable OpenSpec 2.3.0 or later, subject to runtime checks of the required CLI interfaces. It records the actual OpenSpec version and requires the same version when continuing an audit. It retains full historical, selected-Spec and selected-change audits, installed prompt entry points, resumable batches and the report language selected at installation.\n\n[Exact source](https://github.com/aviejobueno/audit-openspec-drift/tree/v1.5.0) · [Download ZIP](https://github.com/aviejobueno/audit-openspec-drift/archive/refs/tags/v1.5.0.zip) · [Version-specific guide](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.5.0/audit-openspec-drift-guide-en.md).",
         "es": "Esta versión estableció la compatibilidad con OpenSpec estable 2.3.0 o posterior, sujeta a comprobaciones de las interfaces necesarias del CLI durante la ejecución. Registra la versión real de OpenSpec y exige mantenerla al continuar una auditoría. Conserva las auditorías históricas completas, de una Spec o de un cambio, los prompts instalados como punto de entrada, los lotes reanudables y el idioma de los informes seleccionado en la instalación.\n\n[Código exacto](https://github.com/aviejobueno/audit-openspec-drift/tree/v1.5.0) · [Descargar ZIP](https://github.com/aviejobueno/audit-openspec-drift/archive/refs/tags/v1.5.0.zip) · [Guía de esta versión](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.5.0/audit-openspec-drift-guide-es.md)."
@@ -85,10 +85,10 @@
     },
     {
       "tag": "v1.5.1",
-      "status": "supported",
+      "status": "obsolete",
       "summary": "Correct assertion candidates and failed-start diagnostics; retain published releases and bilingual upgrade history.",
-      "replacement": null,
-      "reason": null,
+      "replacement": "v1.6.2",
+      "reason": "Superseded by v1.6.2, which adds readiness diagnostics, structured obligation evidence, static audits, audit comparisons, public-behavior review and Product follow-up tools.",
       "notes": {
         "en": "**Corrections compared with v1.5.0**\n\n- **More cautious test evidence.** A passing case no longer makes assertions inside recognizable nested helpers or callbacks usable as passing evidence by themselves. Those layouts remain inconclusive because the relevant check may not have executed. This reduces misleading candidates; it does not add runtime assertion-line coverage. Multiline and parameterized layouts retain their documented limits.\n- **A clearer retry after a failed start.** Unsupported OpenSpec versions are rejected before tracked-file backups are created. After correcting that prerequisite, an unused ID can be retried if no backup folder exists. If another failure already left backups without a saved plan, the controller explains the incomplete initialization and asks for a new ID, preserving the existing folder instead of returning a generic `EEXIST` error.\n- **Published versions remain available.** The catalogue and legacy support-status tools now prevent v1.5.0 and later releases from being declared obsolete. v1.5.1 is recommended; v1.5.0 remains supported, downloadable and documented. Historical decisions for older releases remain recorded.\n- **Reliable bilingual release history.** Publication requires English release notes and their Spanish translation. It adds a new entry to each guide while preserving older entries, exact-version links and the retention policy. Earlier notes are no longer relabelled when the current walkthrough version changes.\n\n**What this means for an audit:** some tests may now remain inconclusive instead of supplying a passing assertion candidate. Investigate the stated limitation; that change alone does not demonstrate a product regression. The patch keeps the existing audit scopes, selected output language, Git baseline safeguards and stable OpenSpec minimum of 2.3.0. It introduces no new audit commands or review modes.\n\n**How to update:** follow steps 2 and 3 of this guide with release `v1.5.1`, selecting your agent and output language explicitly. Complete any pending v1.5.0 audit with its recorded release before updating. Keep its saved reports; after updating and establishing the normal clean Git baseline, start a new audit with an unused ID. Do not edit an old plan or overwrite earlier results to make it resume under another release.\n\n[Exact source](https://github.com/aviejobueno/audit-openspec-drift/tree/v1.5.1) · [Download ZIP](https://github.com/aviejobueno/audit-openspec-drift/archive/refs/tags/v1.5.1.zip) · [Retained v1.5.0 guide](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.5.0/audit-openspec-drift-guide-en.md).",
         "es": "**Correcciones respecto a v1.5.0**\n\n- **Evidencia de pruebas más prudente.** Que un caso se apruebe ya no convierte, por sí solo, las aserciones dentro de funciones auxiliares o callbacks anidados reconocibles en evidencia aprobada utilizable. Esos formatos quedan inconclusos porque la comprobación relevante podría no haberse ejecutado. Esto reduce las candidatas engañosas; no incorpora medición de las líneas de aserción ejecutadas. Los formatos multilínea y parametrizados conservan sus límites documentados.\n- **Reintento más claro después de un arranque fallido.** Las versiones de OpenSpec no admitidas se rechazan antes de crear copias de los archivos versionados. Tras corregir ese requisito, puedes reintentar con un ID libre si no existe una carpeta de copias. Si otro fallo ya dejó copias sin un plan guardado, el controlador explica la inicialización incompleta y pide otro ID, conservando la carpeta existente en lugar de devolver un error genérico `EEXIST`.\n- **Las versiones publicadas siguen disponibles.** El catálogo y las herramientas históricas de soporte impiden ahora declarar obsoletas v1.5.0 y las versiones posteriores. Se recomienda v1.5.1; v1.5.0 sigue admitida, descargable y documentada. Las decisiones históricas de versiones anteriores permanecen registradas.\n- **Historial bilingüe de versiones fiable.** La publicación exige notas en inglés y su traducción al español. Añade una entrada nueva a cada guía y conserva las anteriores, sus enlaces a versiones exactas y la política de conservación. Las notas históricas ya no cambian de número al actualizar la versión del recorrido actual.\n\n**Qué significa para una auditoría:** algunas pruebas pueden quedar ahora inconclusas en lugar de aportar una aserción candidata aprobada. Investiga el límite indicado; ese cambio, por sí solo, no demuestra una regresión del producto. El parche conserva los alcances de auditoría, el idioma de salida elegido, las protecciones de la referencia Git y el mínimo de OpenSpec estable 2.3.0. No introduce comandos de auditoría ni modos de revisión nuevos.\n\n**Cómo actualizar:** sigue los pasos 2 y 3 de esta guía con la versión `v1.5.1`, eligiendo explícitamente el agente y el idioma de salida. Termina cualquier auditoría pendiente de v1.5.0 con su versión registrada antes de actualizar. Conserva sus informes; después de actualizar y establecer la referencia Git limpia habitual, inicia otra auditoría con un ID libre. No edites un plan antiguo ni sobrescribas resultados anteriores para reanudarlo con otra versión.\n\n[Código exacto](https://github.com/aviejobueno/audit-openspec-drift/tree/v1.5.1) · [Descargar ZIP](https://github.com/aviejobueno/audit-openspec-drift/archive/refs/tags/v1.5.1.zip) · [Guía conservada de v1.5.0](https://github.com/aviejobueno/audit-openspec-drift/blob/v1.5.0/audit-openspec-drift-guide-es.md)."

@@ -176,7 +176,7 @@ export function renderBatch(plan, batch, doc, receipts = new Map()) {
         t('- Spec · ') + sourceLocation(batch, entry) + (entry.manual ? t(' · Check applicability manually') : ''),
         t('- Implementation · ') + references(result.codeRefs,t),
         t('- Check locations · ') + references(result.checkRefs,t),
-        ...(entry.type==='scenario'?[t('Test-title signal · ') + md(testSignal(entry,t))]:[])
+        ...(plan.testTraceability&&entry.type==='scenario'?[t('Test-title signal · ') + md(testSignal(entry,t))]:[])
       ],
       t('- Expected · ') + md(result.expected), t('- Observed · ') + md(result.observed),
       t('- Evidence · ') + md(result.evidence),
@@ -219,9 +219,11 @@ export function consolidate(plan, saved, receipts = new Map(), mappings=[]) {
   const coverage = [t('# Coverage'), '', metadata(plan), '',
     t('Each requirement and scenario has a separate row. Manual entries identify gaps in the source inventory.'), '',
     t('Reviewed means a conclusion was recorded; verified means the required effects have direct passing evidence. Use the batch report to understand each conclusion.'), '',
-    t('A possible test-title match is only a lead. No match does not prove that no test exists.'), '',
-    t('| ID | Spec | Requirement | Scenario or issue | Type | Status | Implementation | Check | Test signal | Batch |'),
-    '|---|---|---|---|---|---|---|---|---|---|'];
+    ...(plan.testTraceability?[
+      t('A possible test-title match is only a lead. No match does not prove that no test exists.'), '',
+      t('| ID | Spec | Requirement | Scenario or issue | Type | Status | Implementation | Check | Test signal | Batch |'),
+      '|---|---|---|---|---|---|---|---|---|---|'
+    ]:[t('| ID | Spec | Requirement | Scenario or issue | Type | Status | Implementation | Check | Batch |'),'|---|---|---|---|---|---|---|---|---|'])];
   const actions = [], failures = new Map();
   const testSignals=plan.batches.flatMap(batch=>batch.entries).filter(entry=>entry.type==='scenario'&&entry.testLinkage?.executable);
   const noTestTitleMatch=testSignals.filter(entry=>entry.testLinkage.state==='no_candidate').length;
@@ -252,7 +254,8 @@ export function consolidate(plan, saved, receipts = new Map(), mappings=[]) {
       checkedEffectLines += required.length - missing.length;
       coverage.push(row(entry.id, sourceLocation(batch, entry), md(entry.requirement), md(entry.scenario),
         t(entry.type) + (entry.manual ? t(' (manual)') : ''), result ? t(labels[result.status]) : t('Pending'),
-        references(result?.codeRefs,t), references(result?.checkRefs,t), md(testSignal(entry,t)), ref));
+        references(result?.codeRefs,t), references(result?.checkRefs,t),
+        ...(plan.testTraceability?[md(testSignal(entry,t))]:[]),ref));
       if (entry.type === 'document') manualEntries++;
       if (!result) continue;
       if (entry.type === 'scenario') {
