@@ -7,7 +7,7 @@ This guide explains how to prepare, run and understand a historical audit of an 
 [Prepare the project](#1-prepare-the-project-and-tools) · [Prompt arguments](#5-start-the-agent-and-request-the-audit) · [Audit workflow](#how-a-complete-audit-runs) · [Check completion](#8-confirm-completion-and-read-the-reports) · [Read the output](#9-read-and-interpret-the-audit-output)
 
 <!-- obsolete-notices:start -->
-Currently supported releases: **v1.5.0**, **v1.5.1**, **v1.6.0**.
+Currently supported releases: **v1.5.0**, **v1.5.1**, **v1.6.0**, **v1.6.1**.
 
 Historical reasons and replacements for obsolete versions are in [RELEASE_NOTES.md](RELEASE_NOTES.md).
 <!-- obsolete-notices:end -->

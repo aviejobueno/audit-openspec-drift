@@ -7,7 +7,7 @@ Esta guía explica cómo preparar, ejecutar e interpretar una auditoría histór
 [Prepara el proyecto](#1-prepara-el-proyecto-y-las-herramientas) · [Parámetros del prompt](#5-inicia-el-agente-y-solicita-la-auditoría) · [Flujo de la auditoría](#cómo-se-desarrolla-una-auditoría-completa) · [Comprueba el cierre](#8-confirma-la-finalización-y-lee-los-informes) · [Interpreta la salida](#9-lee-e-interpreta-la-salida-de-la-auditoría)
 
 <!-- obsolete-notices:start -->
-Versiones admitidas actualmente: **v1.5.0**, **v1.5.1**, **v1.6.0**.
+Versiones admitidas actualmente: **v1.5.0**, **v1.5.1**, **v1.6.0**, **v1.6.1**.
 
 Las razones históricas y los reemplazos de versiones obsoletas están en [RELEASE_NOTES.md](RELEASE_NOTES.md).
 <!-- obsolete-notices:end -->
